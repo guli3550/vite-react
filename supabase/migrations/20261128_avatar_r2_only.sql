@@ -1,3 +1,6 @@
+-- Keep only public Cloudflare R2 URL pointers for pre-auth Telegram customers.
+ALTER TABLE public.customers ADD COLUMN IF NOT EXISTS telegram_photo_url text;
+
 -- GULI avatar policy: image binaries live only in Cloudflare R2.
 -- Supabase may retain only an R2 public URL pointer in canonical avatar fields.
 -- Legacy customers.avatar_url is retired and must remain NULL.
