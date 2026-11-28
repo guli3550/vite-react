@@ -29,7 +29,7 @@ async function sync(req,res){
   try{
     if(u.telegram_id){
       const t=u.user||{};
-      const {data,error}=await db.from('customers').upsert({telegram_id:u.telegram_id,email:null,full_name:[t.first_name,t.last_name].filter(Boolean).join(' ')||null,phone:req.body?.phone||null,auth_provider:'telegram',avatar_url:t.photo_url||null,updated_at:new Date().toISOString()},{onConflict:'telegram_id'}).select().single();
+      const {data,error}=await db.from('customers').upsert({telegram_id:u.telegram_id,email:null,full_name:[t.first_name,t.last_name].filter(Boolean).join(' ')||null,phone:req.body?.phone||null,auth_provider:'telegram',avatar_url:null,updated_at:new Date().toISOString()},{onConflict:'telegram_id'}).select().single();
       if(error) throw error; return res.json({success:true,data});
     }
     const email=String(u.user.email||'').trim().toLowerCase()||null;
@@ -37,7 +37,7 @@ async function sync(req,res){
     let row=null;
     const byAuth=await db.from('customers').select('*').eq('auth_user_id',u.auth_user_id).maybeSingle(); if(byAuth.error) throw byAuth.error; row=byAuth.data;
     if(!row && phone){ const byPhone=await db.from('customers').select('*').eq('phone',phone).not('telegram_id','is',null).maybeSingle(); if(byPhone.error) throw byPhone.error; row=byPhone.data; }
-    const payload={auth_user_id:u.auth_user_id,email,phone,full_name:String(req.body?.full_name||u.user.user_metadata?.full_name||u.user.user_metadata?.name||'').trim()||null,auth_provider:u.user.app_metadata?.provider||'email',avatar_url:String(req.body?.avatar_url||u.user.user_metadata?.avatar_url||'').trim()||null,updated_at:new Date().toISOString()};
+    const payload={auth_user_id:u.auth_user_id,email,phone,full_name:String(req.body?.full_name||u.user.user_metadata?.full_name||u.user.user_metadata?.name||'').trim()||null,auth_provider:u.user.app_metadata?.provider||'email',avatar_url:null,updated_at:new Date().toISOString()};
     if(row){ const {data,error}=await db.from('customers').update(payload).eq('id',row.id).select().single(); if(error) throw error; return res.json({success:true,data}); }
     const {data,error}=await db.from('customers').insert(payload).select().single(); if(error) throw error; return res.json({success:true,data});
   }catch(e){console.error('[Customer identity sync]',e);return fail(res,500,'Mijoz profilini birlashtirishda xatolik.')}
@@ -45,14 +45,14 @@ async function sync(req,res){
 async function profile(req,res){
   const u=await who(req); if(!u||!db) return fail(res,401,'Mijoz autentifikatsiyasi talab qilinadi.');
   try{ let q=db.from('customers').select('*'); q=u.telegram_id?q.eq('telegram_id',u.telegram_id):q.eq('auth_user_id',u.auth_user_id); const {data,error}=await q.maybeSingle(); if(error) throw error; if(data) return res.json({success:true,data});
-    return res.json({success:true,data:{id:u.telegram_id?`telegram:${u.telegram_id}`:u.auth_user_id,provider:u.telegram_id?'telegram':(u.user.app_metadata?.provider||'email'),email:u.user.email||null,full_name:[u.user.user_metadata?.full_name,u.user.user_metadata?.name].find(Boolean)||[u.user.first_name,u.user.last_name].filter(Boolean).join(' '),phone:u.user.phone||null,avatar_url:u.user.user_metadata?.avatar_url||u.user.photo_url||null}});
+    return res.json({success:true,data:{id:u.telegram_id?`telegram:${u.telegram_id}`:u.auth_user_id,provider:u.telegram_id?'telegram':(u.user.app_metadata?.provider||'email'),email:u.user.email||null,full_name:[u.user.user_metadata?.full_name,u.user.user_metadata?.name].find(Boolean)||[u.user.first_name,u.user.last_name].filter(Boolean).join(' '),phone:u.user.phone||null,avatar_url:null}});
   }catch(e){return fail(res,500,'Profilni yuklashda xatolik.')}
 }
 async function update(req,res){
   const u=await au(req); if(!u||!db) return fail(res,401,'Email/Google sessiyasi talab qilinadi.');
   try{
-    const body={full_name:String(req.body?.full_name||'').trim()||null,phone:String(req.body?.phone||'').trim()||null,avatar_url:String(req.body?.avatar_url||'').trim()||null,updated_at:new Date().toISOString()};
-    const meta={...u.user.user_metadata}; if(body.full_name) meta.full_name=body.full_name; if(body.phone) meta.phone=body.phone; if(body.avatar_url) meta.avatar_url=body.avatar_url;
+    const body={full_name:String(req.body?.full_name||'').trim()||null,phone:String(req.body?.phone||'').trim()||null,avatar_url:null,updated_at:new Date().toISOString()};
+    const meta={...u.user.user_metadata}; if(body.full_name) meta.full_name=body.full_name; if(body.phone) meta.phone=body.phone; 
     const {error:ae}=await db.auth.admin.updateUserById(u.auth_user_id,{user_metadata:meta}); if(ae) throw ae;
     const {data:existing}=await db.from('customers').select('id').eq('auth_user_id',u.auth_user_id).maybeSingle();
     const r=existing?await db.from('customers').update({...body,auth_user_id:u.auth_user_id,email:u.user.email||null,auth_provider:u.user.app_metadata?.provider||'email'}).eq('id',existing.id).select().single():await db.from('customers').insert({...body,auth_user_id:u.auth_user_id,email:u.user.email||null,auth_provider:u.user.app_metadata?.provider||'email'}).select().single();
