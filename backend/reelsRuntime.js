@@ -58,16 +58,18 @@ async function resolveCustomerAvatar(user) {
       fileId,
     });
     if (publicUrl) {
-      const { error } = await db().from("users")
-        .update({ telegram_photo_url: publicUrl, updated_at: new Date().toISOString() })
-        .eq("id", String(user.id));
-      if (error) console.warn("[Reels API] canonical avatar URL save skipped:", error.message);
+      if (user?.id) {
+        const { error } = await db().from("users")
+          .update({ telegram_photo_url: publicUrl, updated_at: new Date().toISOString() })
+          .eq("id", String(user.id));
+        if (error) console.warn("[Reels API] canonical avatar URL save skipped:", error.message);
+      }
       return publicUrl;
     }
   } catch (error) {
     console.warn("[Reels API] customer avatar R2 sync skipped:", error.message);
   }
-  return currentUrl;
+  return isR2MediaUrl(currentUrl) ? currentUrl : '';
 }
 
 function resolveReelsMediaUrl(value) {
