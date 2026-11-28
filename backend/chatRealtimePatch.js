@@ -104,7 +104,7 @@ async function loadCustomerProfile(telegramId) {
     const [{ data: user }, { data: canonicalUser }, { data: customerRow }, { data: latestOrderRow }] = await Promise.all([
       supabase?.from("telegram_users").select("telegram_id,username,first_name,last_name,telegram_phone,profile_photos").eq("telegram_id", telegramId).maybeSingle(),
       supabase?.from("users").select("telegram_id,phone_number,full_name,telegram_username,telegram_photo_url").eq("telegram_id", telegramId).maybeSingle(),
-      supabase?.from("customers").select("telegram_id,phone,full_name,avatar_url").eq("telegram_id", telegramId).maybeSingle(),
+      supabase?.from("customers").select("telegram_id,phone,full_name").eq("telegram_id", telegramId).maybeSingle(),
       supabase?.from("orders").select("order_number,username,first_name,phone,telegram_phone,status,total,created_at").eq("telegram_id", telegramId).order("created_at", { ascending: false }).limit(1).maybeSingle()
     ]);
     latestOrder = latestOrderRow;
@@ -119,7 +119,6 @@ async function loadCustomerProfile(telegramId) {
     if (customerRow) {
       if (!customer.phone) customer.phone = customerRow.phone || null;
       if (!customer.full_name) customer.full_name = customerRow.full_name || null;
-      if (!customer.avatar_url) customer.avatar_url = customerRow.avatar_url || null;
     }
     if (latestOrder) {
       if (!customer.phone) customer.phone = latestOrder.phone || latestOrder.telegram_phone || null;
@@ -190,11 +189,8 @@ async function loadCustomerProfile(telegramId) {
     }
   }
 
-  customer.photoUrl =
-    signedAdminPhotoUrl(telegramId, customer.photoFileId) ||
-    customer.avatar_url ||
-    customer.telegram_photo_url ||
-    null;
+  const canonicalAvatar = String(customer.telegram_photo_url || "");
+  customer.photoUrl = /^https:\/\/(?:media\.gulii\.uz|pub-[a-z0-9-]+\.r2\.dev)\/avatars\//i.test(canonicalAvatar) ? canonicalAvatar : null;
 
   try {
     const { count } = await supabase.from("orders").select("id", { count: "exact", head: true }).eq("telegram_id", telegramId);
