@@ -69,10 +69,10 @@ async function canonicalUser(req) {
     if (error) throw error;
     if (data) return { row: data, source: 'telegram', telegram };
     const { data: customer, error: customerError } = await db.from('customers')
-      .select('id,telegram_id,full_name,avatar_url,phone,created_at,updated_at')
+      .select('id,telegram_id,full_name,phone,telegram_photo_url,created_at,updated_at')
       .eq('telegram_id', Number(telegram.id)).maybeSingle();
     if (customerError) throw customerError;
-    if (customer) return { row: { ...customer, username: telegram.username || null }, source: 'telegram-customer', telegram };
+    if (customer) return { row: { ...customer, username: telegram.username || null, telegram_photo_url: customer.telegram_photo_url || null }, source: 'telegram-customer', telegram };
   }
   return null;
 }
@@ -83,14 +83,14 @@ async function syncTelegramCustomerProfile(telegram) {
 
   const [{ data: tgRow, error: tgReadError }, { data: existing, error: customerReadError }, { data: canonicalUser, error: userReadError }] = await Promise.all([
     db.from('telegram_users').select('profile_photos').eq('telegram_id', telegramId).maybeSingle(),
-    db.from('customers').select('id,auth_user_id,telegram_id,full_name,phone,avatar_url,auth_provider,created_at,updated_at').eq('telegram_id', telegramId).maybeSingle(),
+    db.from('customers').select('id,auth_user_id,telegram_id,full_name,phone,telegram_photo_url,auth_provider,created_at,updated_at').eq('telegram_id', telegramId).maybeSingle(),
     db.from('users').select('telegram_photo_url').eq('telegram_id', telegramId).maybeSingle(),
   ]);
   if (tgReadError) throw tgReadError;
   if (customerReadError) throw customerReadError;
   if (userReadError) throw userReadError;
   const fileId = Array.isArray(tgRow?.profile_photos) ? String(tgRow.profile_photos[0] || '') : '';
-  const previousAvatar = String(canonicalUser?.telegram_photo_url || existing?.avatar_url || '').trim();
+  const previousAvatar = String(canonicalUser?.telegram_photo_url || existing?.telegram_photo_url || '').trim();
 
   // Telegram photo_url is refreshed with initData. Re-uploading is idempotent:
   // content-hash object keys reuse the same R2 object when the photo is unchanged.
@@ -98,7 +98,7 @@ async function syncTelegramCustomerProfile(telegram) {
   try {
     avatarUrl = await uploadTelegramAvatarToR2({
       telegramId,
-      photoUrl: telegram.photo_url || (isR2MediaUrl(previousAvatar) ? '' : previousAvatar),
+      photoUrl: telegram.photo_url || '',
       fileId,
     });
   } catch (error) {
@@ -107,6 +107,7 @@ async function syncTelegramCustomerProfile(telegram) {
   if (!avatarUrl && isR2MediaUrl(previousAvatar)) avatarUrl = previousAvatar;
 
   const now = new Date().toISOString();
+  // Persist the R2 URL pointer on the customer row until a canonical auth-backed users row exists.
   const fullName = [telegram.first_name, telegram.last_name].filter(Boolean).join(' ').trim() || null;
   const { error: tgUpsertError } = await db.from('telegram_users').upsert({
     telegram_id: telegramId,
@@ -122,27 +123,28 @@ async function syncTelegramCustomerProfile(telegram) {
     full_name: fullName || existing?.full_name || null,
     auth_provider: 'telegram',
     updated_at: now,
-    ...(avatarUrl ? { avatar_url: avatarUrl } : {}),
+    telegram_photo_url: avatarUrl || (isR2MediaUrl(existing?.telegram_photo_url) ? existing.telegram_photo_url : null),
+    avatar_url: null, // Legacy column is intentionally never used for profile images.
   };
   let customer;
   if (existing) {
     const updated = await db.from('customers').update(payload).eq('id', existing.id)
-      .select('id,auth_user_id,telegram_id,full_name,phone,avatar_url,auth_provider,created_at,updated_at').single();
+      .select('id,auth_user_id,telegram_id,full_name,phone,auth_provider,created_at,updated_at').single();
     if (updated.error) throw updated.error;
     customer = updated.data;
   } else {
     const inserted = await db.from('customers').insert(payload)
-      .select('id,auth_user_id,telegram_id,full_name,phone,avatar_url,auth_provider,created_at,updated_at').single();
+      .select('id,auth_user_id,telegram_id,full_name,phone,auth_provider,created_at,updated_at').single();
     if (inserted.error) throw inserted.error;
     customer = inserted.data;
   }
-  return { customer, avatarUrl: avatarUrl || customer.avatar_url || null };
+  return { customer, avatarUrl: avatarUrl || (isR2MediaUrl(previousAvatar) ? previousAvatar : null) };
 }
 
 function publicProfile(row) {
   const fullName = String(row.full_name || [row.first_name, row.last_name].filter(Boolean).join(' ')).trim();
   const nameParts = fullName.split(/[ ]+/).filter(Boolean);
-  const avatarUrl = row.telegram_photo_url || row.avatar_url || null;
+  const avatarUrl = isR2MediaUrl(row.telegram_photo_url) ? row.telegram_photo_url : null;
   return {
     id: row.id,
     telegram_id: row.telegram_id != null ? Number(row.telegram_id) : null,

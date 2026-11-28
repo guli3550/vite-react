@@ -550,24 +550,20 @@ app.get("/api/admin/orders", requireAdmin, async (req, res) => {
     const telegramIds = [...new Set(rows.map(r => Number(r.telegram_id)).filter(Number.isFinite))];
     const [{ data: customerRows }, { data: telegramRows }] = telegramIds.length
       ? await Promise.all([
-          supabase.from("customers").select("telegram_id,avatar_url").in("telegram_id", telegramIds),
-          supabase.from("telegram_users").select("telegram_id,profile_photos").in("telegram_id", telegramIds),
+          supabase.from("users").select("telegram_id,telegram_photo_url").in("telegram_id", telegramIds),
         ])
-      : [{ data: [] }, { data: [] }];
+      : [{ data: [] }];
 
-    const customerPhotoMap = new Map((customerRows || []).map(r => [String(r.telegram_id), r.avatar_url || null]));
-    const telegramPhotoMap = new Map((telegramRows || []).map(r => [
+    const customerPhotoMap = new Map((customerRows || []).map(r => [
       String(r.telegram_id),
-      Array.isArray(r.profile_photos) && r.profile_photos[0]
-        ? adminCustomerPhotoUrl(r.telegram_id, r.profile_photos[0])
-        : null,
+      /^https:\/\/(?:media\.gulii\.uz|pub-[a-z0-9-]+\.r2\.dev)\/avatars\//i.test(String(r.telegram_photo_url || "")) ? r.telegram_photo_url : null,
     ]));
 
     const formatted = rows.map(row => {
       const tgKey = row.telegram_id != null ? String(row.telegram_id) : "";
       return {
         ...row,
-        customer_photo_url: telegramPhotoMap.get(tgKey) || customerPhotoMap.get(tgKey) || null,
+        customer_photo_url: customerPhotoMap.get(tgKey) || null,
         items: normalizeAdminItems(row.items)
       };
     });
@@ -604,14 +600,12 @@ app.get("/api/admin/orders/:id", requireAdmin, async (req, res) => {
     try {
       const tgId = Number(data.telegram_id);
       if (Number.isFinite(tgId)) {
-        const [{ data: tgUser }, { data: customer }] = await Promise.all([
-          supabase.from("telegram_users").select("telegram_id,profile_photos").eq("telegram_id", tgId).maybeSingle(),
-          supabase.from("customers").select("telegram_id,avatar_url").eq("telegram_id", tgId).maybeSingle(),
-        ]);
-        const fileId = Array.isArray(tgUser?.profile_photos) ? tgUser.profile_photos[0] : null;
-        data.customer_photo_url = fileId
-          ? adminCustomerPhotoUrl(tgId, fileId)
-          : (customer?.avatar_url || null);
+        const { data: canonical } = await supabase.from("users")
+          .select("telegram_photo_url")
+          .eq("telegram_id", tgId)
+          .maybeSingle();
+        const photo = String(canonical?.telegram_photo_url || "");
+        data.customer_photo_url = /^https:\/\/(?:media\.gulii\.uz|pub-[a-z0-9-]+\.r2\.dev)\/avatars\//i.test(photo) ? photo : null;
       }
     } catch (photoError) {
       console.warn("Admin single-order avatar enrichment skipped:", photoError.message);
@@ -689,20 +683,6 @@ app.put("/api/admin/orders/:id/payment", requireAdmin, async (req, res) => {
     res.status(500).json({ success: false, message: "To‘lov statusini yangilashda xatolik" });
   }
 });
-function adminCustomerPhotoUrl(telegramId, fileId) {
-  const id = Number(telegramId);
-  const fid = String(fileId || "").trim();
-  if (!ADMIN_SECRET || !Number.isFinite(id) || !fid) return null;
-  const expires = Math.floor(Date.now() / 1000) + 3600;
-  const signature = crypto.createHmac("sha256", ADMIN_SECRET)
-    .update(`${id}.${fid}.${expires}`)
-    .digest("base64url");
-  // Use the canonical Render API origin directly. A relative /api URL can be
-  // intercepted by the frontend/Cloudflare gateway and the browser then gets
-  // an HTML/JSON response instead of the image bytes.
-  return `${BASE_URL}/api/admin/users/${encodeURIComponent(id)}/photo/${encodeURIComponent(fid)}?expires=${expires}&signature=${encodeURIComponent(signature)}`;
-}
-
 app.get("/api/admin/users", requireAdmin, async (req, res) => {
   res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
   res.set("Pragma", "no-cache");
@@ -715,7 +695,7 @@ app.get("/api/admin/users", requireAdmin, async (req, res) => {
     try {
       const { data: tgUsers, error: tgErr } = await supabase
         .from("telegram_users")
-        .select("telegram_id,username,first_name,last_name,telegram_phone,profile_photos,updated_at")
+        .select("telegram_id,username,first_name,last_name,telegram_phone,updated_at")
         .order("updated_at", { ascending: false })
         .limit(limit);
       if (!tgErr && Array.isArray(tgUsers)) {
@@ -730,9 +710,7 @@ app.get("/api/admin/users", requireAdmin, async (req, res) => {
             last_name: u.last_name || "",
             telegram_phone: u.telegram_phone || "",
             phone: u.telegram_phone || "",
-            photo_url: Array.isArray(u.profile_photos) && u.profile_photos[0]
-              ? adminCustomerPhotoUrl(u.telegram_id, u.profile_photos[0])
-              : null,
+            photo_url: null,
             updated_at: u.updated_at || new Date().toISOString(),
             orders_count: 0,
             total_spent: 0,
@@ -743,8 +721,7 @@ app.get("/api/admin/users", requireAdmin, async (req, res) => {
       console.warn("CRM: tgUsers load issue", e.message);
     }
 
-    // 1b. Canonical Telegram profiles are the preferred avatar source.
-    // R2 public URLs override expiring Telegram proxy URLs from the legacy table.
+    // 1b. Canonical Telegram profiles are the only supported avatar source (Cloudflare R2).
     try {
       const { data: canonicalUsers, error: canonicalError } = await supabase
         .from("users")
@@ -767,11 +744,11 @@ app.get("/api/admin/users", requireAdmin, async (req, res) => {
           existing.username = profile.telegram_username || existing.username || "";
           existing.phone = profile.phone_number || existing.phone || "";
           existing.telegram_phone = profile.phone_number || existing.telegram_phone || "";
-          if (profile.telegram_photo_url) {
-            existing.photo_url = profile.telegram_photo_url;
-            existing.avatar_url = profile.telegram_photo_url;
-            existing.customer_photo_url = profile.telegram_photo_url;
-          }
+          const candidate = String(profile.telegram_photo_url || "");
+          const r2Avatar = /^https:\/\/(?:media\.gulii\.uz|pub-[a-z0-9-]+\.r2\.dev)\/avatars\//i.test(candidate) ? candidate : null;
+          existing.photo_url = r2Avatar;
+          existing.avatar_url = r2Avatar;
+          existing.customer_photo_url = r2Avatar;
           existing.created_at = profile.created_at || existing.created_at;
           existing.updated_at = profile.updated_at || existing.updated_at;
           usersMap.set(key, existing);
@@ -796,7 +773,7 @@ app.get("/api/admin/users", requireAdmin, async (req, res) => {
             const firstName = parts[0] || (email ? email.split("@")[0] : "");
             const lastName = parts.slice(1).join(" ") || "";
             const phone = u.phone || u.user_metadata?.phone || "";
-            const photo = u.user_metadata?.avatar_url || u.user_metadata?.picture || null;
+            const photo = null;
             const key = `auth_${u.id}`;
 
             usersMap.set(key, {
@@ -827,7 +804,7 @@ app.get("/api/admin/users", requireAdmin, async (req, res) => {
     try {
       const { data: dbCustomers, error: custErr } = await supabase
         .from("customers")
-        .select("id,auth_user_id,telegram_id,email,full_name,phone,avatar_url,auth_provider,created_at,updated_at")
+        .select("id,auth_user_id,telegram_id,email,full_name,phone,auth_provider,created_at,updated_at")
         .limit(limit);
       if (!custErr && Array.isArray(dbCustomers)) {
         for (const c of dbCustomers) {
@@ -836,11 +813,7 @@ app.get("/api/admin/users", requireAdmin, async (req, res) => {
             const existing = usersMap.get(key);
             // Telegram users are inserted first; merge the canonical customer avatar
             // instead of discarding it because the key already exists.
-            if (c.avatar_url) {
-              existing.photo_url = c.avatar_url;
-              existing.avatar_url = c.avatar_url;
-              existing.customer_photo_url = c.avatar_url;
-            }
+            
             if (c.phone && !existing.phone) existing.phone = c.phone;
             if (c.full_name && !existing.first_name) {
               const parts = String(c.full_name).trim().split(/\s+/);
@@ -860,7 +833,7 @@ app.get("/api/admin/users", requireAdmin, async (req, res) => {
               last_name: parts.slice(1).join(" ") || "",
               telegram_phone: c.phone || "",
               phone: c.phone || "",
-              photo_url: c.avatar_url || null,
+              photo_url: null,
               created_at: c.created_at,
               updated_at: c.updated_at || c.created_at,
               orders_count: 0,
@@ -1314,44 +1287,8 @@ app.get("/api/admin/chat/users", requireAdmin, async (req, res) => {
   }
 });
 
-// Canonical Telegram avatar image proxy for production. Browser <img> requests
-// cannot attach the admin Bearer token, so access is granted only by a short-lived
-// HMAC signature generated by adminCustomerPhotoUrl().
-function signPhotoAccess(telegramId, fileId, expires) {
-  const payload = `${Number(telegramId)}.${String(fileId)}.${Number(expires)}`;
-  return crypto.createHmac("sha256", ADMIN_SECRET).update(payload).digest("base64url");
-}
-function verifyPhotoAccess(telegramId, fileId, expires, signature) {
-  if (!ADMIN_SECRET || !signature || !Number.isFinite(Number(expires))) return false;
-  if (Number(expires) < Math.floor(Date.now() / 1000)) return false;
-  const expected = signPhotoAccess(telegramId, fileId, expires);
-  return safeEqual(signature, expected);
-}
-
-app.get("/api/admin/users/:telegramId/photo/:fileId", async (req, res) => {
-  try {
-    const telegramId = Number(req.params.telegramId);
-    const fileId = String(req.params.fileId || "");
-    const expires = Number(req.query.expires);
-    const signature = String(req.query.signature || "");
-    if (!Number.isFinite(telegramId) || !fileId || !verifyPhotoAccess(telegramId, fileId, expires, signature)) {
-      return res.status(403).end();
-    }
-    const file = await telegramApi("getFile", { file_id: fileId });
-    if (!file?.file_path) return res.status(404).end();
-    const response = await fetch(`https://api.telegram.org/file/bot${TELEGRAM_BOT_TOKEN}/${file.file_path}`);
-    if (!response.ok) return res.status(502).end();
-    const contentType = response.headers.get("content-type") || "image/jpeg";
-    const buffer = Buffer.from(await response.arrayBuffer());
-    res.set("Content-Type", contentType);
-    res.set("Content-Length", String(buffer.length));
-    res.set("Cache-Control", "private, max-age=3600");
-    return res.send(buffer);
-  } catch (error) {
-    console.error("Telegram profile photo proxy error:", error);
-    return res.status(502).end();
-  }
-});
-
 const PORT=process.env.PORT||10000;
 app.listen(PORT,()=>{console.log(`GULI API running on port ${PORT}`);setupTelegramWebhook();});
+
+
+
