@@ -550,24 +550,20 @@ app.get("/api/admin/orders", requireAdmin, async (req, res) => {
     const telegramIds = [...new Set(rows.map(r => Number(r.telegram_id)).filter(Number.isFinite))];
     const [{ data: customerRows }, { data: telegramRows }] = telegramIds.length
       ? await Promise.all([
-          supabase.from("customers").select("telegram_id,avatar_url").in("telegram_id", telegramIds),
-          supabase.from("telegram_users").select("telegram_id,profile_photos").in("telegram_id", telegramIds),
+          supabase.from("users").select("telegram_id,telegram_photo_url").in("telegram_id", telegramIds),
         ])
-      : [{ data: [] }, { data: [] }];
+      : [{ data: [] }];
 
-    const customerPhotoMap = new Map((customerRows || []).map(r => [String(r.telegram_id), r.avatar_url || null]));
-    const telegramPhotoMap = new Map((telegramRows || []).map(r => [
+    const customerPhotoMap = new Map((customerRows || []).map(r => [
       String(r.telegram_id),
-      Array.isArray(r.profile_photos) && r.profile_photos[0]
-        ? adminCustomerPhotoUrl(r.telegram_id, r.profile_photos[0])
-        : null,
+      /^https:\/\/(?:media\.gulii\.uz|pub-[a-z0-9-]+\.r2\.dev)\/avatars\//i.test(String(r.telegram_photo_url || "")) ? r.telegram_photo_url : null,
     ]));
 
     const formatted = rows.map(row => {
       const tgKey = row.telegram_id != null ? String(row.telegram_id) : "";
       return {
         ...row,
-        customer_photo_url: telegramPhotoMap.get(tgKey) || customerPhotoMap.get(tgKey) || null,
+        customer_photo_url: customerPhotoMap.get(tgKey) || null,
         items: normalizeAdminItems(row.items)
       };
     });
@@ -604,14 +600,12 @@ app.get("/api/admin/orders/:id", requireAdmin, async (req, res) => {
     try {
       const tgId = Number(data.telegram_id);
       if (Number.isFinite(tgId)) {
-        const [{ data: tgUser }, { data: customer }] = await Promise.all([
-          supabase.from("telegram_users").select("telegram_id,profile_photos").eq("telegram_id", tgId).maybeSingle(),
-          supabase.from("customers").select("telegram_id,avatar_url").eq("telegram_id", tgId).maybeSingle(),
-        ]);
-        const fileId = Array.isArray(tgUser?.profile_photos) ? tgUser.profile_photos[0] : null;
-        data.customer_photo_url = fileId
-          ? adminCustomerPhotoUrl(tgId, fileId)
-          : (customer?.avatar_url || null);
+        const { data: canonical } = await supabase.from("users")
+          .select("telegram_photo_url")
+          .eq("telegram_id", tgId)
+          .maybeSingle();
+        const photo = String(canonical?.telegram_photo_url || "");
+        data.customer_photo_url = /^https:\/\/(?:media\.gulii\.uz|pub-[a-z0-9-]+\.r2\.dev)\/avatars\//i.test(photo) ? photo : null;
       }
     } catch (photoError) {
       console.warn("Admin single-order avatar enrichment skipped:", photoError.message);
