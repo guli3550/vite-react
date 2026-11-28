@@ -69,7 +69,7 @@ async function canonicalUser(req) {
     if (error) throw error;
     if (data) return { row: data, source: 'telegram', telegram };
     const { data: customer, error: customerError } = await db.from('customers')
-      .select('id,telegram_id,full_name,avatar_url,phone,created_at,updated_at')
+      .select('id,telegram_id,full_name,phone,created_at,updated_at')
       .eq('telegram_id', Number(telegram.id)).maybeSingle();
     if (customerError) throw customerError;
     if (customer) return { row: { ...customer, username: telegram.username || null }, source: 'telegram-customer', telegram };
@@ -83,14 +83,14 @@ async function syncTelegramCustomerProfile(telegram) {
 
   const [{ data: tgRow, error: tgReadError }, { data: existing, error: customerReadError }, { data: canonicalUser, error: userReadError }] = await Promise.all([
     db.from('telegram_users').select('profile_photos').eq('telegram_id', telegramId).maybeSingle(),
-    db.from('customers').select('id,auth_user_id,telegram_id,full_name,phone,avatar_url,auth_provider,created_at,updated_at').eq('telegram_id', telegramId).maybeSingle(),
+    db.from('customers').select('id,auth_user_id,telegram_id,full_name,phone,auth_provider,created_at,updated_at').eq('telegram_id', telegramId).maybeSingle(),
     db.from('users').select('telegram_photo_url').eq('telegram_id', telegramId).maybeSingle(),
   ]);
   if (tgReadError) throw tgReadError;
   if (customerReadError) throw customerReadError;
   if (userReadError) throw userReadError;
   const fileId = Array.isArray(tgRow?.profile_photos) ? String(tgRow.profile_photos[0] || '') : '';
-  const previousAvatar = String(canonicalUser?.telegram_photo_url || existing?.avatar_url || '').trim();
+  const previousAvatar = String(canonicalUser?.telegram_photo_url || '').trim();
 
   // Telegram photo_url is refreshed with initData. Re-uploading is idempotent:
   // content-hash object keys reuse the same R2 object when the photo is unchanged.
@@ -122,12 +122,12 @@ async function syncTelegramCustomerProfile(telegram) {
     full_name: fullName || existing?.full_name || null,
     auth_provider: 'telegram',
     updated_at: now,
-    ...(avatarUrl ? { avatar_url: avatarUrl } : {}),
+    avatar_url: null, // Legacy column is intentionally never used for profile images.
   };
   let customer;
   if (existing) {
     const updated = await db.from('customers').update(payload).eq('id', existing.id)
-      .select('id,auth_user_id,telegram_id,full_name,phone,avatar_url,auth_provider,created_at,updated_at').single();
+      .select('id,auth_user_id,telegram_id,full_name,phone,auth_provider,created_at,updated_at').single();
     if (updated.error) throw updated.error;
     customer = updated.data;
   } else {
@@ -142,7 +142,7 @@ async function syncTelegramCustomerProfile(telegram) {
 function publicProfile(row) {
   const fullName = String(row.full_name || [row.first_name, row.last_name].filter(Boolean).join(' ')).trim();
   const nameParts = fullName.split(/[ ]+/).filter(Boolean);
-  const avatarUrl = row.telegram_photo_url || row.avatar_url || null;
+  const avatarUrl = isR2MediaUrl(row.telegram_photo_url) ? row.telegram_photo_url : null;
   return {
     id: row.id,
     telegram_id: row.telegram_id != null ? Number(row.telegram_id) : null,
