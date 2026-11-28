@@ -90,7 +90,7 @@ async function syncTelegramCustomerProfile(telegram) {
   if (customerReadError) throw customerReadError;
   if (userReadError) throw userReadError;
   const fileId = Array.isArray(tgRow?.profile_photos) ? String(tgRow.profile_photos[0] || '') : '';
-  const previousAvatar = String(canonicalUser?.telegram_photo_url || '').trim();
+  const previousAvatar = String(canonicalUser?.telegram_photo_url || existing?.telegram_photo_url || '').trim();
 
   // Telegram photo_url is refreshed with initData. Re-uploading is idempotent:
   // content-hash object keys reuse the same R2 object when the photo is unchanged.
@@ -138,7 +138,7 @@ async function syncTelegramCustomerProfile(telegram) {
     if (inserted.error) throw inserted.error;
     customer = inserted.data;
   }
-  return { customer, avatarUrl: avatarUrl || (isR2MediaUrl(canonicalUser?.telegram_photo_url) ? canonicalUser.telegram_photo_url : null) };
+  return { customer, avatarUrl: avatarUrl || (isR2MediaUrl(previousAvatar) ? previousAvatar : null) };
 }
 
 function publicProfile(row) {
