@@ -107,6 +107,14 @@ async function syncTelegramCustomerProfile(telegram) {
   if (!avatarUrl && isR2MediaUrl(previousAvatar)) avatarUrl = previousAvatar;
 
   const now = new Date().toISOString();
+  if (avatarUrl) {
+    const { error: avatarPointerError } = await db.from('users').upsert({
+      telegram_id: telegramId,
+      telegram_photo_url: avatarUrl,
+      updated_at: now,
+    }, { onConflict: 'telegram_id' });
+    if (avatarPointerError) throw avatarPointerError;
+  }
   const fullName = [telegram.first_name, telegram.last_name].filter(Boolean).join(' ').trim() || null;
   const { error: tgUpsertError } = await db.from('telegram_users').upsert({
     telegram_id: telegramId,
