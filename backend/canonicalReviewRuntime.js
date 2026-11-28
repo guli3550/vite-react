@@ -57,7 +57,7 @@ async function resolveIdentity(req) {
     const authUser = data.user;
     const { data: customer } = await supabase
       .from('customers')
-      .select('telegram_id,username,full_name,avatar_url,phone')
+      .select('telegram_id,username,full_name,phone')
       .eq('auth_user_id', authUser.id)
       .maybeSingle();
     if (!customer?.telegram_id) return null;
@@ -67,7 +67,7 @@ async function resolveIdentity(req) {
       username: customer.username || metadata.username || metadata.telegram_username || null,
       first_name: metadata.first_name || String(customer.full_name || '').split(/\s+/)[0] || null,
       last_name: metadata.last_name || null,
-      photo_url: customer.avatar_url || metadata.telegram_photo_url || metadata.avatar_url || metadata.picture || null,
+      photo_url: null,
     };
   } catch { return null; }
 }
@@ -131,7 +131,7 @@ async function persistTelegramProfilePhoto(telegramId, photoUrl) {
         console.warn('Telegram avatar R2 upload skipped:', uploadError?.message || uploadError);
       }
     }
-    if (!publicUrl) return currentUrl || null;
+    if (!publicUrl) return null;
 
     const { error: userError } = await supabase.from('users')
       .update({ telegram_photo_url: publicUrl, updated_at: new Date().toISOString() })
