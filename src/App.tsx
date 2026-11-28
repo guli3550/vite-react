@@ -388,12 +388,8 @@ export default function App() {
       .join(" ") ||
     localStorage.getItem("guli_first_name") ||
     "GULI mijozi";
-  const avatar =
-    authUser?.avatar_url ||
-    localStorage.getItem("guli_custom_avatar") ||
-    localStorage.getItem("guli_avatar_url") ||
-    telegramUser?.photo_url ||
-    "";
+  const avatarCandidate = String(authUser?.telegram_photo_url || authUser?.avatar_url || "");
+  const avatar = /^https:\/\/(?:media\.gulii\.uz|pub-[a-z0-9-]+\.r2\.dev)\/avatars\//i.test(avatarCandidate) ? avatarCandidate : "";
   const currentUserId = telegramUser?.id
     ? String(telegramUser.id)
     : authUser?.id || "guest-user";
