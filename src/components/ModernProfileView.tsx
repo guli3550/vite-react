@@ -382,7 +382,6 @@ interface ModernProfileViewProps {
 export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
   authUser,
   telegramUser,
-  userAvatar: customAvatar,
   orders,
   wishlistCount,
   unreadChatCount,
