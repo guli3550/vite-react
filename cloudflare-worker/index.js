@@ -45,6 +45,42 @@ async function proxy(request, env) {
   });
 }
 
+async function keepBackendWarm(env, controller) {
+  const healthUrl = `${backend(env)}/api/health`;
+  try {
+    const response = await fetch(healthUrl, {
+      method: "GET",
+      headers: {
+        "Accept": "application/json",
+        "Cache-Control": "no-cache",
+        "X-GULI-Edge": "cloudflare-cron",
+        "User-Agent": "GULI-Cloudflare-Gateway-Cron/1.0",
+      },
+      redirect: "follow",
+      signal: AbortSignal.timeout(10000),
+    });
+
+    if (!response.ok) {
+      console.warn("GULI backend warm-up returned non-2xx:", {
+        cron: controller.cron,
+        status: response.status,
+        url: healthUrl,
+      });
+      return;
+    }
+
+    console.log("GULI backend warm-up succeeded:", {
+      cron: controller.cron,
+      status: response.status,
+    });
+  } catch (error) {
+    console.error("GULI backend warm-up failed:", {
+      cron: controller.cron,
+      message: error instanceof Error ? error.message : String(error),
+    });
+  }
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "*";
@@ -68,5 +104,9 @@ export default {
         },
       );
     }
+  },
+
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(keepBackendWarm(env, controller));
   },
 };
