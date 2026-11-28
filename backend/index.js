@@ -724,9 +724,7 @@ app.get("/api/admin/users", requireAdmin, async (req, res) => {
             last_name: u.last_name || "",
             telegram_phone: u.telegram_phone || "",
             phone: u.telegram_phone || "",
-            photo_url: Array.isArray(u.profile_photos) && u.profile_photos[0]
-              ? adminCustomerPhotoUrl(u.telegram_id, u.profile_photos[0])
-              : null,
+            photo_url: null,
             updated_at: u.updated_at || new Date().toISOString(),
             orders_count: 0,
             total_spent: 0,
@@ -761,11 +759,11 @@ app.get("/api/admin/users", requireAdmin, async (req, res) => {
           existing.username = profile.telegram_username || existing.username || "";
           existing.phone = profile.phone_number || existing.phone || "";
           existing.telegram_phone = profile.phone_number || existing.telegram_phone || "";
-          if (profile.telegram_photo_url) {
-            existing.photo_url = profile.telegram_photo_url;
-            existing.avatar_url = profile.telegram_photo_url;
-            existing.customer_photo_url = profile.telegram_photo_url;
-          }
+          const candidate = String(profile.telegram_photo_url || "");
+          const r2Avatar = /^https:\/\/(?:media\.gulii\.uz|pub-[a-z0-9-]+\.r2\.dev)\/avatars\//i.test(candidate) ? candidate : null;
+          existing.photo_url = r2Avatar;
+          existing.avatar_url = r2Avatar;
+          existing.customer_photo_url = r2Avatar;
           existing.created_at = profile.created_at || existing.created_at;
           existing.updated_at = profile.updated_at || existing.updated_at;
           usersMap.set(key, existing);
@@ -790,7 +788,7 @@ app.get("/api/admin/users", requireAdmin, async (req, res) => {
             const firstName = parts[0] || (email ? email.split("@")[0] : "");
             const lastName = parts.slice(1).join(" ") || "";
             const phone = u.phone || u.user_metadata?.phone || "";
-            const photo = u.user_metadata?.avatar_url || u.user_metadata?.picture || null;
+            const photo = null;
             const key = `auth_${u.id}`;
 
             usersMap.set(key, {
@@ -821,7 +819,7 @@ app.get("/api/admin/users", requireAdmin, async (req, res) => {
     try {
       const { data: dbCustomers, error: custErr } = await supabase
         .from("customers")
-        .select("id,auth_user_id,telegram_id,email,full_name,phone,avatar_url,auth_provider,created_at,updated_at")
+        .select("id,auth_user_id,telegram_id,email,full_name,phone,auth_provider,created_at,updated_at")
         .limit(limit);
       if (!custErr && Array.isArray(dbCustomers)) {
         for (const c of dbCustomers) {
@@ -830,11 +828,7 @@ app.get("/api/admin/users", requireAdmin, async (req, res) => {
             const existing = usersMap.get(key);
             // Telegram users are inserted first; merge the canonical customer avatar
             // instead of discarding it because the key already exists.
-            if (c.avatar_url) {
-              existing.photo_url = c.avatar_url;
-              existing.avatar_url = c.avatar_url;
-              existing.customer_photo_url = c.avatar_url;
-            }
+            
             if (c.phone && !existing.phone) existing.phone = c.phone;
             if (c.full_name && !existing.first_name) {
               const parts = String(c.full_name).trim().split(/\s+/);
@@ -854,7 +848,7 @@ app.get("/api/admin/users", requireAdmin, async (req, res) => {
               last_name: parts.slice(1).join(" ") || "",
               telegram_phone: c.phone || "",
               phone: c.phone || "",
-              photo_url: c.avatar_url || null,
+              photo_url: null,
               created_at: c.created_at,
               updated_at: c.updated_at || c.created_at,
               orders_count: 0,
