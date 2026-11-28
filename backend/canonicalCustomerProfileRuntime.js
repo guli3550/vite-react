@@ -98,7 +98,7 @@ async function syncTelegramCustomerProfile(telegram) {
   try {
     avatarUrl = await uploadTelegramAvatarToR2({
       telegramId,
-      photoUrl: telegram.photo_url || (isR2MediaUrl(previousAvatar) ? '' : previousAvatar),
+      photoUrl: telegram.photo_url || '',
       fileId,
     });
   } catch (error) {
