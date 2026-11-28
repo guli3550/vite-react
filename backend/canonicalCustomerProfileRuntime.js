@@ -132,11 +132,11 @@ async function syncTelegramCustomerProfile(telegram) {
     customer = updated.data;
   } else {
     const inserted = await db.from('customers').insert(payload)
-      .select('id,auth_user_id,telegram_id,full_name,phone,avatar_url,auth_provider,created_at,updated_at').single();
+      .select('id,auth_user_id,telegram_id,full_name,phone,auth_provider,created_at,updated_at').single();
     if (inserted.error) throw inserted.error;
     customer = inserted.data;
   }
-  return { customer, avatarUrl: avatarUrl || customer.avatar_url || null };
+  return { customer, avatarUrl: avatarUrl || (isR2MediaUrl(canonicalUser?.telegram_photo_url) ? canonicalUser.telegram_photo_url : null) };
 }
 
 function publicProfile(row) {
