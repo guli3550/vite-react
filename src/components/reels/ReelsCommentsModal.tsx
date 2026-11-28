@@ -47,7 +47,8 @@ function getCurrentUserProfile(): { name: string; avatar: string } {
       const parsed = JSON.parse(raw);
       if (parsed) {
         const name = parsed.full_name || parsed.name || parsed.username || parsed.telegram_username || parsed.email?.split("@")[0] || "";
-        const avatar = parsed.telegram_photo_url || parsed.avatar_url || parsed.photo_url || parsed.avatar || "";
+        const candidate = String(parsed.telegram_photo_url || parsed.avatar_url || "");
+        const avatar = /^https:\/\/(?:media\.gulii\.uz|pub-[a-z0-9-]+\.r2\.dev)\/avatars\//i.test(candidate) ? candidate : "";
         if (name) return { name, avatar };
       }
     }
@@ -57,7 +58,7 @@ function getCurrentUserProfile(): { name: string; avatar: string } {
   const tgUser = (window as any).Telegram?.WebApp?.initDataUnsafe?.user;
   if (tgUser) {
     const name = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(" ");
-    const avatar = tgUser.photo_url || "";
+    const avatar = "";
     if (name) return { name, avatar };
   }
 
@@ -65,10 +66,7 @@ function getCurrentUserProfile(): { name: string; avatar: string } {
   const firstName = localStorage.getItem("guli_first_name") || "";
   const lastName = localStorage.getItem("guli_last_name") || "";
   const fullName = [firstName, lastName].filter(Boolean).join(" ");
-  const customAvatar =
-    localStorage.getItem("guli_custom_avatar") ||
-    localStorage.getItem("guli_avatar_url") ||
-    "";
+  const customAvatar = "";
 
   if (fullName) {
     return { name: fullName, avatar: customAvatar };
