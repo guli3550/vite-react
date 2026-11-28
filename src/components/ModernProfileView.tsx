@@ -475,8 +475,8 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
     localStorage.removeItem("guli_customer_photo");
   } catch {}
 
-  const savedUserAvatar = userKey ? localStorage.getItem(`guli_avatar_${userKey}`) : "";
-  const initialAvatar = authUser?.avatar_url || savedUserAvatar || customAvatar || telegramUser?.photo_url || "";
+  const avatarCandidate = String(authUser?.telegram_photo_url || authUser?.avatar_url || "");
+  const initialAvatar = /^https:\/\/(?:media\.gulii\.uz|pub-[a-z0-9-]+\.r2\.dev)\/avatars\//i.test(avatarCandidate) ? avatarCandidate : "";
   const [currentAvatar, setCurrentAvatar] = useState(initialAvatar);
   const [editAvatar, setEditAvatar] = useState(initialAvatar);
 
@@ -506,7 +506,7 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
   const telegramUsername =
     (authUser?.telegram_username || telegramUser?.username || "").toString().trim().replace(/^@+/, "") || null;
   const userPhone = authUser?.phone || (userKey ? localStorage.getItem(`guli_phone_${userKey}`) : "") || "+998 -- --- -- --";
-  const userAvatar = currentAvatar || authUser?.avatar_url || customAvatar || telegramUser?.photo_url || "";
+  const userAvatar = /^https:\/\/(?:media\.gulii\.uz|pub-[a-z0-9-]+\.r2\.dev)\/avatars\//i.test(String(currentAvatar || "")) ? currentAvatar : initialAvatar;
 
   // Price formatter helper
   const formatPrice = (val: number) => `${Number(val || 0).toLocaleString("uz-UZ")} so'm`;
@@ -655,7 +655,7 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
         body: JSON.stringify({
           full_name: trimmedName,
           phone: trimmedPhone,
-          avatar_url: editAvatar || null,
+          avatar_url: null,
           birth_date: trimmedDob || null,
         }),
       }).catch(() => null);
@@ -663,7 +663,7 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
       onUpdateProfile({
         full_name: trimmedName,
         phone: trimmedPhone,
-        avatar_url: editAvatar,
+        avatar_url: null,
         ...(trimmedDob ? { birth_date: trimmedDob } : {}),
       } as any);
 
