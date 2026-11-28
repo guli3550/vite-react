@@ -26,10 +26,10 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({ pr
   const [rating,setRating]=useState(5);
   const [comment,setComment]=useState(""); const [photos,setPhotos]=useState<string[]>([]); const [isSubmitting,setIsSubmitting]=useState(false);
   const [selected,setSelected]=useState<ReviewItem|null>(null); const [lightbox,setLightbox]=useState<string|null>(null);
-  const [userAvatarUrl,setUserAvatarUrl]=useState<string|null>(()=>telegramUser?.photo_url||null);
+  const [userAvatarUrl,setUserAvatarUrl]=useState<string|null>(null);
   const [failedReviewAvatars,setFailedReviewAvatars]=useState<Record<string,string>>({}); const [failedCurrentAvatar,setFailedCurrentAvatar]=useState<string|null>(null); const currentName=safeName(telegramUser?.first_name,telegramUser?.last_name);
 
-  useEffect(()=>{ try{const raw=JSON.parse(localStorage.getItem("guli_auth_user")||"null");const stored=raw?.telegram_photo_url||raw?.avatar_url||raw?.photo_url||raw?.avatar;if(stored){setUserAvatarUrl(stored);return;}}catch{} setUserAvatarUrl(telegramUser?.photo_url||null); },[telegramUser?.photo_url]);
+  useEffect(()=>{ try{const raw=JSON.parse(localStorage.getItem("guli_auth_user")||"null");const stored=String(raw?.telegram_photo_url||raw?.avatar_url||"");setUserAvatarUrl(/^https:\/\/(?:media\.gulii\.uz|pub-[a-z0-9-]+\.r2\.dev)\/avatars\//i.test(stored)?stored:null);}catch{setUserAvatarUrl(null);} },[]);
   const loadReviews = useCallback(async () => {
     const param = productCode || (productId ? String(productId) : "");
     if (!param) {
@@ -78,7 +78,7 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({ pr
                 product_id: r.product_id,
                 product_code: r.product_code || productCode,
                 product_name: productName,
-                photo_url: r.photo_url || null,
+                photo_url: /^https:\/\/(?:media\.gulii\.uz|pub-[a-z0-9-]+\.r2\.dev)\/avatars\//i.test(String(r.photo_url||"")) ? r.photo_url : null,
                 display_name: r.display_name || r.first_name || "Anonim mijoz",
                 rating: Number(r.rating) || 5,
                 comment: String(r.comment || ""),
