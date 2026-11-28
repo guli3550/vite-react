@@ -38,9 +38,9 @@ function fail(res, error, status = 500) {
 }
 async function resolveCustomerAvatar(user) {
   const telegramId = Number(user?.telegram_id);
-  const currentUrl = String(user?.telegram_photo_url || user?.avatar_url || user?.photo_url || "").trim();
+  const currentUrl = String(user?.telegram_photo_url || "").trim();
   if (isR2MediaUrl(currentUrl)) return currentUrl;
-  if (!Number.isSafeInteger(telegramId) || telegramId <= 0) return currentUrl;
+  if (!Number.isSafeInteger(telegramId) || telegramId <= 0) return "";
 
   let fileId = "";
   try {
@@ -54,7 +54,7 @@ async function resolveCustomerAvatar(user) {
   try {
     const publicUrl = await uploadTelegramAvatarToR2({
       telegramId,
-      photoUrl: currentUrl,
+      photoUrl: "",
       fileId,
     });
     if (publicUrl) {
@@ -251,14 +251,14 @@ install("post", "/api/reels/:id/comments", async (req, res) => {
         // Telegram Mini App customers are registered in public.customers before
         // they complete the optional phone-verification/browser-login flow.
         const customer = await db().from("customers")
-          .select("id,telegram_id,full_name,avatar_url")
+          .select("id,telegram_id,full_name")
           .eq("telegram_id", telegramId)
           .maybeSingle();
         if (customer.error) throw customer.error;
         if (!customer.data) return fail(res, new Error("Telegram mijoz profili topilmadi. Sahifani yangilang."), 401);
         isVerifiedTelegramCustomer = true;
         authorName = String(customer.data.full_name || "").trim() || "GULI mijozi";
-        authorAvatar = String(customer.data.avatar_url || "").trim();
+        authorAvatar = await resolveCustomerAvatar({ telegram_id: telegramId, id: null });
       }
     }
     if (claims?.sub) {
