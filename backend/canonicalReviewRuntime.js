@@ -138,25 +138,6 @@ async function persistTelegramProfilePhoto(telegramId, photoUrl) {
       .eq('telegram_id', id);
     if (userError) console.warn('Canonical users avatar sync skipped:', userError.message);
 
-    const { data: customer, error: customerReadError } = await supabase.from('customers')
-      .select('id')
-      .eq('telegram_id', id)
-      .maybeSingle();
-    if (customerReadError) throw customerReadError;
-    if (customer?.id) {
-      const { error } = await supabase.from('customers')
-        .update({ avatar_url: publicUrl, updated_at: new Date().toISOString() })
-        .eq('id', customer.id);
-      if (error) throw error;
-    } else {
-      const { error } = await supabase.from('customers').insert({
-        telegram_id: id,
-        auth_provider: 'telegram',
-        avatar_url: publicUrl,
-        updated_at: new Date().toISOString(),
-      });
-      if (error) throw error;
-    }
     return publicUrl;
   } catch (error) {
     console.warn('Telegram profile photo R2 sync skipped:', error?.message || error);
