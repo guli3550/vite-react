@@ -371,25 +371,65 @@ export default function App() {
     }
   });
 
-  // Hydrate the Telegram customer profile from the canonical backend record.
-  // Bot /start can refresh the R2 avatar while the already-open Mini App still
-  // has no avatar in its local auth cache; this request updates React state too.
+  // Hydrate the canonical Telegram profile. Telegram's WebView can expose
+  // initDataUnsafe before initData is populated, so retry briefly instead of
+  // permanently skipping avatar hydration on the first render.
   useEffect(() => {
-    const webApp = tg();
-    const initData = String(webApp?.initData || "");
-    const telegramId = Number(webApp?.initDataUnsafe?.user?.id || 0);
-    if (!initData || !Number.isSafeInteger(telegramId) || telegramId <= 0) return;
-    if (localStorage.getItem("guli_telegram_logged_out") === "1") return;
-
     let cancelled = false;
+    let attempts = 0;
+    let retryTimer: number | undefined;
+    let inFlight = false;
+
     const hydrateTelegramProfile = async () => {
+      if (cancelled || inFlight) return;
+      const webApp = tg();
+      const initData = String(webApp?.initData || "").trim();
+      const telegramId = Number(webApp?.initDataUnsafe?.user?.id || 0);
+
+      if (!initData || !Number.isSafeInteger(telegramId) || telegramId <= 0) {
+        if (attempts < 24) {
+          attempts += 1;
+          retryTimer = window.setTimeout(hydrateTelegramProfile, 250);
+        } else {
+          console.warn("[GULI profile] Telegram initData was not ready; profile hydration deferred.");
+        }
+        return;
+      }
+      if (localStorage.getItem("guli_telegram_logged_out") === "1") return;
+
+      inFlight = true;
+      const headers = {
+        "X-Telegram-Init-Data": initData,
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      };
+
       try {
-        const response = await fetch(`${API_URL}/api/customer/profile`, {
-          method: "GET",
-          headers: { "X-Telegram-Init-Data": initData, Accept: "application/json" },
-          cache: "no-store",
-        });
-        const body = await response.json().catch(() => null);
+        // Sync refreshes Telegram's current photo into R2 and returns the
+        // canonical R2 URL. A read-only profile request is the safe fallback.
+        let response: Response | null = null;
+        let body: any = null;
+        try {
+          response = await fetch(`${API_URL}/api/customer/sync`, {
+            method: "POST",
+            headers,
+            body: JSON.stringify({}),
+            cache: "no-store",
+          });
+          body = await response.json().catch(() => null);
+        } catch (error) {
+          console.warn("[GULI profile] Telegram profile sync request failed; trying read:", error);
+        }
+
+        if (!response?.ok || body?.success !== true || !body?.data) {
+          response = await fetch(`${API_URL}/api/customer/profile`, {
+            method: "GET",
+            headers,
+            cache: "no-store",
+          });
+          body = await response.json().catch(() => null);
+        }
+
         if (!response.ok) {
           console.warn("[GULI profile] Telegram profile API rejected hydration:", response.status, body?.code || body?.message || "NO_ERROR_DETAILS");
           return;
@@ -406,9 +446,8 @@ export default function App() {
 
         const candidate = String(profile.telegram_photo_url || profile.avatar_url || "");
         const avatar = /^https:\/\/(?:media\.gulii\.uz|pub-[a-z0-9-]+\.r2\.dev)\/avatars\//i.test(candidate) ? candidate : null;
-        if (!avatar) {
-          console.warn("[GULI profile] Server profile has no accepted R2 avatar URL.");
-        }
+        if (!avatar) console.warn("[GULI profile] Server profile has no accepted R2 avatar URL.");
+
         let cachedUser: AuthUser | null = null;
         try {
           const saved = localStorage.getItem("guli_auth_user");
@@ -429,12 +468,19 @@ export default function App() {
         };
         localStorage.setItem("guli_auth_user", JSON.stringify(nextUser));
         setAuthUser(nextUser);
+        console.info("[GULI profile] Telegram profile hydrated:", { avatar: Boolean(avatar), source: response.url || "customer-profile" });
       } catch (error) {
         console.warn("[GULI profile] Telegram profile hydration skipped:", error);
+      } finally {
+        inFlight = false;
       }
     };
+
     void hydrateTelegramProfile();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      if (retryTimer !== undefined) window.clearTimeout(retryTimer);
+    };
   }, [telegramUser?.id]);
 
   const [isCustomerAuthOpen, setIsCustomerAuthOpen] = useState(false);

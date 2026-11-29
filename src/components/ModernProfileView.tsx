@@ -382,6 +382,7 @@ interface ModernProfileViewProps {
 export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
   authUser,
   telegramUser,
+  userAvatar: canonicalAvatar = "",
   orders,
   wishlistCount,
   unreadChatCount,
@@ -474,7 +475,7 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
     localStorage.removeItem("guli_customer_photo");
   } catch {}
 
-  const avatarCandidate = String(authUser?.telegram_photo_url || authUser?.avatar_url || "");
+  const avatarCandidate = String(canonicalAvatar || authUser?.telegram_photo_url || authUser?.avatar_url || "");
   const initialAvatar = /^https:\/\/(?:media\.gulii\.uz|pub-[a-z0-9-]+\.r2\.dev)\/avatars\//i.test(avatarCandidate) ? avatarCandidate : "";
   const [currentAvatar, setCurrentAvatar] = useState(initialAvatar);
   const [editAvatar, setEditAvatar] = useState(initialAvatar);
@@ -484,7 +485,7 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
   useEffect(() => {
     setCurrentAvatar(initialAvatar);
     setEditAvatar(initialAvatar);
-  }, [initialAvatar, userKey]);
+  }, [initialAvatar, canonicalAvatar, userKey]);
 
   // Edit fields scoped to authenticated user
   const [editName, setEditName] = useState(

@@ -285,13 +285,15 @@ async function sync(req, res) {
   if (!db) return fail(res, 503, 'Server bazasi sozlanmagan.', 'DATABASE_NOT_CONFIGURED');
 
   const telegram = verifiedTelegram(req.headers['x-telegram-init-data'] || '');
-  const claims = jwtClaims(req);
+  // Signed Telegram initData is authoritative for Mini App sync. Ignore any
+  // stale JWT attached by the global fetch bridge when both are present.
+  const claims = telegram ? null : jwtClaims(req);
   if (!telegram && !claims?.sub) {
     return fail(res, 401, 'Telegram autentifikatsiyasi talab qilinadi.', 'TELEGRAM_AUTH_REQUIRED');
   }
 
   let row = null;
-  if (claims?.sub) {
+  if (!telegram && claims?.sub) {
     const result = await db.from('users')
       .select('id,telegram_id,full_name,telegram_username,telegram_photo_url,phone_number,created_at,updated_at')
       .eq('id', String(claims.sub)).maybeSingle();
@@ -300,9 +302,6 @@ async function sync(req, res) {
   }
 
   if (telegram) {
-    if (row && Number(row.telegram_id) !== Number(telegram.id)) {
-      return fail(res, 409, 'Telegram identifikatori va canonical sessiya mos emas.', 'IDENTITY_MISMATCH');
-    }
     // A Telegram Mini App visit is itself a verified customer registration.
     // Keep pre-phone customers in public.customers; phone-verified browser
     // authentication later links the same Telegram ID to public.users.
@@ -312,9 +311,6 @@ async function sync(req, res) {
       .eq('telegram_id', Number(telegram.id)).maybeSingle();
     if (result.error) return fail(res, 500, 'Telegram profilini tekshirishda xatolik.', 'PROFILE_LOOKUP_FAILED');
     if (result.data) {
-      if (row && String(row.id) !== String(result.data.id)) {
-        return fail(res, 409, 'Telegram identifikatori va canonical sessiya mos emas.', 'IDENTITY_MISMATCH');
-      }
       const fullName = [telegram.first_name, telegram.last_name].filter(Boolean).join(' ').trim();
       const update = {
         ...(telegram.username ? { telegram_username: telegram.username } : {}),
