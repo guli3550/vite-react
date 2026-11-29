@@ -27,7 +27,6 @@ async function signedReceiptUrl(order) {
     if (r2Url) return r2Url;
     const { data, error } = await db.storage.from("payment-receipts").createSignedUrl(path, 3600);
     if (error) return "";
-    if (error) return "";
     return data?.signedUrl || "";
   } catch { return ""; }
 }
