@@ -362,6 +362,7 @@ install("post", "/api/chat/media-upload", async (req, res) => {
       requestId, stage, bucket: BUCKET, objectPath: objectPath || undefined,
       fileName: safeName, byteLength, mimeType: mimeType || undefined,
       status, errorName: e?.name || "Error", message,
+      ...(e?.r2Diagnostic && typeof e.r2Diagnostic === "object" ? { r2Diagnostic: e.r2Diagnostic } : {}),
     });
     return res.status(status).json({
       success: false,
