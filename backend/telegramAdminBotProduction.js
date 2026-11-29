@@ -40,8 +40,11 @@ function customerBody(o){
   ].join('\\n').slice(0,1024);
 }
 function customerMediaSignature(o){
-  const receipts=[...(Array.isArray(o.payment_receipt_history)?o.payment_receipt_history.map(x=>x?.path).filter(Boolean):[]),...(o.payment_receipt_path?[o.payment_receipt_path]:[])];
-  return crypto.createHash('sha256').update(JSON.stringify({products:productImages(o),receipts:[...new Set(receipts)]})).digest('hex');
+  const receipts=[...(Array.isArray(o.payment_receipt_history)?o.payment_receipt_history.map(x=>x?.path).filter(Boolean):[]),...(o.payment_receipt_path?[o.payment_receipt_path]:[])].filter(p=>!\\.pdf(?:$|[?#])/i.test(String(p)));
+  const products=productImages(o);
+  const uniqueReceipts=[...new Set(receipts)];
+  if(!products.length&&!uniqueReceipts.length)return'';
+  return crypto.createHash('sha256').update(JSON.stringify({products,receipts:uniqueReceipts})).digest('hex');
 }
 async function customerMediaUrls(o){
   const products=productImages(o);
@@ -106,7 +109,7 @@ async function updateCustomer(o){
   if(!mid){await ensureCustomerStatusMessage(o);return}
   const currentSignature=customerMediaSignature(o);
   const savedSignature=String(o.telegram_status_media_signature||'');
-  if(savedSignature&&savedSignature!==currentSignature){
+  if(o.telegram_status_media_signature!=null&&savedSignature!==currentSignature){
     const oldIds=Array.isArray(o.telegram_status_message_ids)?o.telegram_status_message_ids.map(Number).filter(Boolean):[mid];
     // Media changed (e.g. a newly uploaded receipt), not a status-only update.
     // Send the complete new album first; remove the previous media only on success.
@@ -114,7 +117,7 @@ async function updateCustomer(o){
     if(next)await deleteCustomerMessages(o.telegram_id,oldIds);
     return;
   }
-  const hasPhoto=Array.isArray(o.telegram_status_message_ids)&&o.telegram_status_message_ids.length>0;
+  const hasPhoto=o.telegram_status_media_signature!=null?Boolean(savedSignature):false;
   try{
     if(hasPhoto){
       await tg('editMessageCaption',{chat_id:Number(o.telegram_id),message_id:mid,caption:customerBody(o),parse_mode:'HTML'},CUSTOMER_BOT);
