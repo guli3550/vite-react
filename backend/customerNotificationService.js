@@ -202,7 +202,7 @@ async function notifyCustomerAdminChat(message, req) {
   const text = isOrderNotification
     ? textBody
     : [
-        "🛍️Gulii Market — ADMIN XABARI 💬",
+        "🔔Gulii Market — ADMIN XABARI",
         "",
         textBody || label,
         "",
