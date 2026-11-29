@@ -3467,7 +3467,8 @@ html.platform-telegram .bottomNav {
   display: block;
   position: fixed;
   inset: 0;
-  z-index: 10050;
+  z-index: 2147483000;
+  isolation: isolate;
   width: 100vw;
   height: 100vh;
   height: 100dvh;
@@ -3497,7 +3498,8 @@ html.platform-telegram .bottomNav {
 .orderDetailsFullscreenHeader {
   position: sticky;
   top: 0;
-  z-index: 2;
+  z-index: 100;
+  isolation: isolate;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -5544,6 +5546,8 @@ html.guli-theme-transitioning *::after {
 /* Modern Order Timeline */
 .modernTimeline {
   position: relative;
+  z-index: 0;
+  isolation: isolate;
   width: 100%;
   max-width: 600px;
   margin: 16px auto;

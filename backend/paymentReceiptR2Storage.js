@@ -39,8 +39,12 @@ async function uploadReceiptToR2(path, body, contentType) {
 }
 
 async function getReceiptR2SignedUrl(path, expiresIn = 900) {
-  const clean = cleanPath(path);
-  if (!clean || !(await receiptExistsInR2(clean))) return "";
+  // Generate the private GET signature directly. A preceding HEAD request is
+  // not required for a signed URL and can incorrectly suppress a valid receipt
+  // when the R2 credentials permit object reads but HEAD checks are unavailable.
+  // The object remains private; access is limited by this short-lived signature.
+  const clean = cleanPath(path).replace(new RegExp("^" + SOURCE_BUCKET + "/"), "");
+  if (!clean) return "";
   return createPrivateReadUrl(SOURCE_BUCKET, clean, expiresIn);
 }
 

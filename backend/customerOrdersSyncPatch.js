@@ -145,21 +145,28 @@ async function listOrders(req, res) {
     const formatted = await Promise.all((data || []).map(async row => {
       let receiptUrl = '';
       if (row.payment_receipt_path) {
+        const receiptPath = String(row.payment_receipt_path).replace(/^[/]+/, '');
         try {
-          receiptUrl = await getReceiptR2SignedUrl(String(row.payment_receipt_path).replace(/^[/]+/, ''), 86400);
-          if (!receiptUrl) {
-            // Legacy fallback only: new private receipts are served from R2.
-            // Keep the signed URL assignment inside this block so sData is in scope.
+          receiptUrl = await getReceiptR2SignedUrl(receiptPath, 86400);
+        } catch (r2Error) {
+          console.warn('[Customer orders] R2 receipt signing failed:', r2Error?.message || r2Error);
+        }
+        if (!receiptUrl) {
+          // Legacy fallback only for orders whose receipt still exists in Supabase.
+          try {
+            const legacyPath = receiptPath.replace(/^payment-receipts\//, '');
             const { data: sData, error: signedError } = await supabase.storage
               .from('payment-receipts')
-              .createSignedUrl(String(row.payment_receipt_path).replace(/^[/]+/, ''), 86400);
+              .createSignedUrl(legacyPath, 86400);
             if (signedError) {
               console.warn('[Customer orders] Legacy receipt signing failed:', signedError.message);
             } else {
               receiptUrl = sData?.signedUrl || '';
             }
+          } catch (legacyError) {
+            console.warn('[Customer orders] Legacy receipt fallback failed:', legacyError?.message || legacyError);
           }
-        } catch {}
+        }
       }
       return mapOrder({ ...row, receipt_url: receiptUrl || undefined, last_name: undefined });
     }));

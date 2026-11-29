@@ -182,8 +182,7 @@ function wrapWebhook() {
   };
 }
 wrapWebhook();
-wrapRoute("post", "/api/orders", async (_req, payload) => { const order = Array.isArray(payload?.data) ? payload.data[0] : payload?.data; if (payload?.success && order) await sendOrEditOrder(order); });
-wrapRoute("post", "/api/guest/orders", async (_req, payload) => { const order = Array.isArray(payload?.data) ? payload.data[0] : payload?.data; if (payload?.success && order) await sendOrEditOrder(order); });
-wrapRoute("put", "/api/admin/orders/:id", async (_req, payload) => { if (payload?.success && payload?.data) await sendOrEditOrder(payload.data); });
-wrapRoute("put", "/api/admin/orders/:id/payment", async (_req, payload) => { if (payload?.success && payload?.data) await sendOrEditOrder(payload.data); });
+// Order notifications are owned exclusively by telegramAdminBotProduction.
+// Do not wrap order routes here: this legacy path sent a separate media group
+// and text message, duplicating the canonical persistent customer order post.
 void configureTelegram();

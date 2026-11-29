@@ -10,19 +10,151 @@ function caption(o,title='🛒 YANGI BUYURTMA'){const items=Array.isArray(o.item
 function keyboard(o){const ps=String(o.payment_status||'pending').toLowerCase();return o?.id&&['pending','receipt_uploaded'].includes(ps)?{inline_keyboard:[[{text:'✅ To‘lovni tasdiqlash',callback_data:`guli_pay:verified:${o.id}`},{text:'❌ Chekni rad etish',callback_data:`guli_pay:rejected:${o.id}`}]]}:{inline_keyboard:[]}}
 function productImages(o){const out=[];for(const x of Array.isArray(o.items)?o.items:[]){const p=x?.product||x?.product_data||x?.productDetails||{};for(const u of [x.image,x.image_url,x.photo,p.image,p.image_url,...(Array.isArray(p.images)?p.images:[])])if(typeof u==='string'&&/^https?:\/\//i.test(u)&&!out.includes(u)){out.push(u);break}}return out}
 async function signed(path){if(!path)return'';try{const r2=await getReceiptR2SignedUrl(String(path).replace(/^[/]+/,''),86400);if(r2)return r2;if(!db)return'';return(await db.storage.from('payment-receipts').createSignedUrl(String(path).replace(/^[/]+/,''),86400)).data?.signedUrl||''}catch{return''}}
-async function receiptImages(o){const h=Array.isArray(o.payment_receipt_history)?o.payment_receipt_history:[],paths=h.map(x=>x?.path).filter(Boolean);if(o.payment_receipt_path&&!paths.includes(o.payment_receipt_path))paths.push(o.payment_receipt_path);const out=[];for(const p of paths){const u=await signed(p);if(u)out.push(u)}return out}
+async function receiptImages(o){const h=Array.isArray(o.payment_receipt_history)?o.payment_receipt_history:[],paths=h.map(x=>x?.path).filter(Boolean);if(o.payment_receipt_path&&!paths.includes(o.payment_receipt_path))paths.push(o.payment_receipt_path);const out=[];for(const p of paths){if(/\\.pdf(?:$|[?#])/i.test(String(p)))continue;const u=await signed(p);if(u)out.push(u)}return out}
 async function mediaUrls(o){return[...productImages(o),...(await receiptImages(o))].filter((u,i,a)=>u&&a.indexOf(u)===i).slice(0,10)}
 async function existing(o,chat){if(!db)return null;const r=await db.from('telegram_admin_bot_order_messages').select('message_id,message_ids').eq('order_id',String(o.id)).eq('chat_id',Number(chat)).maybeSingle();if(!r.data)return null;return{mid:Number(r.data.message_id||0)||null,ids:Array.isArray(r.data.message_ids)?r.data.message_ids.map(Number).filter(Boolean):[]}}
 async function save(o,chat,ids){const list=(Array.isArray(ids)?ids:[]).map(Number).filter(Boolean);const mid=list[0]||null;if(db&&mid)await db.from('telegram_admin_bot_order_messages').upsert({order_id:String(o.id),chat_id:Number(chat),message_id:mid,message_ids:list,updated_at:new Date().toISOString()},{onConflict:'order_id,chat_id'})}
 async function sendAlbum(chat,o,title){const urls=await mediaUrls(o);if(!urls.length)return null;const cap=caption(o,title);try{if(urls.length===1){const sent=await tg('sendPhoto',{chat_id:Number(chat),photo:urls[0],caption:cap,parse_mode:'HTML',reply_markup:keyboard(o)});const ids=[Number(sent?.message_id||0)].filter(Boolean);if(ids.length)await save(o,chat,ids);return ids[0]||null}const items=urls.map((u,i)=>({type:'photo',media:u,...(i===0?{caption:cap,parse_mode:'HTML'}:{})}));const sent=await tg('sendMediaGroup',{chat_id:Number(chat),media:items,reply_markup:keyboard(o)});const ids=(sent||[]).map(x=>Number(x?.message_id||0)).filter(Boolean);if(ids.length)await save(o,chat,ids);return ids[0]||null}catch(e){console.warn('[GULI album]',e.message);return null}}
 async function replaceAlbum(chat,o,title){const old=await existing(o,chat);if(old?.ids?.length){await tg('deleteMessages',{chat_id:Number(chat),message_ids:old.ids}).catch(async()=>{for(const id of old.ids)await tg('deleteMessage',{chat_id:Number(chat),message_id:id}).catch(()=>{})})}else if(old?.mid){await tg('deleteMessage',{chat_id:Number(chat),message_id:old.mid}).catch(()=>{})}return sendAlbum(chat,o,title)}
 async function updateControl(chat,o,title){const old=await existing(o,chat);const ps=String(o.payment_status||'').toLowerCase();if(ps==='receipt_uploaded'&&!old?.ids?.length)return sendAlbum(chat,o,title);if(!old?.mid)return sendAlbum(chat,o,title);try{await tg('editMessageCaption',{chat_id:Number(chat),message_id:old.mid,caption:caption(o,title),parse_mode:'HTML',reply_markup:keyboard(o)});return old.mid}catch{try{await tg('editMessageReplyMarkup',{chat_id:Number(chat),message_id:old.mid,reply_markup:keyboard(o)});return old.mid}catch{return sendAlbum(chat,o,title)}}}
-function customerBody(o){const items=Array.isArray(o.items)?o.items:[],lines=items.slice(0,15).map(x=>{const p=x?.product||x?.product_data||x?.productDetails||x||{};return`• ${p.name||p.title||x.name||'Mahsulot'}${p.product_code||x.product_code?` #${p.product_code||x.product_code}`:''} × ${Number(x.quantity||x.qty||1)} dona`}),ps=String(o.payment_status||'pending').toLowerCase(),pay=ps==='verified'?'✅ To‘lov tasdiqlandi':ps==='rejected'?'❌ Chek rad etildi':ps==='receipt_uploaded'?'🧾 Chek yuklangan — tekshirilmoqda':'⏳ To‘lov kutilmoqda';return[`🛍 <b>Guli Market — BUYURTMA № ${o.order_number||o.id}</b>`,'',`📦 <b>Buyurtma statusi:</b> <b>${o.status||'⏳ Buyurtma kutilmoqda'}</b>`,`💳 <b>To‘lov holati:</b> ${pay}`,'',`👗 <b>Mahsulotlar (${items.length} ta):</b>`,lines.join('\n')||'—','',`💰 <b>Jami:</b> ${money(o.total)}`].join('\n').slice(0,1024)}
-async function customerMediaUrls(o){return mediaUrls(o)}
-async function sendCustomerAlbum(o){const urls=await customerMediaUrls(o);if(!urls.length)return null;const media=urls.map((u,i)=>({type:'photo',media:u,...(i===0?{caption:customerBody(o),parse_mode:'HTML'}:{})}));try{const sent=await tg('sendMediaGroup',{chat_id:Number(o.telegram_id),media},CUSTOMER_BOT);const mid=Number(sent?.[0]?.message_id||0)||null;if(mid&&db)await db.from('orders').update({telegram_status_message_id:mid}).eq('id',o.id);return mid}catch(e){console.warn('[GULI customer album]',e.message);return null}}
-async function deleteCustomerMessage(chatId,mid){if(!mid)return;await tg('deleteMessage',{chat_id:Number(chatId),message_id:Number(mid)},CUSTOMER_BOT).catch(()=>{})}
-async function ensureCustomerStatusMessage(o){if(!CUSTOMER_BOT||!db||!o?.telegram_id)return null;const existing=Number(o.telegram_status_message_id||0)||null;if(existing)return existing;try{if(o.payment_receipt_path){return await sendCustomerAlbum(o)}const sent=await tg('sendMessage',{chat_id:Number(o.telegram_id),text:customerBody(o),parse_mode:'HTML',disable_web_page_preview:true},CUSTOMER_BOT);const mid=Number(sent?.message_id||0)||null;if(mid)await db.from('orders').update({telegram_status_message_id:mid}).eq('id',o.id);return mid}catch(e){console.warn('[GULI customer status create]',e.message);return null}}
-async function updateCustomer(o){if(!CUSTOMER_BOT||!o?.telegram_id)return;let mid=Number(o.telegram_status_message_id||0)||null;if(!mid)mid=await ensureCustomerStatusMessage(o);if(!mid)return;if(o.payment_receipt_path){try{await tg('editMessageCaption',{chat_id:Number(o.telegram_id),message_id:mid,caption:customerBody(o),parse_mode:'HTML'},CUSTOMER_BOT);return}catch(e){if(!/caption|not modified|message to edit/i.test(e.message||''))console.warn('[GULI customer album edit]',e.message);await deleteCustomerMessage(o.telegram_id,mid);const next=await sendCustomerAlbum(o);if(next)return}}else{try{await tg('editMessageText',{chat_id:Number(o.telegram_id),message_id:mid,text:customerBody(o),parse_mode:'HTML',disable_web_page_preview:true},CUSTOMER_BOT);return}catch(e){if(!/not modified/i.test(e.message||''))console.warn('[GULI customer status edit]',e.message)}}}
+function html(v){return String(v??'—').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function customerAddress(v){if(!v)return'—';if(typeof v==='string')return v;return[v.region,v.district,v.street,v.house,v.apartment,v.landmark].filter(Boolean).join(', ')||'—'}
+function customerBody(o){
+  const items=Array.isArray(o.items)?o.items:[];
+  const lines=items.slice(0,15).map((x,i)=>{const p=x?.product||x?.product_data||x?.productDetails||x||{};const name=p.name||p.title||x.name||'Mahsulot';const code=p.product_code||x.product_code||'';const size=x.size?(' / '+x.size):'';const color=x.color?(' / '+x.color):'';return `${i+1}. ${html(name)}${code?' #'+html(code):''}${html(size)}${html(color)} × ${Number(x.quantity||x.qty||1)} dona`});
+  const ps=String(o.payment_status||'pending').toLowerCase();
+  const pay=ps==='verified'?'✅ To‘lov tasdiqlandi':ps==='rejected'?'❌ Chek rad etildi':ps==='receipt_uploaded'?'🧾 Chek yuklangan — tekshirilmoqda':'⏳ To‘lov kutilmoqda';
+  const receiptCount=Array.isArray(o.payment_receipt_history)?o.payment_receipt_history.length:(o.payment_receipt_path?1:0);
+  const customer=o.customer_name||[o.first_name,o.last_name].filter(Boolean).join(' ')||o.username||'Mijoz';
+  return [
+    `🛍️ <b>GULI MARKET — BUYURTMA № ${html(o.order_number||o.id)}</b>`,
+    `👤 ${html(customer)}  |  📞 ${html(o.phone||'—')}`,
+    `📍 ${html(customerAddress(o.address))}`,
+    `💰 Jami: <b>${money(o.total)}</b>`,
+    `💳 To‘lov: ${html(o.payment||'—')} · ${pay}`,
+    `📦 Status: <b>${html(o.status||'⏳ Buyurtma kutilmoqda')}</b>`,
+    '',
+    `👗 Mahsulotlar (${items.length} ta):`,
+    lines.join('\\n')||'—',
+    `🧾 Cheklar: ${receiptCount} ta`
+  ].join('\\n').slice(0,1024);
+}
+function customerMediaSignature(o){
+  const receipts=[...(Array.isArray(o.payment_receipt_history)?o.payment_receipt_history.map(x=>x?.path).filter(Boolean):[]),...(o.payment_receipt_path?[o.payment_receipt_path]:[])].filter(p=>!/\.pdf(?:$|[?#])/i.test(String(p)));
+  const products=productImages(o);
+  const uniqueReceipts=[...new Set(receipts)];
+  if(!products.length&&!uniqueReceipts.length)return'';
+  return crypto.createHash('sha256').update(JSON.stringify({products,receipts:uniqueReceipts})).digest('hex');
+}
+async function customerMediaUrls(o){
+  const products=productImages(o);
+  const receipts=await receiptImages(o);
+  const receiptLimit=Math.min(receipts.length,4);
+  const productLimit=Math.max(0,10-receiptLimit);
+  return [...products.slice(0,productLimit),...receipts.slice(0,receiptLimit)].filter((u,i,a)=>u&&a.indexOf(u)===i).slice(0,10);
+}
+async function saveCustomerMessage(o,ids,signature){
+  const list=(Array.isArray(ids)?ids:[]).map(Number).filter(Boolean);
+  const mid=list[0]||null;
+  if(!db||!mid)return null;
+  const {error}=await db.from('orders').update({
+    telegram_status_message_id:mid,
+    telegram_status_message_ids:list,
+    telegram_status_media_signature:signature
+  }).eq('id',o.id);
+  if(error)throw error;
+  return mid;
+}
+async function sendCustomerAlbum(o){
+  if(!CUSTOMER_BOT||!db||!o?.telegram_id)return null;
+  const urls=await customerMediaUrls(o);
+  const body=customerBody(o);
+  let ids=[];
+  if(urls.length===1){
+    const sent=await tg('sendPhoto',{chat_id:Number(o.telegram_id),photo:urls[0],caption:body,parse_mode:'HTML'},CUSTOMER_BOT);
+    ids=[Number(sent?.message_id||0)].filter(Boolean);
+  }else if(urls.length>1){
+    const media=urls.slice(0,10).map((u,i)=>({type:'photo',media:u,...(i===0?{caption:body,parse_mode:'HTML'}:{})}));
+    const sent=await tg('sendMediaGroup',{chat_id:Number(o.telegram_id),media},CUSTOMER_BOT);
+    ids=(sent||[]).map(x=>Number(x?.message_id||0)).filter(Boolean);
+  }else{
+    const sent=await tg('sendMessage',{chat_id:Number(o.telegram_id),text:body,parse_mode:'HTML',disable_web_page_preview:true},CUSTOMER_BOT);
+    ids=[Number(sent?.message_id||0)].filter(Boolean);
+  }
+  if(!ids.length)return null;
+  return saveCustomerMessage(o,ids,customerMediaSignature(o));
+}
+async function deleteCustomerMessages(chatId,ids){
+  const list=[...new Set((Array.isArray(ids)?ids:[]).map(Number).filter(Boolean))];
+  if(!list.length)return;
+  if(list.length>1){try{await tg('deleteMessages',{chat_id:Number(chatId),message_ids:list},CUSTOMER_BOT);return}catch{}}
+  for(const id of list)await tg('deleteMessage',{chat_id:Number(chatId),message_id:id},CUSTOMER_BOT).catch(()=>{});
+}
+async function ensureCustomerStatusMessage(o){
+  if(!CUSTOMER_BOT||!db||!o?.telegram_id)return null;
+  const existing=Number(o.telegram_status_message_id||0)||null;
+  if(existing){
+    if(!o.telegram_last_notified_status){
+      await db.from('orders').update({telegram_last_notified_status:String(o.status||'⏳ Buyurtma kutilmoqda')}).eq('id',o.id).is('telegram_last_notified_status',null);
+    }
+    return existing;
+  }
+  const created=await sendCustomerAlbum(o);
+  if(created)await db.from('orders').update({telegram_last_notified_status:String(o.status||'⏳ Buyurtma kutilmoqda')}).eq('id',o.id).is('telegram_last_notified_status',null);
+  return created;
+}
+async function updateCustomer(o){
+  if(!CUSTOMER_BOT||!db||!o?.telegram_id)return true;
+  const mid=Number(o.telegram_status_message_id||0)||null;
+  if(!mid)return Boolean(await ensureCustomerStatusMessage(o));
+  const currentSignature=customerMediaSignature(o);
+  const savedSignature=String(o.telegram_status_media_signature||'');
+  if(o.telegram_status_media_signature!=null&&savedSignature!==currentSignature){
+    const oldIds=Array.isArray(o.telegram_status_message_ids)?o.telegram_status_message_ids.map(Number).filter(Boolean):[mid];
+    // Media changed (e.g. a newly uploaded receipt), not a status-only update.
+    // Send the complete new album first; remove the previous media only on success.
+    const next=await sendCustomerAlbum(o).catch(e=>{console.warn('[GULI customer media refresh]',e.message);return null});
+    if(next)await deleteCustomerMessages(o.telegram_id,oldIds);
+    return Boolean(next);
+  }
+  const hasPhoto=o.telegram_status_media_signature!=null?Boolean(savedSignature):false;
+  try{
+    if(hasPhoto){
+      await tg('editMessageCaption',{chat_id:Number(o.telegram_id),message_id:mid,caption:customerBody(o),parse_mode:'HTML'},CUSTOMER_BOT);
+    }else{
+      await tg('editMessageText',{chat_id:Number(o.telegram_id),message_id:mid,text:customerBody(o),parse_mode:'HTML',disable_web_page_preview:true},CUSTOMER_BOT);
+    }
+    return true;
+  }catch(e){
+    if(/message is not modified/i.test(e.message||''))return true;
+    console.warn('[GULI customer status edit]',e.message);
+    return false;
+  }
+}
+async function notifyCustomerStatusChanged(o){
+  if(!CUSTOMER_BOT||!db||!o?.telegram_id)return true;
+  const current=String(o.status||'⏳ Buyurtma kutilmoqda');
+  const previous=String(o.telegram_last_notified_status||'');
+  if(!previous){
+    const {error}=await db.from('orders').update({telegram_last_notified_status:current}).eq('id',o.id).is('telegram_last_notified_status',null);
+    if(error)throw error;
+    return true;
+  }
+  if(previous===current)return true;
+  const eventKey=crypto.createHash('sha256').update(['customer-status',o.id,previous,current,o.updated_at||''].join('|')).digest('hex');
+  const claim=await claimEvent(eventKey,'customer_order_status_notice',o.id,5);
+  if(!claim.claimed)return true;
+  try{
+    await tg('sendMessage',{chat_id:Number(o.telegram_id),text:"🛍️ Gulii MARKET'dagi buyurtmangiz statusi yangilandi",disable_web_page_preview:true},CUSTOMER_BOT);
+    const {error}=await db.from('orders').update({telegram_last_notified_status:current}).eq('id',o.id).eq('telegram_last_notified_status',previous);
+    if(error)throw error;
+    await markEventSent(eventKey);
+    return true;
+  }catch(error){
+    await markEventFailed(eventKey,error,claim.retry_count);
+    throw error;
+  }
+}
 async function getOrder(id){if(!db)return null;let r=await db.from('orders').select('*').eq('id',id).maybeSingle();if(!r.data&&/GULI-/i.test(String(id)))r=await db.from('orders').select('*').eq('order_number',id).maybeSingle();return r.data||null}
 async function callback(c){const chat=Number(c?.message?.chat?.id||0),from=Number(c?.from?.id||0),d=String(c?.data||'');if(!chat||chat!==from)return;const ids=await admins();if(!ids.includes(String(chat))){await tg('answerCallbackQuery',{callback_query_id:c.id,text:'⛔ Ruxsat yo‘q',show_alert:true}).catch(()=>{});return}
   if(d.startsWith('guli_ai_model:')){
@@ -262,7 +394,7 @@ async function sync(){
   const ids=await admins();
   if(!ids.length)return;
   const r=await db.from('orders')
-    .select('id,order_number,created_at,customer_name,first_name,last_name,username,phone,total,payment,payment_status,status,items,payment_receipt_history,payment_receipt_path,telegram_id,telegram_status_message_id,updated_at,auth_user_id')
+    .select('id,order_number,created_at,customer_name,first_name,last_name,username,phone,address,total,payment,payment_status,status,items,payment_receipt_history,payment_receipt_path,telegram_id,telegram_status_message_id,telegram_status_message_ids,telegram_status_media_signature,telegram_last_notified_status,updated_at,auth_user_id')
     .order('created_at',{ascending:false}).limit(100);
   if(r.error)throw r.error;
   for(const o of r.data||[]){
@@ -287,7 +419,10 @@ async function sync(){
             const sentMid = await sendAlbum(chat,o,'🛒 YANGI BUYURTMA').catch(()=>null);
             if (!sentMid) allSucceeded = false;
           }
-          await ensureCustomerStatusMessage(o).catch(()=>{});
+          if(CUSTOMER_BOT&&o.telegram_id){
+            const customerMid=await ensureCustomerStatusMessage(o).catch(e=>{console.warn('[GULI customer order create]',e.message);return null});
+            if(!customerMid)allSucceeded=false;
+          }
         }
       }else{
         const ps=String(o.payment_status||'').toLowerCase();
@@ -298,7 +433,11 @@ async function sync(){
           else sentMid = await updateControl(chat,o,title).catch(()=>null);
           if (!sentMid) allSucceeded = false;
         }
-        await updateCustomer(o).catch(()=>{});
+        if(CUSTOMER_BOT&&o.telegram_id){
+          const customerUpdated=await updateCustomer(o).catch(e=>{console.warn('[GULI customer order edit]',e.message);return false});
+          const noticeSent=await notifyCustomerStatusChanged(o).catch(e=>{console.warn('[GULI customer status notice]',e.message);return false});
+          if(!customerUpdated||!noticeSent)allSucceeded=false;
+        }
       }
       if (allSucceeded) {
         await markEventSent(eventKey);
