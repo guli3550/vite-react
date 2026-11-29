@@ -12,7 +12,7 @@ const ADMIN_SECRET = process.env.ADMIN_SECRET || "";
 const CARD_NUMBER = String(process.env.CARD_PAYMENT_NUMBER || "").replace(/\D/g, "");
 const CARD_HOLDER = String(process.env.CARD_PAYMENT_NAME || "").trim();
 const BUCKET = "payment-receipts";
-const { getReceiptR2SignedUrl } = require("./paymentReceiptR2Storage.js");
+const { uploadReceiptToR2, getReceiptR2SignedUrl } = require("./paymentReceiptR2Storage.js");
 const MAX_RECEIPT_BYTES = 6 * 1024 * 1024;
 const GUEST_TTL = 30 * 24 * 60 * 60 * 1000;
 
@@ -80,7 +80,7 @@ install("post","/api/orders/:orderNumber/receipt",async(req,res)=>{
     const {data:order,error}=await supabase.from("orders").select("id,order_number,total,telegram_id,payment,payment_status").eq("order_number",orderNumber).eq("telegram_id",user.id).maybeSingle();if(error)throw error;if(!order)return fail(res,404,"Buyurtma topilmadi");if(String(order.payment||"")!=="card_manual")return fail(res,400,"Bu buyurtma karta orqali to‘lov uchun yaratilmagan");
     const {data,mimeType}=req.body||{};if(!data||typeof data!=="string")return fail(res,400,"Chek rasmi topilmadi");if(!/^image\/(jpeg|png|webp)$/.test(String(mimeType||""))&&mimeType!=="application/pdf")return fail(res,400,"Chek faqat JPG, PNG, WEBP yoki PDF bo‘lishi mumkin");
     const buffer=decodeReceipt(data,mimeType);await bucket();const path=`receipts/${order.id}/${Date.now()}-${crypto.randomBytes(6).toString("hex")}.${receiptExt(mimeType)}`;
-    const {error:up}=await supabase.storage.from(BUCKET).upload(path,buffer,{contentType:mimeType,cacheControl:"31536000",upsert:false});if(up)throw up;
+    await uploadReceiptToR2(path,buffer,mimeType);
     const {data:updated,error:ue}=await supabase.from("orders").update({payment_receipt_path:path,payment_status:"receipt_uploaded",payment_receipt_uploaded_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",order.id).eq("telegram_id",user.id).select("id,order_number,total,payment_status,payment_receipt_path").single();if(ue)throw ue;
     return res.json({success:true,message:"Chek muvaffaqiyatli yuborildi. Admin tekshiradi.",data:updated})
   }catch(e){console.error("Receipt upload error:",e);const schema=/payment_receipt_path|payment_status|payment_receipt_uploaded_at/i.test(e.message||"");const bad=/Chek fayli|Chek hajmi/i.test(e.message||"");return res.status(schema?503:bad?400:500).json({success:false,message:schema?"To‘lov chek ustunlari bazada hali tayyor emas. SQL migration'ni bir marta ishga tushiring.":bad?e.message:"Chekni yuborishda xatolik"})}
