@@ -558,6 +558,31 @@ install("post", "/api/chat/customer-read", async (req, res) => {
   }
   return res.json({ success: true, data: { message_ids: ids, read_at: readAt } });
 });
+install("post", "/api/chat/admin-notification", async (req, res) => {
+  if (!verifyAdmin(req)) return res.status(401).json({ success: false, message: "Admin sessiyasi tasdiqlanmadi" });
+  const telegramId = Number(req.body?.telegram_id || 0);
+  const text = String(req.body?.text || "").trim();
+  if (!Number.isSafeInteger(telegramId) || telegramId <= 0 || !text || text.length > 4000) {
+    return res.status(400).json({ success: false, message: "Telegram ID yoki bildirishnoma matni noto‘g‘ri" });
+  }
+  if (!BOT_TOKEN) return res.status(503).json({ success: false, message: "Telegram bot token sozlanmagan" });
+  try {
+    const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: telegramId, text, disable_web_page_preview: true }),
+    });
+    const result = await response.json().catch(() => null);
+    if (!response.ok || !result?.ok) {
+      return res.status(502).json({ success: false, message: result?.description || "Telegram bildirishnomasini yuborib bo‘lmadi" });
+    }
+    return res.status(200).json({ success: true, data: { message_id: result.result?.message_id || null } });
+  } catch (error) {
+    console.warn("[Order notification] Telegram send failed:", error.message);
+    return res.status(502).json({ success: false, message: "Telegram bildirishnomasini yuborishda xatolik" });
+  }
+});
+
 install("post", "/api/chat/admin-reply", async (req, res) => {
   if (!verifyAdmin(req)) return res.status(401).json({ success: false, message: "Admin sessiyasi tasdiqlanmadi" });
   if (!supabase) return res.status(503).json({ success: false, message: "Chat bazasi sozlanmagan" });
