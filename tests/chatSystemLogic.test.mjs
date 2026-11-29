@@ -105,11 +105,22 @@ test("Admin chat delivery: auth and request errors are not mislabeled as offline
   const syncSrc = fs.readFileSync(path.resolve("src/utils/chatSync.ts"), "utf8");
   const adminSrc = fs.readFileSync(path.resolve("src/components/AdminChatTab.tsx"), "utf8");
   assert.ok(syncSrc.includes("[400, 401, 403, 404, 413, 415, 422].includes(status)"));
+  assert.ok(syncSrc.includes('code === "CHAT_MEDIA_R2_UPLOAD_FAILED"'), "R2 upload failures must not retry indefinitely");
+  assert.ok(syncSrc.includes("allowFallback: false"), "Media upload must not be replayed through the gateway");
+  assert.ok(syncSrc.includes("retryOnServerError: false"), "Media upload must not retry a server 5xx response");
   assert.ok(syncSrc.includes("status ? `${rawMessage} (HTTP ${status})` : rawMessage"));
   assert.ok(syncSrc.includes('deliveryStatus: "failed", deliveryError: msg'));
   assert.ok(adminSrc.includes("Yuborish vaqtincha kechikdi"));
   assert.ok(adminSrc.includes('sentMsg.deliveryStatus === "failed"'));
   assert.equal(adminSrc.includes("Internet yo‘q: xabar navbatga qo‘yildi"), false);
+});
+
+test("Backend chat media R2 failures return safe 502 code and keep provider diagnostics server-side", () => {
+  const storageSrc = fs.readFileSync(path.resolve("backend/chatMediaStorageRuntime.js"), "utf8");
+  assert.ok(storageSrc.includes('isR2Failure ? 502 : 500'));
+  assert.ok(storageSrc.includes('"CHAT_MEDIA_R2_UPLOAD_FAILED"'));
+  assert.ok(storageSrc.includes('r2Diagnostic: e.r2Diagnostic'));
+  assert.ok(storageSrc.includes('R2 media saqlash xizmati vaqtincha xatolik qaytardi'));
 });
 
 test("Backend chatMediaStorageRuntime: supports all required MIME types, 20MB limit, and negative guest IDs", () => {
