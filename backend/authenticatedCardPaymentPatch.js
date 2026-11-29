@@ -4,7 +4,7 @@ const { createClient } = require("@supabase/supabase-js");
 const crypto = require("crypto");
 const { verifyAccessToken } = require("./guliCustomAuth.js");
 const { install } = require("./routeRegistry.js");
-const { uploadReceiptToR2 } = require("./paymentReceiptR2Storage.js");
+const { uploadReceiptToR2, deleteReceiptFromR2 } = require("./paymentReceiptR2Storage.js");
 const SUPABASE_URL = String(process.env.SUPABASE_URL || "").trim();
 const SUPABASE_KEY = String(process.env.SUPABASE_SECRET_KEY || "").trim();
 const supabase = SUPABASE_URL && SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
@@ -60,7 +60,7 @@ install("post", "/api/auth/orders/:orderNumber/receipt", async (req, res) => {
     const path = `receipts/${order.id}/${Date.now()}-${crypto.randomBytes(6).toString("hex")}.${ext(mimeType)}`;
     await uploadReceiptToR2(path, buffer, mimeType);
     const { data: updated, error: updateError } = await supabase.from("orders").update({ payment_receipt_path: path, payment_status: "receipt_uploaded", payment_receipt_uploaded_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", order.id).eq("auth_user_id", user.id).select("id,order_number,total,payment_status,payment_receipt_path").single();
-    if (updateError) throw updateError;
+    if (updateError) { await deleteReceiptFromR2(path).catch(() => {}); throw updateError; }
     return res.json({ success: true, message: "Chek muvaffaqiyatli yuborildi. Admin tekshiradi.", data: updated });
   } catch (error) { console.error("Authenticated receipt upload error:", error); const schema = /payment_receipt_path|payment_status|payment_receipt_uploaded_at/i.test(error.message || ""); const bad = /Chek fayli|Chek hajmi/i.test(error.message || ""); return fail(res, schema ? 503 : bad ? 400 : 500, schema ? "To‘lov chek ustunlari bazada hali tayyor emas." : bad ? error.message : "Chekni yuborishda xatolik"); }
 });
