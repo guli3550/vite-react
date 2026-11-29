@@ -1030,12 +1030,12 @@ export default function AdminPro() {
       const orderNumber = String(o.order_number || o.id);
       const orderTotal = money(o.total);
       const orderStatus = String(status || "").trim();
-      const statusIntro = `🔔 𝗕𝘂𝘆𝘂𝗿𝘁𝗺𝗮𝗻𝗴𝗶𝘇 𝗵𝗼𝗹𝗮𝘁𝗶 𝘆𝗮𝗻𝗴𝗶𝗹𝗮𝗻𝗱𝗶!
+      const statusIntro = `🔔 Buyurtmangiz holati yangilandi!
 
 📦 Buyurtma №: ${orderNumber}
-📊 Yangi status: ${orderStatus}
+📊 Yangi Status: "${orderStatus}"
 💰 Summa: ${orderTotal}`;
-      const orderListHint = `🛍️ Gulii MARKET → “Buyurtmalarim” bo‘limida buyurtmangiz tafsilotlarini ko‘rishingiz mumkin.`;
+      const orderListHint = `🛍️ Gulii MARKET → Buyurtmalarim bo'limida batafsil malumotlarni ko'rishingiz mumkun.`;
       const notifyMsg = orderStatus === "Bekor qilindi"
         ? `${statusIntro}
 
@@ -1045,7 +1045,7 @@ export default function AdminPro() {
         : orderStatus === "Yetkazildi"
           ? `${statusIntro}
 
-🛍️ Gulii MARKET xizmatidan foydalanganingiz uchun tashakkur! 🤗`
+🛍️Gulii MARKET xizmatidan foydalanganingiz uchun tashakkur! 🤗`
           : `${statusIntro}
 
 ${orderListHint}`;
