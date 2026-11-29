@@ -106,7 +106,9 @@ test("Admin chat delivery: auth and request errors are not mislabeled as offline
   const adminSrc = fs.readFileSync(path.resolve("src/components/AdminChatTab.tsx"), "utf8");
   assert.ok(syncSrc.includes("[400, 401, 403, 404, 413, 415, 422].includes(status)"));
   assert.ok(syncSrc.includes("status ? `${rawMessage} (HTTP ${status})` : rawMessage"));
+  assert.ok(syncSrc.includes('deliveryStatus: "failed", deliveryError: msg'));
   assert.ok(adminSrc.includes("Yuborish vaqtincha kechikdi"));
+  assert.ok(adminSrc.includes('sentMsg.deliveryStatus === "failed"'));
   assert.equal(adminSrc.includes("Internet yo‘q: xabar navbatga qo‘yildi"), false);
 });
 
