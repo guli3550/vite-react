@@ -84,9 +84,23 @@ function resolveFetchBase(): string {
   return API_URL || CANONICAL_GATEWAY_URL;
 }
 
+const ADMIN_HISTORY_CURSOR_KEY = "guli_admin_chat_history_cursor_v2";
+
 function computeSinceCursor(scopeId: string): string | undefined {
   const known = lastSyncedAtByScope.get(scopeId);
   if (known) return known;
+
+  // Admin history is a shared inbox, not a complete reflection of this
+  // browser's local cache. Never infer its initial server cursor from cached
+  // messages: that can permanently hide older customer conversations.
+  if (scopeId === "all") {
+    try {
+      const persisted = localStorage.getItem(ADMIN_HISTORY_CURSOR_KEY);
+      if (persisted && Number.isFinite(Date.parse(persisted))) return persisted;
+    } catch {}
+    return undefined;
+  }
+
   try {
     const stored = getStoredChatMessages().filter((m) => m.id !== "welcome-msg-1" && m.deliveryStatus !== "queued" && m.deliveryStatus !== "sending");
     let latestMs = 0;
@@ -135,6 +149,11 @@ async function fetchHistory(id: string, useIncremental = true): Promise<void> {
           json.data[json.data.length - 1]?.timestamp ||
           new Date().toISOString();
         lastSyncedAtByScope.set(id, String(cursorTime));
+        if (id === "all") {
+          try {
+            localStorage.setItem(ADMIN_HISTORY_CURSOR_KEY, String(cursorTime));
+          } catch {}
+        }
       }
     } catch (err) {
       console.warn("[Chat realtime] history failed", err);
