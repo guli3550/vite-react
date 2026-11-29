@@ -164,7 +164,7 @@ function wrapWebhook() {
                     ? `🌷 Xush kelibsiz, ${fullName || "mijoz"}!\n\nGULI MARKET’da ro‘yxatdan o‘tishingiz va Telegram profil rasmingiz R2 ga saqlandi. Endi do‘konni ochib xarid qilishingiz mumkin. 🛍️`
                     : `🌷 Xush kelibsiz, ${fullName || "mijoz"}!\n\nProfilingiz yaratildi, ammo Telegram rasmini hozircha saqlay olmadik. Keyinroq /start ni qayta yuboring. 🛍️`
                   : avatarSynced
-                    ? `🌷 ${fullName || "Salom"}! Gulii MARKET profilingiz Telegram ma’lumotlari bilan yangilandi.`
+                    ? `🛍️ Gulii MARKET\n${fullName || "Salom"}! profilingiz Telegram ma’lumotlari bilan yangilandi.`
                     : avatarPresent
                       ? `🌷 ${fullName || "Salom"}! Profil ma’lumotlaringiz yangilandi, ammo yangi Telegram rasmi yuklanmadi. Avvalgi profil rasmingiz saqlangan. Keyinroq /start ni qayta yuboring.\n\nBuyurtmalaringiz va mijoz tarixingiz saqlangan. 🛍️`
                       : `🌷 ${fullName || "Salom"}! Profil ma’lumotlaringiz yangilandi, ammo R2 da profil rasmi topilmadi. Keyinroq /start ni qayta yuboring.\n\nBuyurtmalaringiz va mijoz tarixingiz saqlangan. 🛍️`;
