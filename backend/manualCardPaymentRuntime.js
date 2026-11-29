@@ -99,7 +99,6 @@ install("get","/api/admin/orders/:id/payment-receipt",async(req,res)=>{
     if (!signedUrl) return fail(res, 404, "Chek R2 yoki eski Storage'da topilmadi.");
     res.setHeader("Cache-Control", "private, no-store");
     return res.json({ success: true, data: { ...order, receipt_url: signedUrl } });
-    const {data:signed,error:se}=await supabase.storage.from(BUCKET).createSignedUrl(path,900);if(se)throw se;res.setHeader("Cache-Control","private, no-store");return res.json({success:true,data:{...order,receipt_url:signed.signedUrl}})
   }catch(e){console.error("Admin receipt view error:",e);return res.status(500).json({success:false,message:"Chekni ochishda xatolik"})}
 });
 install("put","/api/admin/orders/:id/payment",async(req,res)=>{
