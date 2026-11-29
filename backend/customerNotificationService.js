@@ -100,12 +100,12 @@ async function sendCustomerOrderMedia(chatId, order, includeReceipt = true) {
   return result;
 }
 
-async function sendTelegram(chatId, text) {
+async function sendTelegram(chatId, text, replyMarkup = null) {
   if (!BOT || !chatId || !text) return { sent: false, reason: "not_configured" };
   const r = await fetch(`https://api.telegram.org/bot${BOT}/sendMessage`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ chat_id: Number(chatId), text: String(text), disable_web_page_preview: true }),
+    body: JSON.stringify({ chat_id: Number(chatId), text: String(text), disable_web_page_preview: true, ...(replyMarkup ? { reply_markup: replyMarkup } : {}) }),
   });
   const j = await r.json().catch(() => null);
   if (!r.ok || !j?.ok) throw new Error(j?.description || `Telegram ${r.status}`);
@@ -155,9 +155,9 @@ async function notifyCustomerPayment(order) {
   return { sent: false, reason: "handled_by_canonical_customer_order_message" };
 }
 
-async function sendTelegramChatMediaByUrl(chatId, method, field, mediaUrl, caption) {
+async function sendTelegramChatMediaByUrl(chatId, method, field, mediaUrl, caption, replyMarkup = null) {
   if (!BOT || !chatId || !mediaUrl) return { sent: false, reason: "not_configured" };
-  const body = { chat_id: Number(chatId), [field]: mediaUrl };
+  const body = { chat_id: Number(chatId), [field]: mediaUrl, ...(replyMarkup ? { reply_markup: replyMarkup } : {}) };
   if (caption) body.caption = String(caption).slice(0, 1024);
   const response = await fetch(`https://api.telegram.org/bot${BOT}/${method}`, {
     method: "POST",
@@ -202,12 +202,15 @@ async function notifyCustomerAdminChat(message, req) {
   const text = isOrderNotification
     ? textBody
     : [
-        "💬 Guli Market — ADMIN XABARI",
+        "🛍️Gulii Market — ADMIN XABARI 💬",
         "",
         textBody || label,
         "",
-        "GULI Web App → Online chat bo‘limida suhbatni davom ettirishingiz mumkin.",
+        "🛍️ Gulii MARKET → Online chat bo‘limida suhbatni davom ettirishingiz mumkin.",
       ].join("\n");
+  const replyMarkup = isOrderNotification ? null : {
+    inline_keyboard: [[{ text: "🛍️ Gulii MARKET", url: "https://gulii.uz" }]],
+  };
 
   try {
     let result;
@@ -230,16 +233,16 @@ async function notifyCustomerAdminChat(message, req) {
                 : "document";
 
       try {
-        result = await sendTelegramChatMediaByUrl(telegramId, method, field, absolute, text);
+        result = await sendTelegramChatMediaByUrl(telegramId, method, field, absolute, text, replyMarkup);
       } catch (mediaErr) {
         if (method !== "sendDocument") {
-          result = await sendTelegramChatMediaByUrl(telegramId, "sendDocument", "document", absolute, text);
+          result = await sendTelegramChatMediaByUrl(telegramId, "sendDocument", "document", absolute, text, replyMarkup);
         } else {
           throw mediaErr;
         }
       }
     } else {
-      result = await sendTelegram(telegramId, text);
+      result = await sendTelegram(telegramId, text, replyMarkup);
     }
     if (c.durable) await markSent(c.eventKey);
     return result;
