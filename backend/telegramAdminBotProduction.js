@@ -104,9 +104,9 @@ async function ensureCustomerStatusMessage(o){
   return created;
 }
 async function updateCustomer(o){
-  if(!CUSTOMER_BOT||!db||!o?.telegram_id)return;
+  if(!CUSTOMER_BOT||!db||!o?.telegram_id)return true;
   const mid=Number(o.telegram_status_message_id||0)||null;
-  if(!mid){await ensureCustomerStatusMessage(o);return}
+  if(!mid)return Boolean(await ensureCustomerStatusMessage(o));
   const currentSignature=customerMediaSignature(o);
   const savedSignature=String(o.telegram_status_media_signature||'');
   if(o.telegram_status_media_signature!=null&&savedSignature!==currentSignature){
@@ -115,7 +115,7 @@ async function updateCustomer(o){
     // Send the complete new album first; remove the previous media only on success.
     const next=await sendCustomerAlbum(o).catch(e=>{console.warn('[GULI customer media refresh]',e.message);return null});
     if(next)await deleteCustomerMessages(o.telegram_id,oldIds);
-    return;
+    return Boolean(next);
   }
   const hasPhoto=o.telegram_status_media_signature!=null?Boolean(savedSignature):false;
   try{
@@ -124,8 +124,11 @@ async function updateCustomer(o){
     }else{
       await tg('editMessageText',{chat_id:Number(o.telegram_id),message_id:mid,text:customerBody(o),parse_mode:'HTML',disable_web_page_preview:true},CUSTOMER_BOT);
     }
+    return true;
   }catch(e){
-    if(!/message is not modified/i.test(e.message||''))console.warn('[GULI customer status edit]',e.message);
+    if(/message is not modified/i.test(e.message||''))return true;
+    console.warn('[GULI customer status edit]',e.message);
+    return false;
   }
 }
 async function notifyCustomerStatusChanged(o){
@@ -133,18 +136,20 @@ async function notifyCustomerStatusChanged(o){
   const current=String(o.status||'⏳ Buyurtma kutilmoqda');
   const previous=String(o.telegram_last_notified_status||'');
   if(!previous){
-    await db.from('orders').update({telegram_last_notified_status:current}).eq('id',o.id).is('telegram_last_notified_status',null);
-    return;
+    const {error}=await db.from('orders').update({telegram_last_notified_status:current}).eq('id',o.id).is('telegram_last_notified_status',null);
+    if(error)throw error;
+    return true;
   }
-  if(previous===current)return;
+  if(previous===current)return true;
   const eventKey=crypto.createHash('sha256').update(['customer-status',o.id,previous,current,o.updated_at||''].join('|')).digest('hex');
   const claim=await claimEvent(eventKey,'customer_order_status_notice',o.id,5);
-  if(!claim.claimed)return;
+  if(!claim.claimed)return true;
   try{
     await tg('sendMessage',{chat_id:Number(o.telegram_id),text:"🛍️ Gulii MARKET'dagi buyurtmangiz statusi yangilandi",disable_web_page_preview:true},CUSTOMER_BOT);
     const {error}=await db.from('orders').update({telegram_last_notified_status:current}).eq('id',o.id).eq('telegram_last_notified_status',previous);
     if(error)throw error;
     await markEventSent(eventKey);
+    return true;
   }catch(error){
     await markEventFailed(eventKey,error,claim.retry_count);
     throw error;
@@ -414,7 +419,10 @@ async function sync(){
             const sentMid = await sendAlbum(chat,o,'🛒 YANGI BUYURTMA').catch(()=>null);
             if (!sentMid) allSucceeded = false;
           }
-          await ensureCustomerStatusMessage(o).catch(()=>{});
+          if(o.telegram_id){
+            const customerMid=await ensureCustomerStatusMessage(o).catch(e=>{console.warn('[GULI customer order create]',e.message);return null});
+            if(!customerMid)allSucceeded=false;
+          }
         }
       }else{
         const ps=String(o.payment_status||'').toLowerCase();
@@ -425,8 +433,11 @@ async function sync(){
           else sentMid = await updateControl(chat,o,title).catch(()=>null);
           if (!sentMid) allSucceeded = false;
         }
-        await updateCustomer(o).catch(e=>console.warn('[GULI customer order edit]',e.message));
-        await notifyCustomerStatusChanged(o).catch(e=>console.warn('[GULI customer status notice]',e.message));
+        if(o.telegram_id){
+          const customerUpdated=await updateCustomer(o).catch(e=>{console.warn('[GULI customer order edit]',e.message);return false});
+          const noticeSent=await notifyCustomerStatusChanged(o).catch(e=>{console.warn('[GULI customer status notice]',e.message);return false});
+          if(!customerUpdated||!noticeSent)allSucceeded=false;
+        }
       }
       if (allSucceeded) {
         await markEventSent(eventKey);
