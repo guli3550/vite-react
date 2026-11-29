@@ -112,16 +112,19 @@ function wrapWebhook() {
                   last_name: message?.from?.last_name || null,
                 });
                 const fullName = [message?.from?.first_name, message?.from?.last_name].filter(Boolean).join(" ").trim();
-                const avatarSynced = Boolean(result?.avatarUrl);
+                const avatarSynced = Boolean(result?.avatarUploaded);
+                const avatarPresent = Boolean(result?.avatarUrl);
                 const reply = result?.created
                   ? avatarSynced
-                    ? `🌷 Xush kelibsiz, ${fullName || "mijoz"}!\n\nGULI MARKET’da ro‘yxatdan o‘tishingiz va Telegram profil rasmingiz saqlandi. Endi do‘konni ochib xarid qilishingiz mumkin. 🛍️`
+                    ? `🌷 Xush kelibsiz, ${fullName || "mijoz"}!\n\nGULI MARKET’da ro‘yxatdan o‘tishingiz va Telegram profil rasmingiz R2 ga saqlandi. Endi do‘konni ochib xarid qilishingiz mumkin. 🛍️`
                     : `🌷 Xush kelibsiz, ${fullName || "mijoz"}!\n\nProfilingiz yaratildi, ammo Telegram rasmini hozircha saqlay olmadik. Keyinroq /start ni qayta yuboring. 🛍️`
                   : avatarSynced
                     ? `🌷 ${fullName || "Salom"}! GULI MARKET profilingiz Telegram ma’lumotlari va R2 profil rasmingiz bilan yangilandi.\n\nBuyurtmalaringiz va mijoz tarixingiz saqlangan. 🛍️`
-                    : `🌷 ${fullName || "Salom"}! Profil ma’lumotlaringiz yangilandi, ammo Telegram profil rasmini R2 ga saqlash amalga oshmadi. Keyinroq /start ni qayta yuboring.\n\nBuyurtmalaringiz va mijoz tarixingiz saqlangan. 🛍️`;
+                    : avatarPresent
+                      ? `🌷 ${fullName || "Salom"}! Profil ma’lumotlaringiz yangilandi, ammo yangi Telegram rasmi yuklanmadi. Avvalgi profil rasmingiz saqlangan. Keyinroq /start ni qayta yuboring.\n\nBuyurtmalaringiz va mijoz tarixingiz saqlangan. 🛍️`
+                      : `🌷 ${fullName || "Salom"}! Profil ma’lumotlaringiz yangilandi, ammo R2 da profil rasmi topilmadi. Keyinroq /start ni qayta yuboring.\n\nBuyurtmalaringiz va mijoz tarixingiz saqlangan. 🛍️`;
                 await telegramApi("sendMessage", { chat_id: chatId, text: reply, reply_markup: storeMenuKeyboard(), disable_web_page_preview: true });
-                console.log(`[Telegram /start] customer profile synced: ${fromId} (${result?.created ? "created" : "updated"}, avatar=${avatarSynced ? "ok" : "missing"})`);
+                console.log(`[Telegram /start] customer profile synced: ${fromId} (${result?.created ? "created" : "updated"}, avatar=${avatarSynced ? "refreshed" : avatarPresent ? "retained" : "missing"})`);
               } catch (registrationError) {
                 console.error("[Telegram /start] customer registration failed:", registrationError.message);
                 await telegramApi("sendMessage", { chat_id: chatId, text: "⚠️ Ro‘yxatdan o‘tishda vaqtinchalik xatolik yuz berdi. Iltimos, birozdan so‘ng /start buyrug‘ini qayta yuboring.", reply_markup: storeMenuKeyboard() }).catch(() => {});
