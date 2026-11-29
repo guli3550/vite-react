@@ -229,11 +229,44 @@ function fail(res, status, message, code) {
   return res.status(status).json({ success: false, code, message });
 }
 
+async function profileUser(req) {
+  // A valid signed Telegram initData is the primary identity for Mini App
+  // profile reads. The global fetch bridge may also attach an old GULI JWT;
+  // never let that stale token shadow the currently signed Telegram user.
+  const telegram = verifiedTelegram(req.headers['x-telegram-init-data'] || '');
+  if (telegram) {
+    const { data, error } = await db.from('users')
+      .select('id,telegram_id,full_name,telegram_username,telegram_photo_url,phone_number,created_at,updated_at')
+      .eq('telegram_id', Number(telegram.id)).maybeSingle();
+    if (error) throw error;
+    if (data) return { row: data, source: 'telegram', telegram };
+
+    const { data: customer, error: customerError } = await db.from('customers')
+      .select('id,telegram_id,full_name,phone,telegram_photo_url,created_at,updated_at')
+      .eq('telegram_id', Number(telegram.id)).maybeSingle();
+    if (customerError) throw customerError;
+    if (customer) {
+      return {
+        row: { ...customer, username: telegram.username || null, telegram_photo_url: customer.telegram_photo_url || null },
+        source: 'telegram-customer',
+        telegram,
+      };
+    }
+    return null;
+  }
+  return canonicalUser(req);
+}
+
 async function profile(req, res) {
   if (!db) return fail(res, 503, 'Server bazasi sozlanmagan.', 'DATABASE_NOT_CONFIGURED');
-  const auth = await canonicalUser(req);
-  if (!auth) return fail(res, 401, 'Telegram autentifikatsiyasi talab qilinadi.', 'TELEGRAM_AUTH_REQUIRED');
-  return res.json({ success: true, data: publicProfile(auth.row) });
+  try {
+    const auth = await profileUser(req);
+    if (!auth) return fail(res, 401, 'Telegram autentifikatsiyasi talab qilinadi.', 'TELEGRAM_AUTH_REQUIRED');
+    return res.json({ success: true, data: publicProfile(auth.row) });
+  } catch (error) {
+    console.error('[GULI profile] GET /api/customer/profile failed:', error.message);
+    return fail(res, 500, 'Profil ma’lumotlarini olishda xatolik yuz berdi.', 'PROFILE_READ_FAILED');
+  }
 }
 
 async function sync(req, res) {
