@@ -8,6 +8,7 @@ import React, {
   useState,
   type TouchEvent,
 } from "react";
+import { createPortal } from "react-dom";
 import "./App.css";
 import { MonthlySpendingChart } from "./components/SpendingChart";
 import { exportOrdersToPDF } from "./utils/pdfExport";
@@ -1938,7 +1939,7 @@ export default function App() {
               : "⏳ To'lovni tasdiqlash kutilmoqda"),
           receipt_url: row.receipt_url || undefined,
           payment_receipt_path: row.payment_receipt_path || undefined,
-          createdAt: row.created_at || new Date().toISOString(),
+          createdAt: row.created_at || row.createdAt || "",
           updatedAt: row.updated_at || undefined,
           statusUpdatedAt: row.status_updated_at || row.updated_at || undefined,
         }));
@@ -2013,7 +2014,7 @@ export default function App() {
                     : "⏳ To'lovni tasdiqlash kutilmoqda"),
                 receipt_url: row.receipt_url || undefined,
                 payment_receipt_path: row.payment_receipt_path || undefined,
-                createdAt: row.created_at || new Date().toISOString(),
+                createdAt: row.created_at || row.createdAt || "",
                 updatedAt: row.updated_at || undefined,
                 statusUpdatedAt: row.status_updated_at || row.updated_at || undefined,
               }));
@@ -3862,11 +3863,15 @@ export default function App() {
                       </div>
                     </div>
 
-                    <div
-                      className={`orderDetailsCollapse ${selectedOrderId === o.id ? "expanded" : ""}`}
-                      id={`order-details-${o.id}`}
-                      aria-hidden={selectedOrderId !== o.id}
-                    >
+                    {selectedOrderId === o.id
+                      ? createPortal(
+                          <div
+                            className="orderDetailsCollapse expanded"
+                            id={`order-details-${o.id}`}
+                            role="dialog"
+                            aria-modal="true"
+                            aria-label={`Buyurtma № ${o.order_number || o.id} tafsilotlari`}
+                          >
                       <div className="orderDetailsInner">
                         <div className="orderDetailsFullscreenHeader">
                           <div>
@@ -4249,8 +4254,11 @@ export default function App() {
                             </div>
                           ) : null}
                         </div>
-                      </div>
-                    </div>
+                          </div>
+                          </div>,
+                          document.body,
+                        )
+                      : null}
                   </article>
                 );
               })}
