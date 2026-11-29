@@ -141,8 +141,30 @@ function createR2MediaStorage(options = {}) {
       body,
     });
     if (!response.ok) {
-      const error = new Error("R2 PUT so‘rovi muvaffaqiyatsiz (HTTP " + response.status + ")");
+      // Cloudflare R2 returns an S3-compatible XML error document. Keep only
+      // bounded, non-secret diagnostic fields so operators can distinguish
+      // AccessDenied, SignatureDoesNotMatch, InvalidAccessKeyId, etc.
+      let diagnostic = {};
+      try {
+        const raw = await response.text();
+        const xml = String(raw || "").slice(0, 4096);
+        const readTag = (name) => {
+          const match = xml.match(new RegExp("<" + name + ">([\\s\\S]*?)</" + name + ">","i"));
+          return match ? match[1].replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/[\\r\\n\\t]+/g, " ").trim().slice(0, 240) : "";
+        };
+        diagnostic = {
+          r2ErrorCode: readTag("Code") || undefined,
+          r2ErrorMessage: readTag("Message") || undefined,
+          r2RequestId: readTag("RequestId") || readTag("RequestID") || undefined,
+          r2HostId: readTag("HostId") || undefined,
+        };
+      } catch {
+        diagnostic = { r2ErrorBodyRead: "failed" };
+      }
+      const error = new Error("R2 PUT so‘rovi muvaffaqiyatsiz (HTTP " + response.status + ")" +
+        (diagnostic.r2ErrorCode ? ": " + diagnostic.r2ErrorCode : ""));
       error.status = response.status;
+      error.r2Diagnostic = diagnostic;
       throw error;
     }
     return { etag: response.headers.get("etag") || "" };
