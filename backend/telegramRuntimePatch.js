@@ -227,15 +227,6 @@ function wrapWebhook() {
   };
 }
 wrapWebhook();
-// Event-driven customer notifications: no polling worker and no separate
-// media + text duplicates. One persistent post is edited on status/payment changes.
-wrapRoute("post", "/api/orders", canonicalCustomerOrderCreate);
-wrapRoute("post", "/api/guest/orders", canonicalCustomerOrderCreate);
-wrapRoute("put", "/api/admin/orders/:id", canonicalCustomerOrderUpdate);
-wrapRoute("put", "/api/admin/orders/:id/payment", canonicalCustomerOrderUpdate);
-wrapRoute("post", "/api/admin/orders/:id/payment-decision", canonicalCustomerOrderUpdate);
-wrapRoute("post", "/api/orders/:orderNumber/receipt", canonicalCustomerReceiptUpdate);
-wrapRoute("post", "/api/customer/orders/:orderNumber/receipt", canonicalCustomerReceiptUpdate);
-wrapRoute("post", "/api/orders/:id/receipt", canonicalCustomerReceiptUpdate);
-wrapRoute("delete", "/api/admin/orders/:id/payment-receipt", canonicalCustomerReceiptUpdate);
+// Customer order media posts and short status notices are intentionally disabled.
+// Admin order notifications remain handled by telegramAdminBotProduction.
 void configureTelegram();
