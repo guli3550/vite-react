@@ -570,7 +570,7 @@ install("post", "/api/chat/admin-notification", async (req, res) => {
     const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chat_id: telegramId, text, disable_web_page_preview: true }),
+      body: JSON.stringify({ chat_id: telegramId, text, disable_web_page_preview: true, reply_markup: { inline_keyboard: [[{ text: "🛍️ Gulii MARKET", url: "https://gulii.uz" }]] } }),
     });
     const result = await response.json().catch(() => null);
     if (!response.ok || !result?.ok) {
