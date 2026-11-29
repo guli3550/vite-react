@@ -548,13 +548,26 @@ app.get("/api/admin/orders", requireAdmin, async (req, res) => {
 
     const rows = data || [];
     const telegramIds = [...new Set(rows.map(r => Number(r.telegram_id)).filter(Number.isFinite))];
-    const [{ data: customerRows }, { data: telegramRows }] = telegramIds.length
-      ? await Promise.all([
-          supabase.from("users").select("telegram_id,telegram_photo_url").in("telegram_id", telegramIds),
-        ])
-      : [{ data: [] }];
+    // Avatar enrichment is optional: a photo lookup must never make the
+    // complete admin orders endpoint fail. Only one lookup is required here.
+    let customerRows = [];
+    if (telegramIds.length) {
+      try {
+        const { data, error: photoLookupError } = await supabase
+          .from("users")
+          .select("telegram_id,telegram_photo_url")
+          .in("telegram_id", telegramIds);
+        if (photoLookupError) {
+          console.warn("Admin order avatar enrichment skipped:", photoLookupError.message);
+        } else {
+          customerRows = data || [];
+        }
+      } catch (photoLookupError) {
+        console.warn("Admin order avatar enrichment skipped:", photoLookupError?.message || photoLookupError);
+      }
+    }
 
-    const customerPhotoMap = new Map((customerRows || []).map(r => [
+    const customerPhotoMap = new Map(customerRows.map(r => [
       String(r.telegram_id),
       /^https:\/\/(?:media\.gulii\.uz|pub-[a-z0-9-]+\.r2\.dev)\/avatars\//i.test(String(r.telegram_photo_url || "")) ? r.telegram_photo_url : null,
     ]));
