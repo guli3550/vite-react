@@ -104,6 +104,7 @@ async function syncTelegramCustomerProfile(telegram) {
   } catch (error) {
     console.warn('[GULI] Telegram customer avatar R2 upload skipped:', error.message);
   }
+  const avatarUploaded = Boolean(avatarUrl);
   if (!avatarUrl && isR2MediaUrl(previousAvatar)) avatarUrl = previousAvatar;
 
   const now = new Date().toISOString();
@@ -153,7 +154,12 @@ async function syncTelegramCustomerProfile(telegram) {
       customer = inserted.data;
     }
   }
-  return { customer, avatarUrl: avatarUrl || (isR2MediaUrl(previousAvatar) ? previousAvatar : null), created: !existing };
+  return {
+    customer,
+    avatarUrl: avatarUrl || (isR2MediaUrl(previousAvatar) ? previousAvatar : null),
+    avatarUploaded,
+    created: !existing,
+  };
 }
 
 /**
