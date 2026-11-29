@@ -313,6 +313,12 @@ async function persistTelegramChatMedia({ telegramId, fileId, fileName, type, mi
 globalThis.__GULI_CHAT_PERSIST_TELEGRAM_MEDIA__ = persistTelegramChatMedia;
 const { install } = require('./routeRegistry.js');
 install("post", "/api/chat/media-upload", async (req, res) => {
+  const requestId = crypto.randomBytes(8).toString("hex");
+  let stage = "authorize";
+  let safeName = "file";
+  let mimeType = "";
+  let byteLength = 0;
+  let objectPath = "";
   try {
     let id = Number(req.body?.telegram_id);
     const isAdmin = admin(req);
@@ -327,25 +333,53 @@ install("post", "/api/chat/media-upload", async (req, res) => {
       if (!Number.isSafeInteger(id) && isAdmin) id = 0;
     }
     if ((!Number.isSafeInteger(id) || !authorized(req, id)) && !isAdmin) {
-      return res.status(401).json({ success: false, message: "Chat sessiyasi tasdiqlanmadi" });
+      console.warn("Chat media upload unauthorized", { requestId, stage, hasAuthorization: Boolean(req.headers.authorization), hasTelegramInitData: Boolean(req.headers["x-telegram-init-data"]) });
+      return res.status(401).json({ success: false, code: "CHAT_MEDIA_UNAUTHORIZED", requestId, message: "Chat sessiyasi tasdiqlanmadi" });
     }
-    const safeName = String(req.body?.fileName || "file").replace(/[^a-zA-Z0-9._-]/g, "_").slice(-80) || "file";
+    safeName = String(req.body?.fileName || "file").replace(/[^a-zA-Z0-9._-]/g, "_").slice(-80) || "file";
     const reqType = String(req.body?.type || "");
+    stage = "decode";
     const buffer = decodeData(req.body?.data);
+    byteLength = buffer.length;
+    stage = "validate";
     const rawMime = String(req.body?.mimeType || req.body?.mime_type || "");
-    const mimeType = normalizeMime(rawMime, buffer, safeName, reqType);
-    if (!mimeType) return res.status(400).json({ success: false, message: "Bu fayl turi qo‘llab-quvvatlanmaydi" });
-    if (!validMagic(buffer, mimeType)) return res.status(400).json({ success: false, message: "Fayl formati noto‘g‘ri" });
-    const path = `messages/${id}/${Date.now()}-${crypto.randomBytes(6).toString("hex")}.${extFor(mimeType, safeName)}`;
-    await uploadR2Media(BUCKET, path, buffer, { contentType: mimeType, cacheControl: "private, no-store" });
-    const token = signPath(path, safeName);
-    const telegramMediaUrl = createPrivateReadUrl(BUCKET, path, 3600);
+    mimeType = normalizeMime(rawMime, buffer, safeName, reqType);
+    if (!mimeType) return res.status(400).json({ success: false, message: "Bu fayl turi qo‘llab-quvvatlanmaydi", code: "CHAT_MEDIA_UNSUPPORTED_TYPE", requestId });
+    if (!validMagic(buffer, mimeType)) return res.status(400).json({ success: false, message: "Fayl formati noto‘g‘ri", code: "CHAT_MEDIA_INVALID_FILE", requestId });
+    objectPath = `messages/${id}/${Date.now()}-${crypto.randomBytes(6).toString("hex")}.${extFor(mimeType, safeName)}`;
+    stage = "r2_upload";
+    await uploadR2Media(BUCKET, objectPath, buffer, { contentType: mimeType, cacheControl: "private, no-store" });
+    stage = "sign_private_urls";
+    const token = signPath(objectPath, safeName);
+    const telegramMediaUrl = createPrivateReadUrl(BUCKET, objectPath, 3600);
     const resolvedType = inferChatTypeFromMime(mimeType, reqType);
-    return res.json({ success: true, data: { mediaUrl: `/api/chat/media-file/${token}`, telegramMediaUrl, mediaPath: path, fileName: safeName, type: resolvedType, mimeType } });
+    console.info("Chat media upload complete", { requestId, stage: "complete", bucket: BUCKET, objectPath, byteLength, mimeType });
+    return res.json({ success: true, requestId, data: { mediaUrl: `/api/chat/media-file/${token}`, telegramMediaUrl, mediaPath: objectPath, fileName: safeName, type: resolvedType, mimeType } });
   } catch (e) {
-    console.error("Chat media upload error:", e);
-    const status = /20 MB|hajmi/i.test(String(e?.message || "")) ? 413 : 500;
-    return res.status(status).json({ success: false, message: e?.message || "Faylni saqlashda xatolik" });
+    const rawMessage = String(e?.message || "Faylni saqlashda xatolik");
+    const isTooLarge = /20 MB|hajmi/i.test(rawMessage);
+    const isR2Failure = stage === "r2_upload" || stage === "sign_private_urls";
+    const status = isTooLarge ? 413 : (isR2Failure ? 502 : 500);
+    const code = isTooLarge
+      ? "CHAT_MEDIA_TOO_LARGE"
+      : (isR2Failure ? "CHAT_MEDIA_R2_UPLOAD_FAILED" : "CHAT_MEDIA_UPLOAD_FAILED");
+    // Do not expose provider response details to chat clients. The bounded
+    // S3 error code/message/request IDs remain in server logs for diagnosis.
+    const clientMessage = isTooLarge
+      ? "Fayl hajmi 20 MB dan oshmasligi kerak"
+      : (isR2Failure ? "R2 media saqlash xizmati vaqtincha xatolik qaytardi" : "Faylni saqlashda xatolik");
+    console.error("Chat media upload error", {
+      requestId, stage, bucket: BUCKET, objectPath: objectPath || undefined,
+      fileName: safeName, byteLength, mimeType: mimeType || undefined,
+      status, code, errorName: e?.name || "Error", message: rawMessage,
+      ...(e?.r2Diagnostic && typeof e.r2Diagnostic === "object" ? { r2Diagnostic: e.r2Diagnostic } : {}),
+    });
+    return res.status(status).json({
+      success: false,
+      code,
+      requestId,
+      message: clientMessage,
+    });
   }
 });
 install("get", "/api/chat/media-file/:token", async (req, res) => {

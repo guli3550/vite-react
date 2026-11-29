@@ -120,15 +120,24 @@ export function getChatAuthHeaders(role?: "customer" | "admin"): Record<string, 
   return headers;
 }
 
-export async function chatFetch(path: string, init: RequestInit): Promise<Response> {
+export async function chatFetch(
+  path: string,
+  init: RequestInit,
+  options: { allowFallback?: boolean; retryOnServerError?: boolean } = {}
+): Promise<Response> {
   const primary = API_URL + path;
+  const allowFallback = options.allowFallback !== false;
+  const retryOnServerError = options.retryOnServerError !== false;
   try {
     const response = await fetch(primary, init);
-    if (response.ok || response.status < 500 || API_URL === CANONICAL_GATEWAY_URL) {
+    // A server response means the request reached an application endpoint.
+    // Never replay a non-idempotent media upload after a 5xx: the R2 PUT may
+    // already have succeeded before a later verification/signing step failed.
+    if (response.ok || response.status < 500 || !retryOnServerError || !allowFallback || API_URL === CANONICAL_GATEWAY_URL) {
       return response;
     }
   } catch (error) {
-    if (API_URL === CANONICAL_GATEWAY_URL) throw error;
+    if (!allowFallback || API_URL === CANONICAL_GATEWAY_URL) throw error;
     try {
       return await fetch(CANONICAL_GATEWAY_URL + path, init);
     } catch {
@@ -733,11 +742,19 @@ async function uploadMediaPayload(
       mimeType: resolvedMime,
       fileName: fileName || "guli-chat-media",
     }),
+  }, {
+    // A second gateway attempt could duplicate an upload whose first request
+    // completed its R2 PUT but failed while building/verifying the response.
+    allowFallback: false,
+    retryOnServerError: false,
   });
   const uploadJson = await uploadRes.json().catch(() => null);
   if (!uploadRes.ok || !uploadJson?.success || !uploadJson?.data?.mediaUrl) {
-    const err = new Error(uploadJson?.message || `Media yuklash xatoligi: ${uploadRes.status}`) as Error & { status?: number };
+    const requestId = String(uploadJson?.requestId || "").trim();
+    const detail = uploadJson?.message || `Media yuklash xatoligi: HTTP ${uploadRes.status}`;
+    const err = new Error(requestId ? `${detail} (ID: ${requestId})` : detail) as Error & { status?: number; code?: string };
     err.status = uploadRes.status;
+    err.code = String(uploadJson?.code || "CHAT_MEDIA_UPLOAD_FAILED");
     throw err;
   }
   return {
@@ -752,8 +769,14 @@ async function uploadMediaPayload(
 
 function isPermanentHttpError(err: unknown): boolean {
   const status = Number((err as any)?.status || 0);
-  // 400 Bad Request, 413 Payload Too Large, 415 Unsupported Media Type are permanent
-  return status === 400 || status === 413 || status === 415;
+  const code = String((err as any)?.code || "");
+  // R2 upload failures need operator/configuration intervention. Keep the
+  // message in the outbox for manual retry, but do not repeatedly resend the
+  // same base64 payload every minute.
+  if (code === "CHAT_MEDIA_R2_UPLOAD_FAILED") return true;
+  // Client/auth/routing/validation errors will not heal through automatic retries.
+  // Network errors, 408, 429 and unrelated 5xx remain retryable.
+  return [400, 401, 403, 404, 413, 415, 422].includes(status);
 }
 
 async function transmitOutboxItem(item: OfflineOutboxItem): Promise<ChatMessage> {
@@ -1228,7 +1251,9 @@ export async function sendAdminReply(
   try {
     return await transmitOutboxItem(outboxItem);
   } catch (error) {
-    const msg = error instanceof Error ? error.message : "Javob navbatga qo‘yildi";
+    const status = Number((error as any)?.status || 0);
+    const rawMessage = error instanceof Error ? error.message : "Noma’lum yuborish xatoligi";
+    const msg = status ? `${rawMessage} (HTTP ${status})` : rawMessage;
     const isPerm = isPermanentHttpError(error);
     await updateOfflineOutboxItem(clientMessageId, {
       permanentFailure: isPerm,
@@ -1248,7 +1273,7 @@ export async function sendAdminReply(
           detail: { message: msg, code: "CHAT_ADMIN_SEND_ERROR" },
         })
       );
-      return null;
+      return { ...reply, deliveryStatus: "failed", deliveryError: msg };
     }
 
     scheduleOutboxFlush(computeNextRetryDelay(1));

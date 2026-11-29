@@ -67,6 +67,26 @@
     return /\/api\/(orders|customer\/|auth\/orders(?:\/|$)|auth\/payment(?:\/|$)|reviews|save-address|chat\/(?:messages|media-upload|stream)(?:\/|$)|chat\/|reels\/[^/]+\/comments(?:\/|$))(?:[/?]|$)/i.test(url);
   }
 
+  // Admin chat uploads/replies carry a dedicated guli_admin_token. Do not
+  // overwrite that bearer with the customer's canonical JWT: the backend
+  // validates Admin chat requests with the admin HMAC session.
+  function isAdminChatRequest(url, input, init) {
+    if (!/\\/api\\/chat\\/(?:media-upload|admin-reply)(?:[/?]|$)/i.test(String(url || ''))) return false;
+    try {
+      const adminToken = String(
+        sessionStorage.getItem('guli_admin_token') ||
+        localStorage.getItem('guli_admin_token') ||
+        ''
+      ).trim();
+      if (!adminToken) return false;
+      const sourceHeaders = init?.headers || (input instanceof Request ? input.headers : undefined);
+      const headers = new Headers(sourceHeaders || {});
+      return headers.get('Authorization') === 'Bearer ' + adminToken;
+    } catch {
+      return false;
+    }
+  }
+
   function withAccess(input, init, token) {
     const options = init ? { ...init } : {};
     const sourceHeaders = options.headers || (input instanceof Request ? input.headers : undefined);
@@ -182,7 +202,8 @@
     const url = urlOf(input);
     const canonical = isCanonical(url);
     const authEndpoint = isAuthEndpoint(url);
-    const protectedCustomer = isCustomerApi(url);
+    const adminChatRequest = isAdminChatRequest(url, input, init);
+    const protectedCustomer = isCustomerApi(url) && !adminChatRequest;
     const token = read(ACCESS);
 
     let options = (canonical && (protectedCustomer || authEndpoint))
