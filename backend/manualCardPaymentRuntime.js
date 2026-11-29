@@ -89,7 +89,7 @@ install("get","/api/admin/orders/:id/payment-receipt",async(req,res)=>{
   if(!admin(req))return fail(res,401,"Admin sessiyasi yaroqsiz yoki tugagan");
   try{
     if(!supabase)throw new Error("Supabase sozlanmagan");const {data:order,error}=await supabase.from("orders").select("id,order_number,total,payment,payment_status,payment_receipt_path,payment_receipt_uploaded_at,payment_verified_at").eq("id",req.params.id).maybeSingle();if(error)throw error;if(!order)return fail(res,404,"Buyurtma topilmadi");if(!order.payment_receipt_path)return fail(res,404,"Bu buyurtmaga chek yuborilmagan");
-    const path=String(order.payment_receipt_path).replace(/^\\/+/, "");
+    const path=String(order.payment_receipt_path).replace(/^[/]+/, "");
     let signedUrl = await getReceiptR2SignedUrl(path, 900);
     if (!signedUrl) {
       const { data: signed, error: se } = await supabase.storage.from(BUCKET).createSignedUrl(path, 900);
