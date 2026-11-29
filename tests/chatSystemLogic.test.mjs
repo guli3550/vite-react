@@ -101,6 +101,15 @@ test("chatOfflineQueue: save, read, and delete offline media blobs cleanly", asy
   assert.equal(after, null);
 });
 
+test("Admin chat delivery: auth and request errors are not mislabeled as offline retries", () => {
+  const syncSrc = fs.readFileSync(path.resolve("src/utils/chatSync.ts"), "utf8");
+  const adminSrc = fs.readFileSync(path.resolve("src/components/AdminChatTab.tsx"), "utf8");
+  assert.ok(syncSrc.includes("[400, 401, 403, 404, 413, 415, 422].includes(status)"));
+  assert.ok(syncSrc.includes("status ? `${rawMessage} (HTTP ${status})` : rawMessage"));
+  assert.ok(adminSrc.includes("Yuborish vaqtincha kechikdi"));
+  assert.equal(adminSrc.includes("Internet yo‘q: xabar navbatga qo‘yildi"), false);
+});
+
 test("Backend chatMediaStorageRuntime: supports all required MIME types, 20MB limit, and negative guest IDs", () => {
   const storageSrc = fs.readFileSync(
     path.resolve("backend/chatMediaStorageRuntime.js"),
