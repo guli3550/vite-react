@@ -8,11 +8,12 @@ const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || "";
 const SUPABASE_URL = process.env.SUPABASE_URL || "";
 const SUPABASE_SECRET_KEY = process.env.SUPABASE_SECRET_KEY || "";
 const supabase = SUPABASE_URL && SUPABASE_SECRET_KEY ? createClient(SUPABASE_URL, SUPABASE_SECRET_KEY) : null;
-const {
-  ensureCustomerStatusMessage,
-  updateCustomer,
-  notifyCustomerStatusChanged
-} = require("./telegramAdminBotProduction");
+// Resolve the helper lazily: telegramAdminBotProduction is preloaded later
+// in the canonical startup chain and its admin/auth dependencies must keep
+// their established initialization order.
+function customerOrderTelegram() {
+  return require("./telegramAdminBotProduction");
+}
 const WEB_APP_URL = (process.env.MINI_APP_URL || "https://gulii.uz").trim();
 const STORE_TEXT = "🛍 Do‘konni ochish";
 const PAYMENT_LABELS = { pending: "To‘lov kutilmoqda", receipt_uploaded: "Chek yuborildi — admin tekshiradi", verified: "To‘lov tasdiqlandi ✓", rejected: "Chek rad etildi — qayta yuboring" };
@@ -98,20 +99,21 @@ async function canonicalCustomerOrderCreate(_req, payload) {
   if (!payload?.success || !payload?.data) return;
   const candidate = Array.isArray(payload.data) ? payload.data[0] : payload.data;
   const order = await resolveCustomerOrder(candidate, candidate?.order_number || candidate?.id);
-  if (order?.telegram_id) await ensureCustomerStatusMessage(order);
+  if (order?.telegram_id) await customerOrderTelegram().ensureCustomerStatusMessage(order);
 }
 async function canonicalCustomerOrderUpdate(req, payload) {
   if (!payload?.success) return;
   const candidate = Array.isArray(payload?.data) ? payload.data[0] : payload?.data;
   const order = await resolveCustomerOrder(candidate, req.params?.id || candidate?.order_number || candidate?.id);
   if (!order?.telegram_id) return;
-  await updateCustomer(order);
-  await notifyCustomerStatusChanged(order);
+  const service=customerOrderTelegram();
+  await service.updateCustomer(order);
+  await service.notifyCustomerStatusChanged(order);
 }
 async function canonicalCustomerReceiptUpdate(req, payload) {
   if (!payload?.success) return;
   const order = await resolveCustomerOrder(null, req.params?.orderNumber || req.params?.id);
-  if (order?.telegram_id) await updateCustomer(order);
+  if (order?.telegram_id) await customerOrderTelegram().updateCustomer(order);
 }
 function wrapWebhook() {
   const original = express.application.post;
