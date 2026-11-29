@@ -736,8 +736,11 @@ async function uploadMediaPayload(
   });
   const uploadJson = await uploadRes.json().catch(() => null);
   if (!uploadRes.ok || !uploadJson?.success || !uploadJson?.data?.mediaUrl) {
-    const err = new Error(uploadJson?.message || `Media yuklash xatoligi: ${uploadRes.status}`) as Error & { status?: number };
+    const requestId = String(uploadJson?.requestId || "").trim();
+    const detail = uploadJson?.message || `Media yuklash xatoligi: HTTP ${uploadRes.status}`;
+    const err = new Error(requestId ? `${detail} (ID: ${requestId})` : detail) as Error & { status?: number; code?: string };
     err.status = uploadRes.status;
+    err.code = String(uploadJson?.code || "CHAT_MEDIA_UPLOAD_FAILED");
     throw err;
   }
   return {
@@ -752,8 +755,9 @@ async function uploadMediaPayload(
 
 function isPermanentHttpError(err: unknown): boolean {
   const status = Number((err as any)?.status || 0);
-  // 400 Bad Request, 413 Payload Too Large, 415 Unsupported Media Type are permanent
-  return status === 400 || status === 413 || status === 415;
+  // Client/auth/routing/validation errors will not heal through automatic retries.
+  // Network errors, 408, 429 and 5xx remain retryable.
+  return [400, 401, 403, 404, 413, 415, 422].includes(status);
 }
 
 async function transmitOutboxItem(item: OfflineOutboxItem): Promise<ChatMessage> {
@@ -1228,7 +1232,9 @@ export async function sendAdminReply(
   try {
     return await transmitOutboxItem(outboxItem);
   } catch (error) {
-    const msg = error instanceof Error ? error.message : "Javob navbatga qo‘yildi";
+    const status = Number((error as any)?.status || 0);
+    const rawMessage = error instanceof Error ? error.message : "Noma’lum yuborish xatoligi";
+    const msg = status ? `${rawMessage} (HTTP ${status})` : rawMessage;
     const isPerm = isPermanentHttpError(error);
     await updateOfflineOutboxItem(clientMessageId, {
       permanentFailure: isPerm,
