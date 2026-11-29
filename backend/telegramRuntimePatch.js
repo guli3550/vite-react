@@ -115,11 +115,11 @@ function wrapWebhook() {
                 const avatarSynced = Boolean(result?.avatarUrl);
                 const reply = result?.created
                   ? avatarSynced
-                    ? `🌷 Xush kelibsiz, ${fullName || "mijoz"}!\\n\\nGULI MARKET’da ro‘yxatdan o‘tishingiz va Telegram profil rasmingiz saqlandi. Endi do‘konni ochib xarid qilishingiz mumkin. 🛍️`
-                    : `🌷 Xush kelibsiz, ${fullName || "mijoz"}!\\n\\nProfilingiz yaratildi, ammo Telegram rasmini hozircha saqlay olmadik. Keyinroq /start ni qayta yuboring. 🛍️`
+                    ? `🌷 Xush kelibsiz, ${fullName || "mijoz"}!\n\nGULI MARKET’da ro‘yxatdan o‘tishingiz va Telegram profil rasmingiz saqlandi. Endi do‘konni ochib xarid qilishingiz mumkin. 🛍️`
+                    : `🌷 Xush kelibsiz, ${fullName || "mijoz"}!\n\nProfilingiz yaratildi, ammo Telegram rasmini hozircha saqlay olmadik. Keyinroq /start ni qayta yuboring. 🛍️`
                   : avatarSynced
-                    ? `🌷 ${fullName || "Salom"}! GULI MARKET profilingiz Telegram ma’lumotlari va R2 profil rasmingiz bilan yangilandi.\\n\\nBuyurtmalaringiz va mijoz tarixingiz saqlangan. 🛍️`
-                    : `🌷 ${fullName || "Salom"}! Profil ma’lumotlaringiz yangilandi, ammo Telegram profil rasmini R2 ga saqlash amalga oshmadi. Keyinroq /start ni qayta yuboring.\\n\\nBuyurtmalaringiz va mijoz tarixingiz saqlangan. 🛍️`;
+                    ? `🌷 ${fullName || "Salom"}! GULI MARKET profilingiz Telegram ma’lumotlari va R2 profil rasmingiz bilan yangilandi.\n\nBuyurtmalaringiz va mijoz tarixingiz saqlangan. 🛍️`
+                    : `🌷 ${fullName || "Salom"}! Profil ma’lumotlaringiz yangilandi, ammo Telegram profil rasmini R2 ga saqlash amalga oshmadi. Keyinroq /start ni qayta yuboring.\n\nBuyurtmalaringiz va mijoz tarixingiz saqlangan. 🛍️`;
                 await telegramApi("sendMessage", { chat_id: chatId, text: reply, reply_markup: storeMenuKeyboard(), disable_web_page_preview: true });
                 console.log(`[Telegram /start] customer profile synced: ${fromId} (${result?.created ? "created" : "updated"}, avatar=${avatarSynced ? "ok" : "missing"})`);
               } catch (registrationError) {
