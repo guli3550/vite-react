@@ -12,6 +12,7 @@ const ADMIN_SECRET = process.env.ADMIN_SECRET || "";
 const CARD_NUMBER = String(process.env.CARD_PAYMENT_NUMBER || "").replace(/\D/g, "");
 const CARD_HOLDER = String(process.env.CARD_PAYMENT_NAME || "").trim();
 const BUCKET = "payment-receipts";
+const { getReceiptR2SignedUrl } = require("./paymentReceiptR2Storage.js");
 const MAX_RECEIPT_BYTES = 6 * 1024 * 1024;
 const GUEST_TTL = 30 * 24 * 60 * 60 * 1000;
 
@@ -88,7 +89,16 @@ install("get","/api/admin/orders/:id/payment-receipt",async(req,res)=>{
   if(!admin(req))return fail(res,401,"Admin sessiyasi yaroqsiz yoki tugagan");
   try{
     if(!supabase)throw new Error("Supabase sozlanmagan");const {data:order,error}=await supabase.from("orders").select("id,order_number,total,payment,payment_status,payment_receipt_path,payment_receipt_uploaded_at,payment_verified_at").eq("id",req.params.id).maybeSingle();if(error)throw error;if(!order)return fail(res,404,"Buyurtma topilmadi");if(!order.payment_receipt_path)return fail(res,404,"Bu buyurtmaga chek yuborilmagan");
-    await bucket();const path=String(order.payment_receipt_path).replace(/^\/+/,"");const {data:list,error:listError}=await supabase.storage.from(BUCKET).list(path.split("/").slice(0,-1).join("/"),{search:path.split("/").pop(),limit:5});if(listError)throw listError;const fileName=path.split("/").pop();if(!(list||[]).some(x=>x.name===fileName))return fail(res,404,"Chek server Storage'da topilmadi. Buyurtma holati avtomatik ravishda tasdiqlanmaydi.");
+    const path=String(order.payment_receipt_path).replace(/^\\/+/, "");
+    let signedUrl = await getReceiptR2SignedUrl(path, 900);
+    if (!signedUrl) {
+      const { data: signed, error: se } = await supabase.storage.from(BUCKET).createSignedUrl(path, 900);
+      if (se) throw se;
+      signedUrl = signed?.signedUrl || "";
+    }
+    if (!signedUrl) return fail(res, 404, "Chek R2 yoki eski Storage'da topilmadi.");
+    res.setHeader("Cache-Control", "private, no-store");
+    return res.json({ success: true, data: { ...order, receipt_url: signedUrl } });
     const {data:signed,error:se}=await supabase.storage.from(BUCKET).createSignedUrl(path,900);if(se)throw se;res.setHeader("Cache-Control","private, no-store");return res.json({success:true,data:{...order,receipt_url:signed.signedUrl}})
   }catch(e){console.error("Admin receipt view error:",e);return res.status(500).json({success:false,message:"Chekni ochishda xatolik"})}
 });
