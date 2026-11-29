@@ -120,15 +120,24 @@ export function getChatAuthHeaders(role?: "customer" | "admin"): Record<string, 
   return headers;
 }
 
-export async function chatFetch(path: string, init: RequestInit): Promise<Response> {
+export async function chatFetch(
+  path: string,
+  init: RequestInit,
+  options: { allowFallback?: boolean; retryOnServerError?: boolean } = {}
+): Promise<Response> {
   const primary = API_URL + path;
+  const allowFallback = options.allowFallback !== false;
+  const retryOnServerError = options.retryOnServerError !== false;
   try {
     const response = await fetch(primary, init);
-    if (response.ok || response.status < 500 || API_URL === CANONICAL_GATEWAY_URL) {
+    // A server response means the request reached an application endpoint.
+    // Never replay a non-idempotent media upload after a 5xx: the R2 PUT may
+    // already have succeeded before a later verification/signing step failed.
+    if (response.ok || response.status < 500 || !retryOnServerError || !allowFallback || API_URL === CANONICAL_GATEWAY_URL) {
       return response;
     }
   } catch (error) {
-    if (API_URL === CANONICAL_GATEWAY_URL) throw error;
+    if (!allowFallback || API_URL === CANONICAL_GATEWAY_URL) throw error;
     try {
       return await fetch(CANONICAL_GATEWAY_URL + path, init);
     } catch {
@@ -733,6 +742,11 @@ async function uploadMediaPayload(
       mimeType: resolvedMime,
       fileName: fileName || "guli-chat-media",
     }),
+  }, {
+    // A second gateway attempt could duplicate an upload whose first request
+    // completed its R2 PUT but failed while building/verifying the response.
+    allowFallback: false,
+    retryOnServerError: false,
   });
   const uploadJson = await uploadRes.json().catch(() => null);
   if (!uploadRes.ok || !uploadJson?.success || !uploadJson?.data?.mediaUrl) {
@@ -755,8 +769,13 @@ async function uploadMediaPayload(
 
 function isPermanentHttpError(err: unknown): boolean {
   const status = Number((err as any)?.status || 0);
+  const code = String((err as any)?.code || "");
+  // R2 upload failures need operator/configuration intervention. Keep the
+  // message in the outbox for manual retry, but do not repeatedly resend the
+  // same base64 payload every minute.
+  if (code === "CHAT_MEDIA_R2_UPLOAD_FAILED") return true;
   // Client/auth/routing/validation errors will not heal through automatic retries.
-  // Network errors, 408, 429 and 5xx remain retryable.
+  // Network errors, 408, 429 and unrelated 5xx remain retryable.
   return [400, 401, 403, 404, 413, 415, 422].includes(status);
 }
 
