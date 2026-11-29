@@ -389,24 +389,38 @@ export default function App() {
           headers: { "X-Telegram-Init-Data": initData, Accept: "application/json" },
           cache: "no-store",
         });
-        if (!response.ok) return;
-        const body = await response.json();
+        const body = await response.json().catch(() => null);
+        if (!response.ok) {
+          console.warn("[GULI profile] Telegram profile API rejected hydration:", response.status, body?.code || body?.message || "NO_ERROR_DETAILS");
+          return;
+        }
         const profile = body?.data;
-        if (cancelled || body?.success !== true || !profile || Number(profile.telegram_id) !== telegramId) return;
+        if (cancelled || body?.success !== true || !profile) {
+          console.warn("[GULI profile] Telegram profile API returned no profile:", body?.code || body?.message || "INVALID_RESPONSE");
+          return;
+        }
+        if (Number(profile.telegram_id) !== telegramId) {
+          console.warn("[GULI profile] Telegram profile ID mismatch; hydration ignored.");
+          return;
+        }
 
         const candidate = String(profile.telegram_photo_url || profile.avatar_url || "");
         const avatar = /^https:\/\/(?:media\.gulii\.uz|pub-[a-z0-9-]+\.r2\.dev)\/avatars\//i.test(candidate) ? candidate : null;
+        if (!avatar) {
+          console.warn("[GULI profile] Server profile has no accepted R2 avatar URL.");
+        }
         const nextUser: AuthUser = {
-          id: String(profile.id || `tg_${telegramId}`),
+          ...authUser,
+          id: String(profile.id || authUser?.id || `tg_${telegramId}`),
           telegram_id: telegramId,
-          full_name: profile.full_name || [profile.first_name, profile.last_name].filter(Boolean).join(" ") || null,
-          username: profile.username || profile.telegram_username || null,
-          telegram_username: profile.telegram_username || profile.username || null,
-          phone: profile.phone || profile.phone_number || null,
-          telegram_photo_url: avatar,
-          avatar_url: avatar,
+          full_name: profile.full_name || [profile.first_name, profile.last_name].filter(Boolean).join(" ") || authUser?.full_name || null,
+          username: profile.username || profile.telegram_username || authUser?.username || null,
+          telegram_username: profile.telegram_username || profile.username || authUser?.telegram_username || null,
+          phone: profile.phone || profile.phone_number || authUser?.phone || null,
+          telegram_photo_url: avatar || authUser?.telegram_photo_url || authUser?.avatar_url || null,
+          avatar_url: avatar || authUser?.avatar_url || authUser?.telegram_photo_url || null,
           provider: "telegram",
-          created_at: profile.created_at || undefined,
+          created_at: profile.created_at || authUser?.created_at || undefined,
         };
         localStorage.setItem("guli_auth_user", JSON.stringify(nextUser));
         setAuthUser(nextUser);
