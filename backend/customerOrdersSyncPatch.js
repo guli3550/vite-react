@@ -6,6 +6,7 @@ const crypto = require('crypto');
 const { createClient } = require('@supabase/supabase-js');
 const { install } = require('./routeRegistry.js');
 const { verifyAccessToken } = require('./guliCustomAuth.js');
+const { getReceiptR2SignedUrl } = require('./paymentReceiptR2Storage.js');
 
 const SUPABASE_URL = String(process.env.SUPABASE_URL || '').trim();
 const SUPABASE_KEY = String(process.env.SUPABASE_SECRET_KEY || '').trim();
