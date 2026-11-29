@@ -1,8 +1,8 @@
 // Production configuration guard. Load before all other backend runtime patches.
 // One canonical Mini App URL; secrets stay server-side.
-const CANONICAL_MINI_APP_URL = String(
-  process.env.MINI_APP_URL || process.env.VERCEL_APP_URL || "https://vite-react-seven-inky-10.vercel.app/"
-).trim().replace(/\/$/, "");
+// Customer-facing Telegram Mini App always opens the canonical production domain.
+// Do not inherit stale Vercel aliases from older Render environment values.
+const CANONICAL_MINI_APP_URL = "https://gulii.uz";
 process.env.MINI_APP_URL = CANONICAL_MINI_APP_URL;
 
 // Canonical Render backend URL. index.js reads RENDER_EXTERNAL_URL after this
