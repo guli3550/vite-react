@@ -395,7 +395,7 @@ export default function App() {
         if (cancelled || body?.success !== true || !profile || Number(profile.telegram_id) !== telegramId) return;
 
         const candidate = String(profile.telegram_photo_url || profile.avatar_url || "");
-        const avatar = /^https:\/\/(?:media\\.gulii\\.uz|pub-[a-z0-9-]+\\.r2\\.dev)\\/avatars\\//i.test(candidate) ? candidate : null;
+        const avatar = /^https:\/\/(?:media\.gulii\.uz|pub-[a-z0-9-]+\.r2\.dev)\/avatars\//i.test(candidate) ? candidate : null;
         const nextUser: AuthUser = {
           id: String(profile.id || `tg_${telegramId}`),
           telegram_id: telegramId,
