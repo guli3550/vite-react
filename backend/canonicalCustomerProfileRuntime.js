@@ -139,7 +139,7 @@ async function syncTelegramCustomerProfile(telegram) {
     if (inserted.error) throw inserted.error;
     customer = inserted.data;
   }
-  return { customer, avatarUrl: avatarUrl || (isR2MediaUrl(previousAvatar) ? previousAvatar : null) };
+  return { customer, avatarUrl: avatarUrl || (isR2MediaUrl(previousAvatar) ? previousAvatar : null), created: !existing };
 }
 
 /**
