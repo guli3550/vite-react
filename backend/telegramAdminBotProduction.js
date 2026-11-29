@@ -132,7 +132,7 @@ async function updateCustomer(o){
   }
 }
 async function notifyCustomerStatusChanged(o){
-  if(!CUSTOMER_BOT||!db||!o?.telegram_id)return;
+  if(!CUSTOMER_BOT||!db||!o?.telegram_id)return true;
   const current=String(o.status||'⏳ Buyurtma kutilmoqda');
   const previous=String(o.telegram_last_notified_status||'');
   if(!previous){
@@ -419,7 +419,7 @@ async function sync(){
             const sentMid = await sendAlbum(chat,o,'🛒 YANGI BUYURTMA').catch(()=>null);
             if (!sentMid) allSucceeded = false;
           }
-          if(o.telegram_id){
+          if(CUSTOMER_BOT&&o.telegram_id){
             const customerMid=await ensureCustomerStatusMessage(o).catch(e=>{console.warn('[GULI customer order create]',e.message);return null});
             if(!customerMid)allSucceeded=false;
           }
@@ -433,7 +433,7 @@ async function sync(){
           else sentMid = await updateControl(chat,o,title).catch(()=>null);
           if (!sentMid) allSucceeded = false;
         }
-        if(o.telegram_id){
+        if(CUSTOMER_BOT&&o.telegram_id){
           const customerUpdated=await updateCustomer(o).catch(e=>{console.warn('[GULI customer order edit]',e.message);return false});
           const noticeSent=await notifyCustomerStatusChanged(o).catch(e=>{console.warn('[GULI customer status notice]',e.message);return false});
           if(!customerUpdated||!noticeSent)allSucceeded=false;
