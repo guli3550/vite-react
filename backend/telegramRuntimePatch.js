@@ -97,7 +97,7 @@ function wrapWebhook() {
             return res.sendStatus(200);
           }
 
-          if (chatId && /^\\/start(?:@\\w+)?/i.test(text)) {
+          if (chatId && /^\/start(?:@\w+)?/i.test(text)) {
             // A normal private-chat /start is a verified Telegram registration
             // event. The auth_<uuid> deep-link was handled above and remains
             // on its separate phone-verification flow.
@@ -113,8 +113,8 @@ function wrapWebhook() {
                 });
                 const fullName = [message?.from?.first_name, message?.from?.last_name].filter(Boolean).join(" ").trim();
                 const reply = result?.created
-                  ? `🌷 Xush kelibsiz, ${fullName || "mijoz"}!\\n\\nGULI MARKET’da ro‘yxatdan o‘tishingiz muvaffaqiyatli yakunlandi. Endi do‘konni ochib xarid qilishingiz mumkin. 🛍️`
-                  : `🌷 ${fullName || "Salom"}! GULI MARKET profilingiz Telegram ma’lumotlari va profil rasmingiz bilan yangilandi.\\n\\nBuyurtmalaringiz va mijoz tarixingiz saqlangan. 🛍️`;
+                  ? `🌷 Xush kelibsiz, ${fullName || "mijoz"}!\n\nGULI MARKET’da ro‘yxatdan o‘tishingiz muvaffaqiyatli yakunlandi. Endi do‘konni ochib xarid qilishingiz mumkin. 🛍️`
+                  : `🌷 ${fullName || "Salom"}! GULI MARKET profilingiz Telegram ma’lumotlari va profil rasmingiz bilan yangilandi.\n\nBuyurtmalaringiz va mijoz tarixingiz saqlangan. 🛍️`;
                 await telegramApi("sendMessage", { chat_id: chatId, text: reply, reply_markup: storeMenuKeyboard(), disable_web_page_preview: true });
                 console.log(`[Telegram /start] customer profile synced: ${fromId} (${result?.created ? "created" : "updated"})`);
               } catch (registrationError) {
