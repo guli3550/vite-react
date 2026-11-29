@@ -115,8 +115,6 @@ async function handleReceiptUpload(req, res) {
     if (!/^image\/(jpeg|png|webp)$/.test(String(mimeType || '')) && mimeType !== 'application/pdf') return res.status(400).json({ success: false, message: 'Chek faqat JPG, PNG, WEBP yoki PDF bo‘lishi mumkin' });
 
     const buffer = decode(rawData, mimeType);
-    await ensureBucket();
-
     path = `receipts/${order.id}/${Date.now()}-${crypto.randomBytes(8).toString('hex')}.${ext(mimeType)}`;
 
     await uploadReceiptToR2(path, buffer, mimeType);
