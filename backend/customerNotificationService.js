@@ -196,13 +196,18 @@ async function notifyCustomerAdminChat(message, req) {
               : mediaType === "poll" ? "📊 So‘rovnoma"
                 : "📎 Fayl";
 
-  const text = [
-    "💬 Guli Market — ADMIN XABARI",
-    "",
-    textBody || label,
-    "",
-    "GULI Web App → Online chat bo‘limida suhbatni davom ettirishingiz mumkin.",
-  ].join("\n");
+  // Approved order/payment notification copy is already complete; do not wrap it
+  // in the generic admin-chat Telegram header/footer.
+  const isOrderNotification = /^🔔 Buyurtmangiz holati yangilandi!/.test(textBody);
+  const text = isOrderNotification
+    ? textBody
+    : [
+        "💬 Guli Market — ADMIN XABARI",
+        "",
+        textBody || label,
+        "",
+        "GULI Web App → Online chat bo‘limida suhbatni davom ettirishingiz mumkin.",
+      ].join("\n");
 
   try {
     let result;
