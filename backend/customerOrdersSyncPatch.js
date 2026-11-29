@@ -148,9 +148,17 @@ async function listOrders(req, res) {
         try {
           receiptUrl = await getReceiptR2SignedUrl(String(row.payment_receipt_path).replace(/^[/]+/, ''), 86400);
           if (!receiptUrl) {
-            const { data: sData } = await supabase.storage.from('payment-receipts').createSignedUrl(String(row.payment_receipt_path).replace(/^[/]+/, ''), 86400);
+            // Legacy fallback only: new private receipts are served from R2.
+            // Keep the signed URL assignment inside this block so sData is in scope.
+            const { data: sData, error: signedError } = await supabase.storage
+              .from('payment-receipts')
+              .createSignedUrl(String(row.payment_receipt_path).replace(/^[/]+/, ''), 86400);
+            if (signedError) {
+              console.warn('[Customer orders] Legacy receipt signing failed:', signedError.message);
+            } else {
+              receiptUrl = sData?.signedUrl || '';
             }
-          receiptUrl = sData?.signedUrl || '';
+          }
         } catch {}
       }
       return mapOrder({ ...row, receipt_url: receiptUrl || undefined, last_name: undefined });
