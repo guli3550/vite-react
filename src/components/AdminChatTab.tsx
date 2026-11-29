@@ -493,7 +493,10 @@ export default function AdminChatTab({
     const sentMsg = await sendAdminReply(selectedUserId, textToSend, media, replyToParam);
     if (sentMsg) {
       if (sentMsg.deliveryStatus === "queued") {
-        showToast("⏳ Internet yo‘q: xabar navbatga qo‘yildi");
+        const reason = String(sentMsg.deliveryError || "").trim();
+        showToast(reason
+          ? `⏳ Yuborish vaqtincha kechikdi: ${reason.slice(0, 150)}. Navbatda saqlanadi.`
+          : "⏳ Xabar vaqtincha yuborilmadi. Navbatda saqlanadi.");
       } else if (!media && textToSend.trim()) {
         setStreamingMsgId(sentMsg.id);
       }
