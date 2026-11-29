@@ -1254,7 +1254,7 @@ export async function sendAdminReply(
           detail: { message: msg, code: "CHAT_ADMIN_SEND_ERROR" },
         })
       );
-      return null;
+      return { ...reply, deliveryStatus: "failed", deliveryError: msg };
     }
 
     scheduleOutboxFlush(computeNextRetryDelay(1));
