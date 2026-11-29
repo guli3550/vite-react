@@ -333,7 +333,8 @@ install("post", "/api/chat/media-upload", async (req, res) => {
       if (!Number.isSafeInteger(id) && isAdmin) id = 0;
     }
     if ((!Number.isSafeInteger(id) || !authorized(req, id)) && !isAdmin) {
-      return res.status(401).json({ success: false, message: "Chat sessiyasi tasdiqlanmadi" });
+      console.warn("Chat media upload unauthorized", { requestId, stage, hasAuthorization: Boolean(req.headers.authorization), hasTelegramInitData: Boolean(req.headers["x-telegram-init-data"]) });
+      return res.status(401).json({ success: false, code: "CHAT_MEDIA_UNAUTHORIZED", requestId, message: "Chat sessiyasi tasdiqlanmadi" });
     }
     safeName = String(req.body?.fileName || "file").replace(/[^a-zA-Z0-9._-]/g, "_").slice(-80) || "file";
     const reqType = String(req.body?.type || "");
