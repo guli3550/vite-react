@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { getApiBaseUrl } from "../../lib/apiOrigin";
 import { MetricCard } from "./AdminUIComponents";
-import { sendAdminReply, updateConversationMetadata } from "../../utils/chatSync";
+import { sendAdminTelegramNotification, updateConversationMetadata } from "../../utils/chatSync";
 
 type PaymentTx = { id:string; dbId?:string; telegramId?:number; orderId:string; customerName:string; amount:number; method:"card"|"click"|"payme"; status:"verified"|"pending"|"rejected"; paymentStatus?:string; receiptUrl:string; receiptMime?:string; timestamp:string };
 const API=getApiBaseUrl();
@@ -20,7 +20,7 @@ export function AdminPaymentsTab({notify}:{notify:(m:string)=>void}){
 
 🛒 №${tx.orderId} buyurtmangizning karta to‘lovi tasdiqlandi. Status: "Qabul qilindi". Rahmat! 🌸
 
-🛍️ Gulii MARKET → Buyurtmalarim bo'limida batafsil malumotlarni ko'rishingiz mumkun.`:`⚠️ №${tx.orderId} buyurtmangizning to‘lov cheki rad etildi.`;sendAdminReply(recipient,msg);updateConversationMetadata(recipient,{lastOrderStatus:orderStatus,lastOrderNumber:tx.orderId,lastOrderTotal:tx.amount});notify(status==="verified"?"Chek tasdiqlandi ✓":"Chek rad etildi ✕");await load();}catch(e){notify(e instanceof Error?e.message:"To‘lov qarorida xatolik");}finally{setBusy(null);}};
+🛍️ Gulii MARKET → Buyurtmalarim bo'limida batafsil malumotlarni ko'rishingiz mumkun.`:`⚠️ №${tx.orderId} buyurtmangizning to‘lov cheki rad etildi.`;await sendAdminTelegramNotification(recipient,msg);updateConversationMetadata(recipient,{lastOrderStatus:orderStatus,lastOrderNumber:tx.orderId,lastOrderTotal:tx.amount});notify(status==="verified"?"Chek tasdiqlandi ✓":"Chek rad etildi ✕");await load();}catch(e){notify(e instanceof Error?e.message:"To‘lov qarorida xatolik");}finally{setBusy(null);}};
  const filtered=payments.filter(p=>filterMethod==="all"||p.method===filterMethod),verified=payments.filter(p=>p.status==="verified").reduce((s,p)=>s+p.amount,0),pending=payments.filter(p=>p.status==="pending").length;
  const filters:Array<[string,string]>=[["all","Barcha karta to‘lovlari"],["card","💳 Karta o‘tkazmasi"],["click","📲 Click"],["payme","📱 Payme"]];
  return <div className="dash"><div className="metricGrid"><MetricCard label="Tasdiqlangan karta to‘lovlari" value={money(verified)} icon="💳" tone="rose"/><MetricCard label="Kutilayotgan cheklar" value={`${pending} ta`} icon="⏳"/><MetricCard label="Click / Payme Online" value="Faol" icon="⚡"/><MetricCard label="Chek nazorati" value="Faol" icon="🛡️"/></div>
