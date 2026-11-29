@@ -1,6 +1,7 @@
 const express=require('express');const crypto=require('crypto');const {createClient}=require('@supabase/supabase-js');
 const { verifyAccessToken } = require('./guliCustomAuth.js');
 const { notifyCustomerReceiptUploaded } = require('./customerNotificationService.js');
+const { uploadReceiptToR2, getReceiptR2SignedUrl, deleteReceiptFromR2 } = require('./paymentReceiptR2Storage.js');
 const originalJson=express.json;express.json=function(options={}){return originalJson({...options,limit:'12mb'})};
 const URL_=process.env.SUPABASE_URL||'',KEY=process.env.SUPABASE_SECRET_KEY||'',BOT=process.env.TELEGRAM_BOT_TOKEN||'',SECRET=process.env.ADMIN_SECRET||'';const supabase=URL_&&KEY?createClient(URL_,KEY,{auth:{persistSession:false,autoRefreshToken:false}}):null;const BUCKET='payment-receipts';const MAX=6*1024*1024;
 const eq=(a,b)=>{const x=Buffer.from(String(a||'')),y=Buffer.from(String(b||''));return x.length===y.length&&crypto.timingSafeEqual(x,y)};
@@ -118,8 +119,7 @@ async function handleReceiptUpload(req, res) {
 
     path = `receipts/${order.id}/${Date.now()}-${crypto.randomBytes(8).toString('hex')}.${ext(mimeType)}`;
 
-    const { error: up } = await supabase.storage.from(BUCKET).upload(path, buffer, { contentType: mimeType, cacheControl: '31536000', upsert: false });
-    if (up) throw up;
+    await uploadReceiptToR2(path, buffer, mimeType);
 
     const patchData = { payment_receipt_path: path, payment_status: 'receipt_uploaded', payment_receipt_uploaded_at: new Date().toISOString(), updated_at: new Date().toISOString() };
     const { data: updated, error: ue } = await supabase.from('orders').update(patchData).eq('id', order.id).select('id,order_number,total,payment_status,payment_receipt_uploaded_at,payment_receipt_path').single();
@@ -132,8 +132,7 @@ async function handleReceiptUpload(req, res) {
 
     let signedReceiptUrl = '';
     try {
-      const { data: sData } = await supabase.storage.from(BUCKET).createSignedUrl(path, 86400);
-      signedReceiptUrl = sData?.signedUrl || '';
+      signedReceiptUrl = await getReceiptR2SignedUrl(path, 86400);
     } catch {}
 
     try {
