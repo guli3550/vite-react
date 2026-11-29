@@ -409,18 +409,23 @@ export default function App() {
         if (!avatar) {
           console.warn("[GULI profile] Server profile has no accepted R2 avatar URL.");
         }
+        let cachedUser: AuthUser | null = null;
+        try {
+          const saved = localStorage.getItem("guli_auth_user");
+          cachedUser = saved ? JSON.parse(saved) as AuthUser : null;
+        } catch {}
         const nextUser: AuthUser = {
-          ...authUser,
-          id: String(profile.id || authUser?.id || `tg_${telegramId}`),
+          ...cachedUser,
+          id: String(profile.id || cachedUser?.id || `tg_${telegramId}`),
           telegram_id: telegramId,
-          full_name: profile.full_name || [profile.first_name, profile.last_name].filter(Boolean).join(" ") || authUser?.full_name || null,
-          username: profile.username || profile.telegram_username || authUser?.username || null,
-          telegram_username: profile.telegram_username || profile.username || authUser?.telegram_username || null,
-          phone: profile.phone || profile.phone_number || authUser?.phone || null,
-          telegram_photo_url: avatar || authUser?.telegram_photo_url || authUser?.avatar_url || null,
-          avatar_url: avatar || authUser?.avatar_url || authUser?.telegram_photo_url || null,
+          full_name: profile.full_name || [profile.first_name, profile.last_name].filter(Boolean).join(" ") || cachedUser?.full_name || null,
+          username: profile.username || profile.telegram_username || cachedUser?.username || null,
+          telegram_username: profile.telegram_username || profile.username || cachedUser?.telegram_username || null,
+          phone: profile.phone || profile.phone_number || cachedUser?.phone || null,
+          telegram_photo_url: avatar || cachedUser?.telegram_photo_url || cachedUser?.avatar_url || null,
+          avatar_url: avatar || cachedUser?.avatar_url || cachedUser?.telegram_photo_url || null,
           provider: "telegram",
-          created_at: profile.created_at || authUser?.created_at || undefined,
+          created_at: profile.created_at || cachedUser?.created_at || undefined,
         };
         localStorage.setItem("guli_auth_user", JSON.stringify(nextUser));
         setAuthUser(nextUser);
