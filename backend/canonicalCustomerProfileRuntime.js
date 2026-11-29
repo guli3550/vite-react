@@ -186,6 +186,8 @@ async function syncTelegramProfileFromBot(telegram) {
   return synced;
 }
 
+globalThis.__GULI_SYNC_TELEGRAM_PROFILE_FROM_BOT__ = syncTelegramProfileFromBot;
+
 function publicProfile(row) {
   const fullName = String(row.full_name || [row.first_name, row.last_name].filter(Boolean).join(' ')).trim();
   const nameParts = fullName.split(/[ ]+/).filter(Boolean);
