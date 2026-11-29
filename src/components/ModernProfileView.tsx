@@ -479,6 +479,13 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
   const [currentAvatar, setCurrentAvatar] = useState(initialAvatar);
   const [editAvatar, setEditAvatar] = useState(initialAvatar);
 
+  // The canonical profile is hydrated asynchronously after Telegram Mini App
+  // startup. Keep the rendered avatar in sync when that R2 URL arrives.
+  useEffect(() => {
+    setCurrentAvatar(initialAvatar);
+    setEditAvatar(initialAvatar);
+  }, [initialAvatar, userKey]);
+
   // Edit fields scoped to authenticated user
   const [editName, setEditName] = useState(
     authUser?.full_name || telegramUser?.first_name || (userKey ? localStorage.getItem(`guli_name_${userKey}`) || "" : "")
