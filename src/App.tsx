@@ -359,7 +359,7 @@ const LocationPicker = YandexCheckoutMap;
 
 export default function App() {
   const isTelegramWebapp = useMemo(() => detectPlatform().isTelegram, []);
-  const telegramUser = tg()?.initDataUnsafe?.user;
+  const telegramUser = tg()?.initDataUnsafe?.user || (globalThis as any).__guliOriginalTelegramUser || undefined;
 
   // Modern Customer Authentication State (Google + Email)
   const [authUser, setAuthUser] = useState<AuthUser | null>(() => {
@@ -384,7 +384,7 @@ export default function App() {
       if (cancelled || inFlight) return;
       const webApp = tg();
       const initData = String(webApp?.initData || "").trim();
-      const telegramId = Number(webApp?.initDataUnsafe?.user?.id || 0);
+      const telegramId = Number(webApp?.initDataUnsafe?.user?.id || (globalThis as any).__guliOriginalTelegramUser?.id || 0);
 
       if (!initData || !Number.isSafeInteger(telegramId) || telegramId <= 0) {
         if (attempts < 24) {
@@ -395,7 +395,8 @@ export default function App() {
         }
         return;
       }
-      if (localStorage.getItem("guli_telegram_logged_out") === "1") return;
+      // A previous browser logout marker cannot override a fresh, signed Telegram Mini App session.
+      try { localStorage.removeItem("guli_telegram_logged_out"); } catch {}
 
       inFlight = true;
       const headers = {
