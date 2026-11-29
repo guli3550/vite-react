@@ -497,6 +497,8 @@ export default function AdminChatTab({
         showToast(reason
           ? `⏳ Yuborish vaqtincha kechikdi: ${reason.slice(0, 150)}. Navbatda saqlanadi.`
           : "⏳ Xabar vaqtincha yuborilmadi. Navbatda saqlanadi.");
+      } else if (sentMsg.deliveryStatus === "failed") {
+        showToast(`❌ Yuborilmadi: ${String(sentMsg.deliveryError || "Server xatoligi").slice(0, 150)}`);
       } else if (!media && textToSend.trim()) {
         setStreamingMsgId(sentMsg.id);
       }
@@ -513,7 +515,8 @@ export default function AdminChatTab({
     setAttachMenuOpen(false);
     const mapUrl = `https://www.google.com/maps?q=${lat},${lng}`;
     const sent = await sendAdminLocation(selectedUserId, { lat, lng, address, mapUrl });
-    if (sent?.deliveryStatus === "queued") showToast("⏳ Internet yo‘q: lokatsiya navbatga qo‘yildi");
+    if (sent?.deliveryStatus === "queued") showToast("⏳ Lokatsiya vaqtincha yuborilmadi. Navbatda saqlanadi.");
+    else if (sent?.deliveryStatus === "failed") showToast(`❌ Lokatsiya yuborilmadi: ${String(sent.deliveryError || "Server xatoligi").slice(0, 140)}`);
     else if (sent) showToast("📍 Geolokatsiya yuborildi!");
     else showToast("❌ Geolokatsiya yuborilmadi");
   };
@@ -562,7 +565,8 @@ export default function AdminChatTab({
     setAttachMenuOpen(false);
 
     const sent = await sendAdminPoll(selectedUserId, q, pollOpts);
-    if (sent?.deliveryStatus === "queued") showToast("⏳ Internet yo‘q: so‘rovnoma navbatga qo‘yildi");
+    if (sent?.deliveryStatus === "queued") showToast("⏳ So‘rovnoma vaqtincha yuborilmadi. Navbatda saqlanadi.");
+    else if (sent?.deliveryStatus === "failed") showToast(`❌ So‘rovnoma yuborilmadi: ${String(sent.deliveryError || "Server xatoligi").slice(0, 140)}`);
     else if (sent) showToast("📊 Interaktiv So'rovnoma yuborildi!");
     else showToast("❌ So'rovnoma yuborilmadi");
   };
