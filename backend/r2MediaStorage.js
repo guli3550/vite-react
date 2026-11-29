@@ -150,7 +150,7 @@ function createR2MediaStorage(options = {}) {
         const xml = String(raw || "").slice(0, 4096);
         const readTag = (name) => {
           const match = xml.match(new RegExp("<" + name + ">([\\s\\S]*?)</" + name + ">","i"));
-          return match ? match[1].replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/[\\r\\n\\t]+/g, " ").trim().slice(0, 240) : "";
+          return match ? match[1].replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/[\r\n\t]+/g, " ").trim().slice(0, 240) : "";
         };
         diagnostic = {
           r2ErrorCode: readTag("Code") || undefined,
