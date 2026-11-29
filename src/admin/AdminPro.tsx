@@ -4,7 +4,7 @@ import ProductModalV2 from "./ProductModalV2";
 import AdminChatTab from "../components/AdminChatTab";
 import AdminGuliChatTab from "./components/AdminGuliChatTab";
 import { detectPlatform, type PlatformType } from "../utils/platformAdapter";
-import { sendAdminReply, updateConversationMetadata, getTotalUnreadChatCount, subscribeToChat } from "../utils/chatSync";
+import { sendAdminTelegramNotification, updateConversationMetadata, getTotalUnreadChatCount, subscribeToChat } from "../utils/chatSync";
 
 import { AdminSidebar } from "./components/AdminSidebar";
 import { SIDEBAR_NAV_ITEMS, type NavTabKey } from "./components/AdminSidebarData";
@@ -1050,7 +1050,7 @@ export default function AdminPro() {
 
 ${orderListHint}`;
 
-      sendAdminReply(String(targetUserId), notifyMsg);
+      await sendAdminTelegramNotification(String(targetUserId), notifyMsg);
       updateConversationMetadata(String(targetUserId), {
         lastOrderStatus: status,
         lastOrderNumber: String(o.order_number || o.id),
