@@ -1,7 +1,7 @@
 // Keep Telegram's default Web App menu button on the canonical production URL.
 // This prevents old Vercel aliases from continuing to open stale storefront builds.
 const TOKEN = String(process.env.TELEGRAM_BOT_TOKEN || '').trim();
-const WEB_APP_URL = 'https://vite-react-seven-inky-10.vercel.app/?tgapp=v20260913';
+const WEB_APP_URL = 'https://gulii.uz';
 
 async function setCanonicalMenu() {
   if (!TOKEN) return;
@@ -12,7 +12,7 @@ async function setCanonicalMenu() {
       body: JSON.stringify({
         menu_button: {
           type: 'web_app',
-          text: 'Guli 3550 Online Market 🛍️',
+          text: 'Gulii MARKET 🛍️',
           web_app: { url: WEB_APP_URL },
         },
       }),
