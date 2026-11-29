@@ -370,6 +370,54 @@ export default function App() {
       return null;
     }
   });
+
+  // Hydrate the Telegram customer profile from the canonical backend record.
+  // Bot /start can refresh the R2 avatar while the already-open Mini App still
+  // has no avatar in its local auth cache; this request updates React state too.
+  useEffect(() => {
+    const webApp = tg();
+    const initData = String(webApp?.initData || "");
+    const telegramId = Number(webApp?.initDataUnsafe?.user?.id || 0);
+    if (!initData || !Number.isSafeInteger(telegramId) || telegramId <= 0) return;
+    if (localStorage.getItem("guli_telegram_logged_out") === "1") return;
+
+    let cancelled = false;
+    const hydrateTelegramProfile = async () => {
+      try {
+        const response = await fetch(`${API_URL}/api/customer/profile`, {
+          method: "GET",
+          headers: { "X-Telegram-Init-Data": initData, Accept: "application/json" },
+          cache: "no-store",
+        });
+        if (!response.ok) return;
+        const body = await response.json();
+        const profile = body?.data;
+        if (cancelled || body?.success !== true || !profile || Number(profile.telegram_id) !== telegramId) return;
+
+        const candidate = String(profile.telegram_photo_url || profile.avatar_url || "");
+        const avatar = /^https:\/\/(?:media\\.gulii\\.uz|pub-[a-z0-9-]+\\.r2\\.dev)\\/avatars\\//i.test(candidate) ? candidate : null;
+        const nextUser: AuthUser = {
+          id: String(profile.id || `tg_${telegramId}`),
+          telegram_id: telegramId,
+          full_name: profile.full_name || [profile.first_name, profile.last_name].filter(Boolean).join(" ") || null,
+          username: profile.username || profile.telegram_username || null,
+          telegram_username: profile.telegram_username || profile.username || null,
+          phone: profile.phone || profile.phone_number || null,
+          telegram_photo_url: avatar,
+          avatar_url: avatar,
+          provider: "telegram",
+          created_at: profile.created_at || undefined,
+        };
+        localStorage.setItem("guli_auth_user", JSON.stringify(nextUser));
+        setAuthUser(nextUser);
+      } catch (error) {
+        console.warn("[GULI profile] Telegram profile hydration skipped:", error);
+      }
+    };
+    void hydrateTelegramProfile();
+    return () => { cancelled = true; };
+  }, [telegramUser?.id]);
+
   const [isCustomerAuthOpen, setIsCustomerAuthOpen] = useState(false);
   const [authInitialTab, setAuthInitialTab] = useState<"signin" | "signup">("signin");
   const [authGateCustomMessage, setAuthGateCustomMessage] = useState<{ title?: string; subtitle?: string }>({});
