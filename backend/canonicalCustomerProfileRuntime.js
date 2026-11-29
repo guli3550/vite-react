@@ -136,8 +136,22 @@ async function syncTelegramCustomerProfile(telegram) {
   } else {
     const inserted = await db.from('customers').insert(payload)
       .select('id,auth_user_id,telegram_id,full_name,phone,auth_provider,created_at,updated_at').single();
-    if (inserted.error) throw inserted.error;
-    customer = inserted.data;
+    if (inserted.error && inserted.error.code === '23505') {
+      // Two /start deliveries can overlap. Recover the unique Telegram-ID
+      // conflict by updating the row created by the winning request.
+      const raced = await db.from('customers')
+        .select('id')
+        .eq('telegram_id', telegramId)
+        .maybeSingle();
+      if (raced.error || !raced.data?.id) throw inserted.error;
+      const recovered = await db.from('customers').update(payload).eq('id', raced.data.id)
+        .select('id,auth_user_id,telegram_id,full_name,phone,auth_provider,created_at,updated_at').single();
+      if (recovered.error) throw recovered.error;
+      customer = recovered.data;
+    } else {
+      if (inserted.error) throw inserted.error;
+      customer = inserted.data;
+    }
   }
   return { customer, avatarUrl: avatarUrl || (isR2MediaUrl(previousAvatar) ? previousAvatar : null), created: !existing };
 }
