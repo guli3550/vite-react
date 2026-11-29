@@ -1156,6 +1156,22 @@ export async function sendUserMessage(
   }
 }
 
+export async function sendAdminTelegramNotification(userId: string, text: string): Promise<void> {
+  const telegramId = Number(userId);
+  if (!Number.isSafeInteger(telegramId) || telegramId <= 0) {
+    throw new Error("Telegram mijoz ID topilmadi; bildirishnoma yuborilmadi.");
+  }
+  const response = await chatFetch("/api/chat/admin-notification", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getChatAuthHeaders("admin") },
+    body: JSON.stringify({ telegram_id: telegramId, text: String(text || "").trim() }),
+  }, { allowFallback: false, retryOnServerError: false });
+  const result = await response.json().catch(() => null);
+  if (!response.ok || !result?.success) {
+    throw new Error(result?.message || "Telegram bildirishnomasini yuborib bo‘lmadi");
+  }
+}
+
 export async function sendAdminReply(
   userId: string,
   text: string,
