@@ -9,38 +9,10 @@ if (typeof window !== "undefined" && !(globalThis as any).__guliCustomerFetchPat
   const originalTelegramUser = telegramWebApp?.initDataUnsafe?.user || null;
   (globalThis as any).__guliOriginalTelegramUser = originalTelegramUser;
 
-  const syncTelegramLogoutState = () => {
-    const webApp = (window as any).Telegram?.WebApp;
-    if (!webApp || !webApp.initDataUnsafe) return;
-    const loggedOut = localStorage.getItem("guli_telegram_logged_out") === "1";
-    try {
-      webApp.initDataUnsafe = {
-        ...(webApp.initDataUnsafe || {}),
-        user: loggedOut ? undefined : ((globalThis as any).__guliOriginalTelegramUser || webApp.initDataUnsafe?.user),
-      };
-    } catch {}
-  };
+  // Keep Telegram's signed initDataUnsafe.user intact. A legacy local
+  // logout marker must never erase the verified Telegram identity: the
+  // canonical Mini App profile and R2 avatar depend on this user ID.
 
-  const originalSetItem = Storage.prototype.setItem;
-  const originalRemoveItem = Storage.prototype.removeItem;
-  if (!(globalThis as any).__guliStorageIdentityPatched) {
-    (globalThis as any).__guliStorageIdentityPatched = true;
-    Storage.prototype.setItem = function (key: string, value: string) {
-      if (key === "guli_auth_user") {
-        try { originalSetItem.call(this, "guli_telegram_logged_out", "0"); } catch {}
-        syncTelegramLogoutState();
-      }
-      return originalSetItem.call(this, key, value);
-    };
-    Storage.prototype.removeItem = function (key: string) {
-      if (key === "guli_auth_user") {
-        try { originalSetItem.call(this, "guli_telegram_logged_out", "1"); } catch {}
-        syncTelegramLogoutState();
-      }
-      return originalRemoveItem.call(this, key);
-    };
-  }
-  syncTelegramLogoutState();
 
   const nativeFetch = window.fetch.bind(window);
   const customFetch = (input: RequestInfo | URL, init?: RequestInit) => {
@@ -73,7 +45,8 @@ if (typeof window !== "undefined" && !(globalThis as any).__guliCustomerFetchPat
   }
 
   const tg = (window as any).Telegram?.WebApp?.initData || "";
-  if (tg && localStorage.getItem("guli_telegram_logged_out") !== "1") {
+  if (tg) {
+    try { localStorage.removeItem("guli_telegram_logged_out"); } catch {}
     nativeFetch("/api/customer/sync", {
       method: "POST",
       headers: { "X-Telegram-Init-Data": tg, "Content-Type": "application/json" },
