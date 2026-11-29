@@ -89,3 +89,23 @@ test("HEAD and PUT surface non-success HTTP responses without false success", as
   await assert.rejects(storage.headObject("products/a.webp"), /HTTP 403/);
   await assert.rejects(storage.uploadObject("products/a.webp", Buffer.from("x")), /HTTP 403/);
 });
+
+test("R2 PUT exposes sanitized S3 XML diagnostics without logging response bodies wholesale", async () => {
+  const xml = "<?xml version=\"1.0\"?><Error><Code>SignatureDoesNotMatch</Code><Message>The request signature we calculated does not match.</Message><RequestId>req-123</RequestId><HostId>host-456</HostId></Error>";
+  const fetch = async () => new Response(xml, { status: 403, headers: { "content-type": "application/xml" } });
+  const storage = createR2MediaStorage({ config, now: fixedNow, fetch });
+  await assert.rejects(
+    storage.uploadObject("chat-media/messages/1/test.jpg", Buffer.from("x")),
+    (error) => {
+      assert.equal(error.status, 403);
+      assert.match(error.message, /SignatureDoesNotMatch/);
+      assert.deepEqual(error.r2Diagnostic, {
+        r2ErrorCode: "SignatureDoesNotMatch",
+        r2ErrorMessage: "The request signature we calculated does not match.",
+        r2RequestId: "req-123",
+        r2HostId: "host-456",
+      });
+      return true;
+    }
+  );
+});
