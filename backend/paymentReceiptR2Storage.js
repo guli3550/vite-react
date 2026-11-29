@@ -14,7 +14,7 @@ const {
 const SOURCE_BUCKET = "payment-receipts";
 
 function cleanPath(value) {
-  return String(value || "").trim().replace(/^\\/+/, "");
+  return String(value || "").trim().replace(/^[/]+/, "");
 }
 
 async function receiptExistsInR2(path) {
