@@ -98,7 +98,32 @@ function wrapWebhook() {
           }
 
           if (chatId && /^\/start(?:@\w+)?/i.test(text)) {
-            await telegramApi("sendMessage", { chat_id: chatId, text: "🌷 <b>Guli Market</b> ga xush kelibsiz!\n\nAyollar uchun ichki kiyimlar, komplektlar, uy kiyimlari va uy kiyimlarini onlayn buyurtma qilishingiz mumkin.\n\n📦 Mahsulot tanlang → buyurtma bering → HUMO/UZCARD orqali to‘lang → chekni shu oynadan yuboring.\n\nAvval telefon raqamingizni yuboring, keyin Telegram menyusidagi <b>Do‘konni ochish</b> tugmasidan foydalaning.", parse_mode: "HTML", reply_markup: { keyboard: [[{ text: "📱 Telefon raqamimni yuborish", request_contact: true }]], resize_keyboard: true, one_time_keyboard: true } });
+            // A normal private-chat /start is a verified Telegram registration
+            // event. The auth_<uuid> deep-link was handled above and remains
+            // on its separate phone-verification flow.
+            if (message?.chat?.type === "private" && fromId > 0 && fromId === chatId) {
+              try {
+                const syncProfile = globalThis.__GULI_SYNC_TELEGRAM_PROFILE_FROM_BOT__;
+                if (typeof syncProfile !== "function") throw new Error("Canonical Telegram profile sync runtime is not loaded");
+                const result = await syncProfile({
+                  id: fromId,
+                  username: message?.from?.username || null,
+                  first_name: message?.from?.first_name || null,
+                  last_name: message?.from?.last_name || null,
+                });
+                const fullName = [message?.from?.first_name, message?.from?.last_name].filter(Boolean).join(" ").trim();
+                const reply = result?.created
+                  ? `🌷 Xush kelibsiz, ${fullName || "mijoz"}!\n\nGULI MARKET’da ro‘yxatdan o‘tishingiz muvaffaqiyatli yakunlandi. Endi do‘konni ochib xarid qilishingiz mumkin. 🛍️`
+                  : `🌷 ${fullName || "Salom"}! GULI MARKET profilingiz Telegram ma’lumotlari va profil rasmingiz bilan yangilandi.\n\nBuyurtmalaringiz va mijoz tarixingiz saqlangan. 🛍️`;
+                await telegramApi("sendMessage", { chat_id: chatId, text: reply, reply_markup: storeMenuKeyboard(), disable_web_page_preview: true });
+                console.log(`[Telegram /start] customer profile synced: ${fromId} (${result?.created ? "created" : "updated"})`);
+              } catch (registrationError) {
+                console.error("[Telegram /start] customer registration failed:", registrationError.message);
+                await telegramApi("sendMessage", { chat_id: chatId, text: "⚠️ Ro‘yxatdan o‘tishda vaqtinchalik xatolik yuz berdi. Iltimos, birozdan so‘ng /start buyrug‘ini qayta yuboring.", reply_markup: storeMenuKeyboard() }).catch(() => {});
+              }
+              return res.sendStatus(200);
+            }
+            await telegramApi("sendMessage", { chat_id: chatId, text: "🌷 Guli Market’ga xush kelibsiz! Do‘konni Telegram menyusidagi tugma orqali ochishingiz mumkin.", reply_markup: storeMenuKeyboard() });
             return res.sendStatus(200);
           }
 
