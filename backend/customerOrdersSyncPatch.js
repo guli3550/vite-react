@@ -6,6 +6,7 @@ const crypto = require('crypto');
 const { createClient } = require('@supabase/supabase-js');
 const { install } = require('./routeRegistry.js');
 const { verifyAccessToken } = require('./guliCustomAuth.js');
+const { getReceiptR2SignedUrl } = require('./paymentReceiptR2Storage.js');
 
 const SUPABASE_URL = String(process.env.SUPABASE_URL || '').trim();
 const SUPABASE_KEY = String(process.env.SUPABASE_SECRET_KEY || '').trim();
@@ -145,7 +146,10 @@ async function listOrders(req, res) {
       let receiptUrl = '';
       if (row.payment_receipt_path) {
         try {
-          const { data: sData } = await supabase.storage.from('payment-receipts').createSignedUrl(String(row.payment_receipt_path).replace(/^\/+/, ''), 86400);
+          receiptUrl = await getReceiptR2SignedUrl(String(row.payment_receipt_path).replace(/^[/]+/, ''), 86400);
+          if (!receiptUrl) {
+            const { data: sData } = await supabase.storage.from('payment-receipts').createSignedUrl(String(row.payment_receipt_path).replace(/^[/]+/, ''), 86400);
+            }
           receiptUrl = sData?.signedUrl || '';
         } catch {}
       }

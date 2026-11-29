@@ -1,0 +1,61 @@
+"use strict";
+
+// Private Cloudflare R2 storage for payment receipts.
+// New uploads go to R2. Reads prefer R2 and fall back to legacy Supabase
+// objects so older orders remain viewable during/after migration.
+const {
+  uploadMedia,
+  createPrivateReadUrl,
+  deleteMedia,
+  getR2Storage,
+  objectKey,
+} = require("./r2StorageRuntime");
+
+const SOURCE_BUCKET = "payment-receipts";
+
+function cleanPath(value) {
+  return String(value || "").trim().replace(/^[/]+/, "");
+}
+
+async function receiptExistsInR2(path) {
+  const clean = cleanPath(path);
+  if (!clean) return false;
+  try {
+    const storage = getR2Storage(SOURCE_BUCKET);
+    const head = await storage.headObject(objectKey(SOURCE_BUCKET, clean));
+    return Boolean(head && Number(head.contentLength) >= 0);
+  } catch {
+    return false;
+  }
+}
+
+async function uploadReceiptToR2(path, body, contentType) {
+  const clean = cleanPath(path);
+  const result = await uploadMedia(SOURCE_BUCKET, clean, body, {
+    contentType: contentType || "application/octet-stream",
+    cacheControl: "private, no-store",
+  });
+  return { key: clean, head: result.head };
+}
+
+async function getReceiptR2SignedUrl(path, expiresIn = 900) {
+  const clean = cleanPath(path);
+  if (!clean || !(await receiptExistsInR2(clean))) return "";
+  return createPrivateReadUrl(SOURCE_BUCKET, clean, expiresIn);
+}
+
+async function deleteReceiptFromR2(path) {
+  const clean = cleanPath(path);
+  if (!clean || !(await receiptExistsInR2(clean))) return false;
+  await deleteMedia(SOURCE_BUCKET, clean);
+  return true;
+}
+
+module.exports = {
+  SOURCE_BUCKET,
+  cleanReceiptPath: cleanPath,
+  receiptExistsInR2,
+  uploadReceiptToR2,
+  getReceiptR2SignedUrl,
+  deleteReceiptFromR2,
+};

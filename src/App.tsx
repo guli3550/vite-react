@@ -3868,6 +3868,13 @@ export default function App() {
                       aria-hidden={selectedOrderId !== o.id}
                     >
                       <div className="orderDetailsInner">
+                        <div className="orderDetailsFullscreenHeader">
+                          <div>
+                            <span>BUYURTMA TAFSILOTLARI</span>
+                            <strong>№ {o.order_number || o.id}</strong>
+                          </div>
+                          <button type="button" onClick={() => setSelectedOrderId(null)} aria-label="Buyurtma tafsilotlarini yopish">✕ Yopish</button>
+                        </div>
                         <div className="orderDetails">
                           {recent ? (
                             <div className="orderRecentNotice">
