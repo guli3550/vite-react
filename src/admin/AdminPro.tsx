@@ -1027,13 +1027,28 @@ export default function AdminPro() {
       setSelectedOrder(r.data);
 
       const targetUserId = o.telegram_id || o.username || o.phone || "guest-user";
-      const notifyMsg = `🔔 Buyurtmangiz holati yangilandi!
+      const orderNumber = String(o.order_number || o.id);
+      const orderTotal = money(o.total);
+      const orderStatus = String(status || "").trim();
+      const statusIntro = `🔔 𝗕𝘂𝘆𝘂𝗿𝘁𝗺𝗮𝗻𝗴𝗶𝘇 𝗵𝗼𝗹𝗮𝘁𝗶 𝘆𝗮𝗻𝗴𝗶𝗹𝗮𝗻𝗱𝗶!
 
-📦 Buyurtma №: ${o.order_number || o.id}
-📊 Yangi Status: "${status}"
-💰 Summa: ${money(o.total)}
+📦 Buyurtma №: ${orderNumber}
+📊 Yangi status: ${orderStatus}
+💰 Summa: ${orderTotal}`;
+      const orderListHint = `🛍️ Gulii MARKET → “Buyurtmalarim” bo‘limida buyurtmangiz tafsilotlarini ko‘rishingiz mumkin.`;
+      const notifyMsg = orderStatus === "Bekor qilindi"
+        ? `${statusIntro}
 
-GULI Lingerie xizmatidan foydalanganingiz uchun tashakkur! 🌸`;
+💬 Savollar yoki aniqlik kiritish zarurati tug‘ilsa, Gulii MARKET qo‘llab-quvvatlash call-markazi va onlayn chatida sizga mamnuniyat bilan yordam beradi.
+
+🛍️ Gulii MARKET xizmatidan foydalanganingiz uchun tashakkur! 🌸`
+        : orderStatus === "Yetkazildi"
+          ? `${statusIntro}
+
+🛍️ Gulii MARKET xizmatidan foydalanganingiz uchun tashakkur! 🤗`
+          : `${statusIntro}
+
+${orderListHint}`;
 
       sendAdminReply(String(targetUserId), notifyMsg);
       updateConversationMetadata(String(targetUserId), {
