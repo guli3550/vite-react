@@ -4,6 +4,7 @@ const express = require("express");
 const crypto = require("crypto");
 const { createClient } = require("@supabase/supabase-js");
 const { verifyAccessToken } = require("./guliCustomAuth.js");
+const { uploadMedia: uploadR2Media, getR2Storage, createPrivateReadUrl } = require("./r2StorageRuntime.js");
 
 const SUPABASE_URL = String(process.env.SUPABASE_URL || "").trim();
 const SUPABASE_KEY = String(process.env.SUPABASE_SECRET_KEY || "").trim();
@@ -278,8 +279,7 @@ async function persistInlineChatMedia({ telegramId, type, mediaUrl, fileName }) 
   await ensureBucket();
   const id = Number.isSafeInteger(Number(telegramId)) ? Number(telegramId) : 0;
   const path = `messages/${id}/${Date.now()}-${crypto.randomBytes(6).toString("hex")}.${extFor(mimeType, safeName)}`;
-  const uploaded = await supabase.storage.from(BUCKET).upload(path, buffer, { contentType: mimeType, cacheControl: "31536000", upsert: false });
-  if (uploaded.error) throw uploaded.error;
+  await uploadR2Media(BUCKET, path, buffer, { contentType: mimeType, cacheControl: "private, no-store" });
   const token = signPath(path, safeName);
   let telegramMediaUrl = "";
   try {
@@ -312,8 +312,7 @@ async function persistTelegramChatMedia({ telegramId, fileId, fileName, type, mi
   if (!validMagic(buffer, mimeType)) throw new Error("Telegram media formati noto'g'ri");
   const id = Number.isSafeInteger(Number(telegramId)) ? Number(telegramId) : 0;
   const path = `messages/${id}/telegram-${Date.now()}-${crypto.randomBytes(6).toString("hex")}.${extFor(mimeType, safeName)}`;
-  const uploaded = await supabase.storage.from(BUCKET).upload(path, buffer, { contentType: mimeType, cacheControl: "31536000", upsert: false });
-  if (uploaded.error) throw uploaded.error;
+  await uploadR2Media(BUCKET, path, buffer, { contentType: mimeType, cacheControl: "private, no-store" });
   const token = signPath(path, safeName);
   return { mediaUrl: `/api/chat/media-file/${token}`, mediaPath: path, fileName: safeName, mimeType, type: inferChatTypeFromMime(mimeType, String(type || "")) };
 }
@@ -345,12 +344,9 @@ install("post", "/api/chat/media-upload", async (req, res) => {
     if (!validMagic(buffer, mimeType)) return res.status(400).json({ success: false, message: "Fayl formati noto‘g‘ri" });
     await ensureBucket();
     const path = `messages/${id}/${Date.now()}-${crypto.randomBytes(6).toString("hex")}.${extFor(mimeType, safeName)}`;
-    const uploaded = await supabase.storage.from(BUCKET).upload(path, buffer, { contentType: mimeType, cacheControl: "31536000", upsert: false });
-    if (uploaded.error) throw uploaded.error;
+    await uploadR2Media(BUCKET, path, buffer, { contentType: mimeType, cacheControl: "private, no-store" });
     const token = signPath(path, safeName);
-    let telegramMediaUrl = "";
-    const signed = await supabase.storage.from(BUCKET).createSignedUrl(path, 3600);
-    telegramMediaUrl = signed?.data?.signedUrl || "";
+    const telegramMediaUrl = createPrivateReadUrl(BUCKET, path, 3600);
     const resolvedType = inferChatTypeFromMime(mimeType, reqType);
     return res.json({ success: true, data: { mediaUrl: `/api/chat/media-file/${token}`, telegramMediaUrl, mediaPath: path, fileName: safeName, type: resolvedType, mimeType } });
   } catch (e) {
@@ -363,15 +359,28 @@ install("get", "/api/chat/media-file/:token", async (req, res) => {
   try {
     const parsed = verifyPath(req.params.token);
     if (!parsed?.path) return res.status(404).json({ success: false, message: "Fayl havolasi eskirgan yoki yaroqsiz" });
-    await ensureBucket();
     const forceDownload = req.query?.download === "1" || req.query?.download === "true";
     const downloadName = String(req.query?.name || parsed.fileName || parsed.path.split("/").pop() || "guli-chat-file").replace(/[^a-zA-Z0-9._-]/g, "_").slice(-80);
-    const signedOpts = forceDownload ? { download: downloadName } : undefined;
-    const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(parsed.path, 3600, signedOpts);
-    if (error || !data?.signedUrl) return res.status(404).json({ success: false, message: "Fayl Storage'da topilmadi" });
-    res.setHeader("Cache-Control", "private, max-age=300");
+    res.setHeader("Cache-Control", "private, no-store");
     res.setHeader("X-Content-Type-Options", "nosniff");
-    return res.redirect(302, data.signedUrl);
+    try {
+      // New chat attachments live in the private Cloudflare R2 bucket.
+      const storage = getR2Storage(BUCKET);
+      await storage.headObject(BUCKET + "/" + parsed.path);
+      const signedUrl = createPrivateReadUrl(BUCKET, parsed.path, 3600);
+      if (forceDownload) res.setHeader("Content-Disposition", `attachment; filename="${downloadName}"`);
+      return res.redirect(302, signedUrl);
+    } catch (r2Error) {
+      // Backward compatibility: older messages may still point to Supabase Storage.
+      await ensureBucket();
+      const signedOpts = forceDownload ? { download: downloadName } : undefined;
+      const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(parsed.path, 3600, signedOpts);
+      if (error || !data?.signedUrl) {
+        console.error("Chat media not found in R2 or legacy Supabase:", r2Error?.message || r2Error);
+        return res.status(404).json({ success: false, message: "Fayl Storage'da topilmadi" });
+      }
+      return res.redirect(302, data.signedUrl);
+    }
   } catch (e) {
     console.error("Chat media proxy error:", e);
     return res.status(500).json({ success: false, message: "Faylni ochishda xatolik" });
