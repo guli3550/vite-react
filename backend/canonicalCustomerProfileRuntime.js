@@ -5,7 +5,7 @@ const crypto = require('crypto');
 const { createClient } = require('@supabase/supabase-js');
 const { install } = require('./routeRegistry.js');
 const { verifyAccessToken } = require('./guliCustomAuth.js');
-const { uploadTelegramAvatarToR2 } = require('./customerAvatarR2.js');
+const { uploadTelegramAvatarToR2, telegramProfileFileId } = require('./customerAvatarR2.js');
 const { isR2MediaUrl } = require('./r2StorageRuntime.js');
 
 const URL_ = String(process.env.SUPABASE_URL || '').trim();
@@ -89,7 +89,7 @@ async function syncTelegramCustomerProfile(telegram) {
   if (tgReadError) throw tgReadError;
   if (customerReadError) throw customerReadError;
   if (userReadError) throw userReadError;
-  const fileId = Array.isArray(tgRow?.profile_photos) ? String(tgRow.profile_photos[0] || '') : '';
+  const fileId = String(telegram.photo_file_id || (Array.isArray(tgRow?.profile_photos) ? tgRow.profile_photos[0] || '' : '')).trim();
   const previousAvatar = String(canonicalUser?.telegram_photo_url || existing?.telegram_photo_url || '').trim();
 
   // Telegram photo_url is refreshed with initData. Re-uploading is idempotent:
@@ -111,9 +111,10 @@ async function syncTelegramCustomerProfile(telegram) {
   const fullName = [telegram.first_name, telegram.last_name].filter(Boolean).join(' ').trim() || null;
   const { error: tgUpsertError } = await db.from('telegram_users').upsert({
     telegram_id: telegramId,
-    ...(telegram.username ? { username: telegram.username } : {}),
-    ...(telegram.first_name ? { first_name: telegram.first_name } : {}),
-    ...(telegram.last_name ? { last_name: telegram.last_name } : {}),
+    username: telegram.username || null,
+    first_name: telegram.first_name || null,
+    last_name: telegram.last_name || null,
+    ...(fileId ? { profile_photos: [fileId], profile_photo_synced_at: now } : {}),
     updated_at: now,
   }, { onConflict: 'telegram_id' });
   if (tgUpsertError) throw tgUpsertError;
@@ -139,6 +140,50 @@ async function syncTelegramCustomerProfile(telegram) {
     customer = inserted.data;
   }
   return { customer, avatarUrl: avatarUrl || (isR2MediaUrl(previousAvatar) ? previousAvatar : null) };
+}
+
+/**
+ * Bot /start registration uses Telegram's trusted webhook update as identity.
+ * It refreshes the current Telegram profile photo, stores it only in R2, and
+ * updates the existing customer row by telegram_id without touching phone,
+ * orders, chat history, or the customer's primary identity.
+ */
+async function syncTelegramProfileFromBot(telegram) {
+  if (!db) throw new Error('Supabase sozlanmagan');
+  const telegramId = Number(telegram?.id);
+  if (!Number.isSafeInteger(telegramId) || telegramId <= 0) throw new Error('Telegram ID noto‘g‘ri');
+
+  let photoFileId = '';
+  try {
+    photoFileId = await telegramProfileFileId(telegramId);
+  } catch (error) {
+    console.warn('[GULI Telegram /start] latest profile photo lookup skipped:', error.message);
+  }
+
+  const synced = await syncTelegramCustomerProfile({
+    ...telegram,
+    ...(photoFileId ? { photo_file_id: photoFileId } : {}),
+  });
+
+  const { data: canonical, error: canonicalError } = await db.from('users')
+    .select('id,full_name,telegram_username,telegram_photo_url')
+    .eq('telegram_id', telegramId)
+    .maybeSingle();
+  if (canonicalError) throw canonicalError;
+
+  if (canonical) {
+    const fullName = [telegram.first_name, telegram.last_name].filter(Boolean).join(' ').trim();
+    const update = {
+      telegram_username: telegram.username || null,
+      ...(fullName ? { full_name: fullName } : {}),
+      ...(synced.avatarUrl && isR2MediaUrl(synced.avatarUrl) ? { telegram_photo_url: synced.avatarUrl } : {}),
+      updated_at: new Date().toISOString(),
+    };
+    const { error } = await db.from('users').update(update).eq('id', canonical.id);
+    if (error) throw error;
+  }
+
+  return synced;
 }
 
 function publicProfile(row) {
