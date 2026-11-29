@@ -40,7 +40,7 @@ function customerBody(o){
   ].join('\\n').slice(0,1024);
 }
 function customerMediaSignature(o){
-  const receipts=[...(Array.isArray(o.payment_receipt_history)?o.payment_receipt_history.map(x=>x?.path).filter(Boolean):[]),...(o.payment_receipt_path?[o.payment_receipt_path]:[])].filter(p=>!/\\.pdf(?:$|[?#])/i.test(String(p)));
+  const receipts=[...(Array.isArray(o.payment_receipt_history)?o.payment_receipt_history.map(x=>x?.path).filter(Boolean):[]),...(o.payment_receipt_path?[o.payment_receipt_path]:[])].filter(p=>!/\.pdf(?:$|[?#])/i.test(String(p)));
   const products=productImages(o);
   const uniqueReceipts=[...new Set(receipts)];
   if(!products.length&&!uniqueReceipts.length)return'';
