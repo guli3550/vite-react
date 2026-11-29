@@ -1,5 +1,5 @@
 // Private chat media storage bridge.
-// Stores customer/admin chat attachments in Supabase Storage instead of browser localStorage/base64.
+// Stores new customer/admin chat attachments in private Cloudflare R2; legacy Supabase reads remain supported.
 const express = require("express");
 const crypto = require("crypto");
 const { createClient } = require("@supabase/supabase-js");
@@ -276,23 +276,17 @@ async function persistInlineChatMedia({ telegramId, type, mediaUrl, fileName }) 
   const mimeType = normalizeMime(match[1], buffer, safeName, type);
   if (!mimeType) throw new Error("Bu fayl turi qo‘llab-quvvatlanmaydi");
   if (!validMagic(buffer, mimeType)) throw new Error("Fayl formati noto‘g‘ri");
-  await ensureBucket();
   const id = Number.isSafeInteger(Number(telegramId)) ? Number(telegramId) : 0;
   const path = `messages/${id}/${Date.now()}-${crypto.randomBytes(6).toString("hex")}.${extFor(mimeType, safeName)}`;
   await uploadR2Media(BUCKET, path, buffer, { contentType: mimeType, cacheControl: "private, no-store" });
   const token = signPath(path, safeName);
-  let telegramMediaUrl = "";
-  try {
-    const signed = await supabase.storage.from(BUCKET).createSignedUrl(path, 3600);
-    telegramMediaUrl = signed?.data?.signedUrl || "";
-  } catch {}
+  const telegramMediaUrl = createPrivateReadUrl(BUCKET, path, 3600);
   const resolvedType = inferChatTypeFromMime(mimeType, String(type || ""));
   return { mediaUrl: `/api/chat/media-file/${token}`, telegramMediaUrl, mediaPath: path, fileName: safeName, mimeType, type: resolvedType };
 }
 globalThis.__GULI_CHAT_PERSIST_MEDIA__ = persistInlineChatMedia;
 async function persistTelegramChatMedia({ telegramId, fileId, fileName, type, mimeHint }) {
-  if (!BOT_TOKEN || !supabase || !fileId) return null;
-  await ensureBucket();
+  if (!BOT_TOKEN || !fileId) return null;
   const fileRes = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getFile?file_id=${encodeURIComponent(fileId)}`);
   const fileJson = await fileRes.json().catch(() => null);
   if (!fileRes.ok || !fileJson?.ok || !fileJson?.result?.file_path) {
@@ -342,7 +336,6 @@ install("post", "/api/chat/media-upload", async (req, res) => {
     const mimeType = normalizeMime(rawMime, buffer, safeName, reqType);
     if (!mimeType) return res.status(400).json({ success: false, message: "Bu fayl turi qo‘llab-quvvatlanmaydi" });
     if (!validMagic(buffer, mimeType)) return res.status(400).json({ success: false, message: "Fayl formati noto‘g‘ri" });
-    await ensureBucket();
     const path = `messages/${id}/${Date.now()}-${crypto.randomBytes(6).toString("hex")}.${extFor(mimeType, safeName)}`;
     await uploadR2Media(BUCKET, path, buffer, { contentType: mimeType, cacheControl: "private, no-store" });
     const token = signPath(path, safeName);
