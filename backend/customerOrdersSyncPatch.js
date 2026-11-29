@@ -149,8 +149,7 @@ async function listOrders(req, res) {
           receiptUrl = await getReceiptR2SignedUrl(String(row.payment_receipt_path).replace(/^[/]+/, ''), 86400);
           if (!receiptUrl) {
             const { data: sData } = await supabase.storage.from('payment-receipts').createSignedUrl(String(row.payment_receipt_path).replace(/^[/]+/, ''), 86400);
-            receiptUrl = sData?.signedUrl || '';
-          }
+            }
           receiptUrl = sData?.signedUrl || '';
         } catch {}
       }
