@@ -43,7 +43,13 @@ function customerMediaSignature(o){
   const receipts=[...(Array.isArray(o.payment_receipt_history)?o.payment_receipt_history.map(x=>x?.path).filter(Boolean):[]),...(o.payment_receipt_path?[o.payment_receipt_path]:[])];
   return crypto.createHash('sha256').update(JSON.stringify({products:productImages(o),receipts:[...new Set(receipts)]})).digest('hex');
 }
-async function customerMediaUrls(o){return mediaUrls(o)}
+async function customerMediaUrls(o){
+  const products=productImages(o);
+  const receipts=await receiptImages(o);
+  const receiptLimit=Math.min(receipts.length,4);
+  const productLimit=Math.max(0,10-receiptLimit);
+  return [...products.slice(0,productLimit),...receipts.slice(0,receiptLimit)].filter((u,i,a)=>u&&a.indexOf(u)===i).slice(0,10);
+}
 async function saveCustomerMessage(o,ids,signature){
   const list=(Array.isArray(ids)?ids:[]).map(Number).filter(Boolean);
   const mid=list[0]||null;
