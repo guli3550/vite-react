@@ -419,10 +419,6 @@ async function sync(){
             const sentMid = await sendAlbum(chat,o,'🛒 YANGI BUYURTMA').catch(()=>null);
             if (!sentMid) allSucceeded = false;
           }
-          if(CUSTOMER_BOT&&o.telegram_id){
-            const customerMid=await ensureCustomerStatusMessage(o).catch(e=>{console.warn('[GULI customer order create]',e.message);return null});
-            if(!customerMid)allSucceeded=false;
-          }
         }
       }else{
         const ps=String(o.payment_status||'').toLowerCase();
@@ -432,11 +428,6 @@ async function sync(){
           if(ps==='receipt_uploaded') sentMid = await replaceAlbum(chat,o,title).catch(()=>null);
           else sentMid = await updateControl(chat,o,title).catch(()=>null);
           if (!sentMid) allSucceeded = false;
-        }
-        if(CUSTOMER_BOT&&o.telegram_id){
-          const customerUpdated=await updateCustomer(o).catch(e=>{console.warn('[GULI customer order edit]',e.message);return false});
-          const noticeSent=await notifyCustomerStatusChanged(o).catch(e=>{console.warn('[GULI customer status notice]',e.message);return false});
-          if(!customerUpdated||!noticeSent)allSucceeded=false;
         }
       }
       if (allSucceeded) {
