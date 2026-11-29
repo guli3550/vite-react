@@ -469,3 +469,11 @@ async function syncWithBackoff(){
   }
 }
 if(process.env.GULI_DISABLE_TELEGRAM_ADMIN_WORKER==='true'){console.info('[GULI resource saver] Telegram admin worker disabled by GULI_DISABLE_TELEGRAM_ADMIN_WORKER.');}else if(!globalThis.__GULI_ADMIN_PROD_BOT_STARTED__){globalThis.__GULI_ADMIN_PROD_BOT_STARTED__=true;(async()=>{try{await tg('setMyCommands',{commands:[{command:'ai',description:'GULI AI suhbatini boshlash'},{command:'ai_model',description:'GULI AI modelini tanlash'},{command:'stopai',description:'GULI AI suhbatini yakunlash'},{command:'ai_clear',description:'GULI AI suhbat kontekstini tozalash'}]})}catch(e){console.warn('[GULI admin AI] command setup failed:',e.message)}while(true){try{await poll()}catch(e){console.error('[GULI admin bot poll]',e)}try{await syncWithBackoff()}catch(e){console.error('[GULI admin bot sync wrapper]',e)}await new Promise(r=>setTimeout(r,5000))}})()}
+
+// The customer-order message helpers are also used by the route-driven
+// Telegram notifier. The periodic admin worker remains independently gated.
+module.exports = {
+  ensureCustomerStatusMessage,
+  updateCustomer,
+  notifyCustomerStatusChanged
+};

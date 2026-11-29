@@ -8,6 +8,12 @@ const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || "";
 const SUPABASE_URL = process.env.SUPABASE_URL || "";
 const SUPABASE_SECRET_KEY = process.env.SUPABASE_SECRET_KEY || "";
 const supabase = SUPABASE_URL && SUPABASE_SECRET_KEY ? createClient(SUPABASE_URL, SUPABASE_SECRET_KEY) : null;
+// Resolve the helper lazily: telegramAdminBotProduction is preloaded later
+// in the canonical startup chain and its admin/auth dependencies must keep
+// their established initialization order.
+function customerOrderTelegram() {
+  return require("./telegramAdminBotProduction");
+}
 const WEB_APP_URL = (process.env.MINI_APP_URL || "https://gulii.uz").trim();
 const STORE_TEXT = "🛍 Do‘konni ochish";
 const PAYMENT_LABELS = { pending: "To‘lov kutilmoqda", receipt_uploaded: "Chek yuborildi — admin tekshiradi", verified: "To‘lov tasdiqlandi ✓", rejected: "Chek rad etildi — qayta yuboring" };
@@ -70,6 +76,45 @@ async function sendOrEditOrder(order) {
 }
 async function configureTelegram() { if (!TELEGRAM_BOT_TOKEN) return console.warn("[Telegram] TELEGRAM_BOT_TOKEN sozlanmagan"); try { await telegramApi("setMyCommands", { commands: [{ command: "start", description: "Guli Market do‘konini ochish" }, { command: "shop", description: "Onlayn do‘konni ochish" }] }); await telegramApi("setChatMenuButton", { menu_button: { type: "web_app", text: STORE_TEXT, web_app: { url: WEB_APP_URL } } }); const webhookBase = process.env.RENDER_EXTERNAL_URL || "https://guli-lingerie-api.onrender.com"; await telegramApi("setWebhook", { url: `${webhookBase}/api/telegram/webhook`, allowed_updates: ["message", "edited_message", "channel_post", "edited_channel_post", "callback_query", "my_chat_member", "chat_member"] }); console.log(`[Telegram] menu + commands + webhook configured: ${WEB_APP_URL}`); } catch (error) { console.error("[Telegram] configuration failed:", error.message); } }
 function wrapRoute(method, path, after) { const original = express.application[method]; express.application[method] = function patchedRoute(routePath, ...handlers) { if (routePath === path && handlers.length) { const index = handlers.length - 1; const handler = handlers[index]; handlers[index] = async function telegramWrappedHandler(req, res, next) { let payload = null; const originalJson = res.json.bind(res); res.json = (body) => { payload = body; return originalJson(body); }; try { return await handler(req, res, next); } finally { try { await after(req, payload); } catch (error) { console.warn(`[Telegram] ${path} notification failed:`, error.message); } } }; } return original.call(this, routePath, ...handlers); }; }
+async function resolveCustomerOrder(candidate, identifier) {
+  if (!supabase) return candidate && typeof candidate === "object" ? candidate : null;
+  const order = candidate && typeof candidate === "object" ? candidate : {};
+  const orderNumber = String(order.order_number || (String(identifier || "").startsWith("GULI-") ? identifier : "") || "").trim();
+  const id = String(order.id || (!orderNumber ? identifier || "" : "")).trim();
+  try {
+    if (id) {
+      const byId = await supabase.from("orders").select("*").eq("id", id).maybeSingle();
+      if (byId.data) return byId.data;
+    }
+    if (orderNumber) {
+      const byNumber = await supabase.from("orders").select("*").eq("order_number", orderNumber).maybeSingle();
+      if (byNumber.data) return byNumber.data;
+    }
+  } catch (error) {
+    console.warn("[Telegram] customer order lookup failed:", error.message);
+  }
+  return order;
+}
+async function canonicalCustomerOrderCreate(_req, payload) {
+  if (!payload?.success || !payload?.data) return;
+  const candidate = Array.isArray(payload.data) ? payload.data[0] : payload.data;
+  const order = await resolveCustomerOrder(candidate, candidate?.order_number || candidate?.id);
+  if (order?.telegram_id) await customerOrderTelegram().ensureCustomerStatusMessage(order);
+}
+async function canonicalCustomerOrderUpdate(req, payload) {
+  if (!payload?.success) return;
+  const candidate = Array.isArray(payload?.data) ? payload.data[0] : payload?.data;
+  const order = await resolveCustomerOrder(candidate, req.params?.id || candidate?.order_number || candidate?.id);
+  if (!order?.telegram_id) return;
+  const service=customerOrderTelegram();
+  await service.updateCustomer(order);
+  await service.notifyCustomerStatusChanged(order);
+}
+async function canonicalCustomerReceiptUpdate(req, payload) {
+  if (!payload?.success) return;
+  const order = await resolveCustomerOrder(null, req.params?.orderNumber || req.params?.id);
+  if (order?.telegram_id) await customerOrderTelegram().updateCustomer(order);
+}
 function wrapWebhook() {
   const original = express.application.post;
   express.application.post = function patchedPost(routePath, ...handlers) {
@@ -182,7 +227,15 @@ function wrapWebhook() {
   };
 }
 wrapWebhook();
-// Order notifications are owned exclusively by telegramAdminBotProduction.
-// Do not wrap order routes here: this legacy path sent a separate media group
-// and text message, duplicating the canonical persistent customer order post.
+// Event-driven customer notifications: no polling worker and no separate
+// media + text duplicates. One persistent post is edited on status/payment changes.
+wrapRoute("post", "/api/orders", canonicalCustomerOrderCreate);
+wrapRoute("post", "/api/guest/orders", canonicalCustomerOrderCreate);
+wrapRoute("put", "/api/admin/orders/:id", canonicalCustomerOrderUpdate);
+wrapRoute("put", "/api/admin/orders/:id/payment", canonicalCustomerOrderUpdate);
+wrapRoute("post", "/api/admin/orders/:id/payment-decision", canonicalCustomerOrderUpdate);
+wrapRoute("post", "/api/orders/:orderNumber/receipt", canonicalCustomerReceiptUpdate);
+wrapRoute("post", "/api/customer/orders/:orderNumber/receipt", canonicalCustomerReceiptUpdate);
+wrapRoute("post", "/api/orders/:id/receipt", canonicalCustomerReceiptUpdate);
+wrapRoute("delete", "/api/admin/orders/:id/payment-receipt", canonicalCustomerReceiptUpdate);
 void configureTelegram();
