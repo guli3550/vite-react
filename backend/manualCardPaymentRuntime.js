@@ -12,7 +12,7 @@ const ADMIN_SECRET = process.env.ADMIN_SECRET || "";
 const CARD_NUMBER = String(process.env.CARD_PAYMENT_NUMBER || "").replace(/\D/g, "");
 const CARD_HOLDER = String(process.env.CARD_PAYMENT_NAME || "").trim();
 const BUCKET = "payment-receipts";
-const { uploadReceiptToR2, getReceiptR2SignedUrl } = require("./paymentReceiptR2Storage.js");
+const { uploadReceiptToR2, getReceiptR2SignedUrl, deleteReceiptFromR2 } = require("./paymentReceiptR2Storage.js");
 const MAX_RECEIPT_BYTES = 6 * 1024 * 1024;
 const GUEST_TTL = 30 * 24 * 60 * 60 * 1000;
 
@@ -35,7 +35,6 @@ function verifyGuest(token){try{if(!ADMIN_SECRET)return null;const [body,sig]=St
 function customer(req){return verifyInitData(req.headers["x-telegram-init-data"]||"")||verifyGuest(req.headers["x-guli-guest-token"]||"")}
 function admin(req){try{if(!ADMIN_SECRET)return false;const h=String(req.headers.authorization||"");if(!h.startsWith("Bearer "))return false;const [body,sig]=h.slice(7).split(".");if(!body||!sig)return false;const expected=crypto.createHmac("sha256",ADMIN_SECRET).update(body).digest("base64url");if(!safeEqual(sig,expected))return false;const d=JSON.parse(Buffer.from(body,"base64url").toString("utf8"));return d.role==="admin"&&Number(d.exp)>Date.now()}catch{return false}}
 const { install } = require('./routeRegistry.js');
-async function bucket(){if(!supabase)throw new Error("Supabase sozlanmagan");const x=await supabase.storage.getBucket(BUCKET);if(!x.error)return;const y=await supabase.storage.createBucket(BUCKET,{public:false,allowedMimeTypes:["image/jpeg","image/png","image/webp","application/pdf"],fileSizeLimit:`${MAX_RECEIPT_BYTES}B`});if(y.error&&!/already exists|duplicate/i.test(y.error.message||""))throw y.error}
 function fail(res,code,message){return res.status(code).json({success:false,message})}
 function decodeReceipt(data,mimeType){
   const raw=String(data||"");
@@ -79,9 +78,9 @@ install("post","/api/orders/:orderNumber/receipt",async(req,res)=>{
     if(!supabase)throw new Error("Supabase sozlanmagan");const orderNumber=String(req.params.orderNumber||"").trim();
     const {data:order,error}=await supabase.from("orders").select("id,order_number,total,telegram_id,payment,payment_status").eq("order_number",orderNumber).eq("telegram_id",user.id).maybeSingle();if(error)throw error;if(!order)return fail(res,404,"Buyurtma topilmadi");if(String(order.payment||"")!=="card_manual")return fail(res,400,"Bu buyurtma karta orqali to‘lov uchun yaratilmagan");
     const {data,mimeType}=req.body||{};if(!data||typeof data!=="string")return fail(res,400,"Chek rasmi topilmadi");if(!/^image\/(jpeg|png|webp)$/.test(String(mimeType||""))&&mimeType!=="application/pdf")return fail(res,400,"Chek faqat JPG, PNG, WEBP yoki PDF bo‘lishi mumkin");
-    const buffer=decodeReceipt(data,mimeType);await bucket();const path=`receipts/${order.id}/${Date.now()}-${crypto.randomBytes(6).toString("hex")}.${receiptExt(mimeType)}`;
+    const buffer=decodeReceipt(data,mimeType);const path=`receipts/${order.id}/${Date.now()}-${crypto.randomBytes(6).toString("hex")}.${receiptExt(mimeType)}`;
     await uploadReceiptToR2(path,buffer,mimeType);
-    const {data:updated,error:ue}=await supabase.from("orders").update({payment_receipt_path:path,payment_status:"receipt_uploaded",payment_receipt_uploaded_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",order.id).eq("telegram_id",user.id).select("id,order_number,total,payment_status,payment_receipt_path").single();if(ue)throw ue;
+    const {data:updated,error:ue}=await supabase.from("orders").update({payment_receipt_path:path,payment_status:"receipt_uploaded",payment_receipt_uploaded_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",order.id).eq("telegram_id",user.id).select("id,order_number,total,payment_status,payment_receipt_path").single();if(ue){await deleteReceiptFromR2(path).catch(()=>{});throw ue;}
     return res.json({success:true,message:"Chek muvaffaqiyatli yuborildi. Admin tekshiradi.",data:updated})
   }catch(e){console.error("Receipt upload error:",e);const schema=/payment_receipt_path|payment_status|payment_receipt_uploaded_at/i.test(e.message||"");const bad=/Chek fayli|Chek hajmi/i.test(e.message||"");return res.status(schema?503:bad?400:500).json({success:false,message:schema?"To‘lov chek ustunlari bazada hali tayyor emas. SQL migration'ni bir marta ishga tushiring.":bad?e.message:"Chekni yuborishda xatolik"})}
 });
