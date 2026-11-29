@@ -268,7 +268,13 @@ async function profile(req, res) {
   try {
     const auth = await profileUser(req);
     if (!auth) return fail(res, 401, 'Telegram autentifikatsiyasi talab qilinadi.', 'TELEGRAM_AUTH_REQUIRED');
-    return res.json({ success: true, data: publicProfile(auth.row) });
+    const data = publicProfile(auth.row);
+    console.log('[GULI profile] profile read:', {
+      source: auth.source || 'canonical',
+      avatarStored: Boolean(auth.row.telegram_photo_url),
+      avatarAccepted: Boolean(data.telegram_photo_url),
+    });
+    return res.json({ success: true, data });
   } catch (error) {
     console.error('[GULI profile] GET /api/customer/profile failed:', error.message);
     return fail(res, 500, 'Profil ma’lumotlarini olishda xatolik yuz berdi.', 'PROFILE_READ_FAILED');
