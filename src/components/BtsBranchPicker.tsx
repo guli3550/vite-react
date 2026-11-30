@@ -33,9 +33,8 @@ export const BtsBranchPicker: React.FC<BtsBranchPickerProps> = ({
   const [region, setRegion] = useState("");
   const [district, setDistrict] = useState("");
   const [visibleCount, setVisibleCount] = useState(20);
-  // Keep the checkout compact on first open; show branches only after the
-  // customer starts searching or chooses a region/district.
-  const [hasStartedBrowsing, setHasStartedBrowsing] = useState(false);
+  // Show branch cards only after a district is selected or a search is entered.
+  const shouldShowResults = Boolean(query.trim() || district);
 
   const districts = useMemo(
     () => [...new Set(BRANCHES.filter((item) => !region || item.region === region).map((item) => item.district))],
@@ -117,7 +116,6 @@ export const BtsBranchPicker: React.FC<BtsBranchPickerProps> = ({
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
-            setHasStartedBrowsing(true);
             setVisibleCount(20);
           }}
           placeholder={label("Filial nomi, kodi, manzili yoki mo‘ljal bo‘yicha qidirish…", "Поиск по названию, коду, адресу или ориентиру…", "Search by branch name, code, address or landmark…")}
@@ -131,7 +129,6 @@ export const BtsBranchPicker: React.FC<BtsBranchPickerProps> = ({
             onChange={(event) => {
               setRegion(event.target.value);
               setDistrict("");
-              setHasStartedBrowsing(true);
               setVisibleCount(20);
             }}
             aria-label={label("Viloyat", "Область", "Region")}
@@ -142,6 +139,8 @@ export const BtsBranchPicker: React.FC<BtsBranchPickerProps> = ({
           </select>
           <select
             value={district}
+            disabled={!region}
+
             onChange={(event) => {
               setDistrict(event.target.value);
               setHasStartedBrowsing(true);
@@ -150,7 +149,9 @@ export const BtsBranchPicker: React.FC<BtsBranchPickerProps> = ({
             aria-label={label("Tuman yoki shahar", "Район или город", "District or city")}
             style={fieldStyle}
           >
-            <option value="">{label("Barcha tumanlar", "Все районы", "All districts")}</option>
+            <option value="">{region
+              ? label("Tumanni tanlang", "Выберите район", "Select a district")
+              : label("Avval viloyatni tanlang", "Сначала выберите регион", "Select a region first")}</option>
             {districts.map((item) => <option key={item} value={item}>{item}</option>)}
           </select>
         </div>
@@ -174,14 +175,18 @@ export const BtsBranchPicker: React.FC<BtsBranchPickerProps> = ({
         </div>
       )}
 
-      {!hasStartedBrowsing ? (
+      {!shouldShowResults ? (
         <div style={{ ...cardStyle, marginTop: 12, textAlign: "center", padding: "16px 12px" }}>
           <div style={{ fontSize: 20, marginBottom: 6 }}>📍</div>
           <b style={{ display: "block", fontSize: 12, color: "var(--text-main)" }}>
-            {label("Filialni topish uchun qidiruvdan foydalaning", "Найдите отделение через поиск или фильтры", "Find a branch using search or filters")}
+            {region
+              ? label("Davom etish uchun tumanni tanlang", "Чтобы продолжить, выберите район", "Select a district to continue")
+              : label("Filialni topish uchun qidiruvdan foydalaning", "Найдите отделение через поиск или фильтры", "Find a branch using search or filters")}
           </b>
           <p style={{ margin: "5px 0 0", fontSize: 11, lineHeight: 1.45, color: "var(--text-muted)" }}>
-            {label("Filial nomi yoki kodini yozing, yoki viloyat va tumanni tanlang. Barcha 405 ta filial hozircha yashirin.", "Введите название или код либо выберите регион и район. Все 405 отделений пока скрыты.", "Enter a branch name or code, or select a region and district. All 405 branches are hidden for now.")}
+            {region
+              ? label("Tanlangan viloyatdagi filiallarni ko‘rish uchun tuman ro‘yxatidan bittasini tanlang. Yoki qidiruvdan foydalaning.", "Выберите район, чтобы увидеть отделения в выбранном регионе. Также можно воспользоваться поиском.", "Choose a district to see branches in the selected region, or use search.")
+              : label("Filial nomi yoki kodini yozing, yoki avval viloyatni, keyin tumanni tanlang. Barcha 405 ta filial hozircha yashirin.", "Введите название или код либо сначала выберите регион, затем район. Все 405 отделений пока скрыты.", "Search by branch name or code, or select a region and then a district. All 405 branches are hidden for now.")}
           </p>
         </div>
       ) : (
