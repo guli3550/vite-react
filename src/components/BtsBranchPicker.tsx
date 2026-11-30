@@ -33,6 +33,9 @@ export const BtsBranchPicker: React.FC<BtsBranchPickerProps> = ({
   const [region, setRegion] = useState("");
   const [district, setDistrict] = useState("");
   const [visibleCount, setVisibleCount] = useState(20);
+  // Keep the checkout compact on first open; show branches only after the
+  // customer starts searching or chooses a region/district.
+  const [hasStartedBrowsing, setHasStartedBrowsing] = useState(false);
 
   const districts = useMemo(
     () => [...new Set(BRANCHES.filter((item) => !region || item.region === region).map((item) => item.district))],
@@ -114,6 +117,7 @@ export const BtsBranchPicker: React.FC<BtsBranchPickerProps> = ({
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
+            setHasStartedBrowsing(true);
             setVisibleCount(20);
           }}
           placeholder={label("Filial nomi, kodi, manzili yoki mo‘ljal bo‘yicha qidirish…", "Поиск по названию, коду, адресу или ориентиру…", "Search by branch name, code, address or landmark…")}
@@ -127,6 +131,7 @@ export const BtsBranchPicker: React.FC<BtsBranchPickerProps> = ({
             onChange={(event) => {
               setRegion(event.target.value);
               setDistrict("");
+              setHasStartedBrowsing(true);
               setVisibleCount(20);
             }}
             aria-label={label("Viloyat", "Область", "Region")}
@@ -139,6 +144,7 @@ export const BtsBranchPicker: React.FC<BtsBranchPickerProps> = ({
             value={district}
             onChange={(event) => {
               setDistrict(event.target.value);
+              setHasStartedBrowsing(true);
               setVisibleCount(20);
             }}
             aria-label={label("Tuman yoki shahar", "Район или город", "District or city")}
@@ -168,6 +174,17 @@ export const BtsBranchPicker: React.FC<BtsBranchPickerProps> = ({
         </div>
       )}
 
+      {!hasStartedBrowsing ? (
+        <div style={{ ...cardStyle, marginTop: 12, textAlign: "center", padding: "16px 12px" }}>
+          <div style={{ fontSize: 20, marginBottom: 6 }}>📍</div>
+          <b style={{ display: "block", fontSize: 12, color: "var(--text-main)" }}>
+            {label("Filialni topish uchun qidiruvdan foydalaning", "Найдите отделение через поиск или фильтры", "Find a branch using search or filters")}
+          </b>
+          <p style={{ margin: "5px 0 0", fontSize: 11, lineHeight: 1.45, color: "var(--text-muted)" }}>
+            {label("Filial nomi yoki kodini yozing, yoki viloyat va tumanni tanlang. Barcha 405 ta filial hozircha yashirin.", "Введите название или код либо выберите регион и район. Все 405 отделений пока скрыты.", "Enter a branch name or code, or select a region and district. All 405 branches are hidden for now.")}
+          </p>
+        </div>
+      ) : (
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, margin: "14px 0 8px" }}>
         <b style={{ fontSize: 12, color: "var(--text-main)" }}>
           {selectedBranch
@@ -253,6 +270,7 @@ export const BtsBranchPicker: React.FC<BtsBranchPickerProps> = ({
         </button>
       )}
 
+      )}
       <p style={{ margin: "12px 0 0", fontSize: 10.5, lineHeight: 1.45, color: "var(--text-muted)" }}>
         {label("Ma’lumotlar BTS filiallari ro‘yxatidagi asl manzil, kod va ish vaqtlari asosida. Aloqa markazi:", "Данные взяты из исходного списка отделений BTS. Контакт-центр:", "Branch codes, addresses and hours are taken from the supplied BTS directory. Contact center:")} <b>1230</b>
       </p>
