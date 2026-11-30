@@ -87,7 +87,8 @@ export const BtsBranchPicker: React.FC<BtsBranchPickerProps> = ({
 
   return (
     <section
-      className="checkoutCard modernCard"
+      className="checkoutCard modernCard notranslate"
+      translate="no"
       aria-labelledby="bts-branch-picker-title"
       style={{
         background: "var(--bg-card)",
