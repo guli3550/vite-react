@@ -1949,7 +1949,18 @@ export default function App() {
           // keep any pending local orders not yet on server
           prev.forEach((o) => {
             const key = String(o.order_number || o.id);
-            if (!map.has(key)) map.set(key, o);
+            const serverOrder = map.get(key);
+            if (serverOrder) {
+              // Preserve a locally known receipt URL if the server's signed URL
+              // is temporarily unavailable, while preferring canonical server data.
+              map.set(key, {
+                ...serverOrder,
+                receipt_url: serverOrder.receipt_url || o.receipt_url,
+                payment_receipt_path: serverOrder.payment_receipt_path || o.payment_receipt_path,
+              });
+            } else {
+              map.set(key, o);
+            }
           });
           const merged = Array.from(map.values()).sort((a, b) => {
             const ta = new Date(a.createdAt || 0).getTime();
@@ -2903,9 +2914,8 @@ export default function App() {
       address: orderDeliveryAddress,
       payment: "card_manual",
       status: "⏳ To'lovni tasdiqlash kutilmoqda",
-      receipt_url: uploadedReceipt,
-      data: uploadedReceipt,
-      mimeType: "image/jpeg",
+      // The receipt is uploaded to private storage after the server creates
+      // the order; do not send a large base64 image in the order-create payload.
       promo_code: promoApplied ? promo.trim().toUpperCase() : null,
     };
     try {
@@ -2921,18 +2931,33 @@ export default function App() {
       const createdOrderNumber = String(j.data?.order_number || id);
       const createdOrderId = String(j.data?.id || createdOrderNumber);
 
+      let savedReceiptUrl: string | undefined;
+      let savedReceiptPath: string | undefined;
+      let receiptUploadFailed = false;
       if (uploadedReceipt) {
-        fetch(`${API_URL}/api/orders/${encodeURIComponent(createdOrderNumber)}/receipt`, {
-          method: "POST",
-          headers,
-          body: JSON.stringify({ receipt_url: uploadedReceipt, data: uploadedReceipt, mimeType: "image/jpeg" }),
-        }).catch(() => {
-          fetch(`${API_URL}/api/customer/orders/${encodeURIComponent(createdOrderNumber)}/receipt`, {
-            method: "POST",
-            headers,
-            body: JSON.stringify({ receipt_url: uploadedReceipt, data: uploadedReceipt, mimeType: "image/jpeg" }),
-          }).catch(() => {});
-        });
+        try {
+          const receiptResponse = await fetch(
+            `${API_URL}/api/orders/${encodeURIComponent(createdOrderNumber)}/receipt`,
+            {
+              method: "POST",
+              headers,
+              body: JSON.stringify({
+                data: uploadedReceipt,
+                receipt_url: uploadedReceipt,
+                mimeType: "image/jpeg",
+              }),
+            },
+          );
+          const receiptResult = await receiptResponse.json().catch(() => null);
+          if (!receiptResponse.ok || !receiptResult?.success) {
+            throw new Error(receiptResult?.message || `Chekni saqlashda xatolik (HTTP ${receiptResponse.status})`);
+          }
+          savedReceiptUrl = receiptResult.data?.receipt_url || undefined;
+          savedReceiptPath = receiptResult.data?.payment_receipt_path || undefined;
+        } catch (receiptError) {
+          receiptUploadFailed = true;
+          console.error("[Checkout receipt upload]", receiptError);
+        }
       }
 
       if (telegramUser?.id && address.latitude && address.street?.trim())
@@ -2967,7 +2992,9 @@ export default function App() {
         phone: phone.trim(),
         payment: "card_manual",
         status: "⏳ To'lovni tasdiqlash kutilmoqda",
-        receipt_url: uploadedReceipt,
+        receipt_url: savedReceiptUrl,
+        payment_receipt_path: savedReceiptPath,
+        payment_status: savedReceiptPath ? "receipt_uploaded" : "pending",
         createdAt: now,
         updatedAt: now,
         statusUpdatedAt: now,
@@ -2990,13 +3017,13 @@ export default function App() {
         return next;
       });
 
-      // Explicitly store order and receipt in localStorage for admin payments tab
+      // Cache only the server-confirmed receipt URL, never the raw base64 upload.
       try {
-        if (uploadedReceipt) {
+        if (savedReceiptUrl) {
           const receiptsMap = JSON.parse(localStorage.getItem("guli_receipts") || "{}");
-          receiptsMap[id] = uploadedReceipt;
-          receiptsMap[createdOrderId] = uploadedReceipt;
-          receiptsMap[createdOrderNumber] = uploadedReceipt;
+          receiptsMap[id] = savedReceiptUrl;
+          receiptsMap[createdOrderId] = savedReceiptUrl;
+          receiptsMap[createdOrderNumber] = savedReceiptUrl;
           localStorage.setItem("guli_receipts", JSON.stringify(receiptsMap));
         }
       } catch {}
@@ -3021,7 +3048,9 @@ export default function App() {
         orderId: createdOrderId,
         total,
       });
-      showToast("Buyurtmangiz yuborildi! Status: ⏳ To'lovni tasdiqlash kutilmoqda ✓");
+      showToast(receiptUploadFailed
+        ? "Buyurtma saqlandi, ammo chek serverga yuborilmadi. Buyurtmalarim bo‘limidan chekni qayta yuklang."
+        : "Buyurtmangiz yuborildi! To‘lov cheki saqlandi ✓");
     } catch (e) {
       setIsProcessingPayment(false);
       try {
