@@ -17,3 +17,20 @@ export interface CartItem {
   color: string;
   quantity: number;
 }
+
+
+export interface BtsBranch {
+  code: string;
+  region: string;
+  district: string;
+  name: string;
+  address: string;
+  landmark: string;
+  hours: {
+    weekdays: string;
+    saturday: string;
+    sunday: string;
+    lunch: string;
+  };
+  phone: string;
+}
