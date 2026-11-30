@@ -2331,7 +2331,6 @@ function OrderDrawer({
 }) {
   const addr = parseOrderAddress(order.address);
   const [copiedAddress, setCopiedAddress] = useState(false);
-  const [copiedCoords, setCopiedCoords] = useState(false);
   const codes = productCodes(order);
   const [currentOrder, setCurrentOrder] = useState<Order>(order);
   const [realReceiptUrl, setRealReceiptUrl] = useState<string>(
