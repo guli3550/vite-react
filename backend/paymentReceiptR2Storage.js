@@ -39,13 +39,18 @@ async function uploadReceiptToR2(path, body, contentType) {
 }
 
 async function getReceiptR2SignedUrl(path, expiresIn = 900) {
+  // Cloudflare R2 presigned GET URLs in this runtime are limited to 1–3600s.
+  // Clamp callers defensively so one overly long TTL cannot hide an existing receipt.
+  const requestedTtl = Number(expiresIn);
+  const ttl = Number.isFinite(requestedTtl)
+    ? Math.min(3600, Math.max(1, Math.floor(requestedTtl)))
+    : 900;
   // Generate the private GET signature directly. A preceding HEAD request is
   // not required for a signed URL and can incorrectly suppress a valid receipt
   // when the R2 credentials permit object reads but HEAD checks are unavailable.
-  // The object remains private; access is limited by this short-lived signature.
   const clean = cleanPath(path).replace(new RegExp("^" + SOURCE_BUCKET + "/"), "");
   if (!clean) return "";
-  return createPrivateReadUrl(SOURCE_BUCKET, clean, expiresIn);
+  return createPrivateReadUrl(SOURCE_BUCKET, clean, ttl);
 }
 
 async function deleteReceiptFromR2(path) {

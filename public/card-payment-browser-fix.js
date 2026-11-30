@@ -49,8 +49,8 @@
     } catch { return []; }
   };
 
-  const address = () => {
-    try { return JSON.parse(localStorage.getItem('guli_address') || 'null'); }
+  const selectedBtsBranch = () => {
+    try { return JSON.parse(localStorage.getItem('guli_bts_branch') || 'null'); }
     catch { return null; }
   };
 
@@ -88,13 +88,13 @@
 
     const phone = document.querySelector('.checkoutPage input[type="tel"]')?.value?.trim() || localStorage.getItem('guli_phone') || '';
     const items = cart();
-    const addr = address();
+    const branch = selectedBtsBranch();
     const fileInput = document.querySelector('.modalCard input[type="file"], [role="dialog"] input[type="file"]');
     const file = fileInput?.files?.[0] || null;
 
     if (!phone) return toast('Avval telefon raqamini kiriting.');
     if (!items.length) return toast('Savat bo‘sh.');
-    if (!addr?.latitude || !addr?.longitude) return toast('Yetkazib berish joylashuvini belgilang.');
+    if (!branch?.code) return toast('Iltimos, BTS Pochta filialini tanlang.');
     if (!file) return toast('Iltimos to‘lov cheki rasmini yuklang.');
     if (file.size > 6 * 1024 * 1024) return toast('Chek 6 MB dan kichik bo‘lishi kerak.');
 
@@ -104,10 +104,23 @@
     button.textContent = '⏳ Buyurtma saqlanmoqda…';
 
     try {
+      const deliveryAddress = {
+        region: branch.region,
+        district: branch.district,
+        street: branch.address,
+        landmark: branch.landmark || '',
+        formatted_address: branch.address,
+        delivery_provider: 'BTS',
+        delivery_type: 'bts_branch',
+        branch_code: String(branch.code),
+        branch_name: branch.name,
+        branch_phone: branch.phone || '1230',
+        branch_hours: branch.hours || null,
+      };
       const orderResponse = await fetch(`${API}/api/auth/orders`, {
         method: 'POST',
         headers: authHeaders(),
-        body: JSON.stringify({ phone, items, address: addr, payment: 'card_manual', status: 'Qabul qilindi', promo_code: promo() || null }),
+        body: JSON.stringify({ phone, items, address: deliveryAddress, payment: 'card_manual', status: 'Qabul qilindi', promo_code: promo() || null }),
       });
       const orderResult = await orderResponse.json().catch(() => ({}));
       if (!orderResponse.ok || !orderResult.success) throw new Error(orderResult.message || 'Buyurtmani yaratishda xatolik');

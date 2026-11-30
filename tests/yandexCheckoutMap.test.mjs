@@ -92,19 +92,18 @@ test("extractExactCheckoutAddress clears house and street when moved to a point 
   assert.equal(barePoint.formattedAddress, "Samarqand vil., Samarqand sh.");
 });
 
-test("CheckoutView keeps map closed by default until #checkout-location-btn is clicked", () => {
+test("CheckoutView uses BTS branch selection instead of the retired home-address map", () => {
   const checkoutSource = fs.readFileSync(
     path.resolve("src/components/CheckoutView.tsx"),
     "utf8",
   );
 
-  // Must start hidden
-  assert.match(checkoutSource, /const \[isMapOpen, setIsMapOpen\] = useState\(false\);/);
-  // Must gate rendering on isMapOpen
-  assert.match(checkoutSource, /\{isMapOpen && \(/);
-  // Clicking the detect/re-detect location button opens the map and triggers detection
-  assert.match(checkoutSource, /id="checkout-location-btn"[\s\S]*?setIsMapOpen\(true\);\s*requestLocation\(\);/);
-  // Old GPS map copy removed
-  assert.doesNotMatch(checkoutSource, /3D Aniq Joylashuv Xaritasi/);
-  assert.doesNotMatch(checkoutSource, /GPS Faol/);
+  // BTS branch picker is the checkout delivery selector.
+  assert.match(checkoutSource, /import \{ BtsBranchPicker \} from "\.\/BtsBranchPicker";/);
+  assert.match(checkoutSource, /<BtsBranchPicker[\s\S]*?selectedBranch=\{selectedBtsBranch\}/);
+  assert.match(checkoutSource, /onSelect=\{onSelectBtsBranch\}/);
+  // Checkout requires a selected BTS branch.
+  assert.match(checkoutSource, /if \(!selectedBtsBranch\?\.code\)/);
+  // The retired GPS map is not rendered in the BTS-only checkout.
+  assert.doesNotMatch(checkoutSource, /checkout-location-btn|isMapOpen|3D Aniq Joylashuv Xaritasi|GPS Faol/);
 });

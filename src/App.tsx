@@ -62,11 +62,11 @@ import {
 import { SocialLinksModal } from "./components/SocialLinksModal";
 import { SavedAddressesManager } from "./components/SavedAddressesManager";
 import { CheckoutView } from "./components/CheckoutView";
+import type { Address, BtsBranch } from "./types";
 import { YandexCheckoutMap } from "./components/YandexCheckoutMap";
 import {
   UZBEKISTAN_REGIONS_DATA,
   reverseGeocodeCoordinates,
-  type AddressSearchCandidate,
 } from "./utils/uzbekistanGeocoding";
 import { OrderConfirmedModal } from "./components/OrderConfirmedModal";
 import { GULI_LOGO_BASE64 } from "./utils/guliLogoBase64";
@@ -151,16 +151,6 @@ type CartItem = {
   size: string;
   color: string;
   quantity: number;
-};
-type Address = {
-  latitude: number;
-  longitude: number;
-  region?: string;
-  district?: string;
-  street?: string;
-  house?: string;
-  apartment?: string;
-  landmark?: string;
 };
 export type Order = {
   id: string;
@@ -629,8 +619,10 @@ export default function App() {
       landmark: "",
     }),
   );
+  const [selectedBtsBranch, setSelectedBtsBranch] = useState<BtsBranch | null>(() =>
+    readStorage("guli_bts_branch", null as BtsBranch | null),
+  );
   const [locationLoading, setLocationLoading] = useState(false);
-  const [locationResolving, setLocationResolving] = useState(false);
   const geocodeAbortRef = useRef<AbortController | null>(null);
   const [promo, setPromo] = useState("");
   const [promoApplied, setPromoApplied] = useState(false);
@@ -1488,6 +1480,14 @@ export default function App() {
     localStorage.setItem("guli_address", JSON.stringify(address));
   }, [address]);
 
+  // BTS branch choice is stored separately; it must never overwrite the customer's saved home address.
+  useEffect(() => {
+    try {
+      if (selectedBtsBranch) localStorage.setItem("guli_bts_branch", JSON.stringify(selectedBtsBranch));
+      else localStorage.removeItem("guli_bts_branch");
+    } catch {}
+  }, [selectedBtsBranch]);
+
   useEffect(() => {
     let interval: any = null;
     if (timerActive && paymentTimer > 0) {
@@ -1949,7 +1949,21 @@ export default function App() {
           // keep any pending local orders not yet on server
           prev.forEach((o) => {
             const key = String(o.order_number || o.id);
-            if (!map.has(key)) map.set(key, o);
+            const serverOrder = map.get(key);
+            if (serverOrder) {
+              // Preserve a locally known receipt URL if the server's signed URL
+              // is temporarily unavailable, while preferring canonical server data.
+              map.set(key, {
+                ...serverOrder,
+                receipt_url: serverOrder.receipt_url || o.receipt_url,
+                payment_receipt_path: serverOrder.payment_receipt_path || o.payment_receipt_path,
+                payment_status: serverOrder.payment_receipt_path
+                  ? serverOrder.payment_status
+                  : (o.payment_status || serverOrder.payment_status),
+              });
+            } else {
+              map.set(key, o);
+            }
           });
           const merged = Array.from(map.values()).sort((a, b) => {
             const ta = new Date(a.createdAt || 0).getTime();
@@ -2018,10 +2032,25 @@ export default function App() {
                 updatedAt: row.updated_at || undefined,
                 statusUpdatedAt: row.status_updated_at || row.updated_at || undefined,
               }));
-              setOrders(mapped);
+              const cachedByKey = new Map(
+                cachedOrders.map((o) => [String(o.order_number || o.id), o]),
+              );
+              const mappedWithCachedReceipts = mapped.map((serverOrder) => {
+                const cached = cachedByKey.get(String(serverOrder.order_number || serverOrder.id));
+                if (!cached) return serverOrder;
+                return {
+                  ...serverOrder,
+                  receipt_url: serverOrder.receipt_url || cached.receipt_url,
+                  payment_receipt_path: serverOrder.payment_receipt_path || cached.payment_receipt_path,
+                  payment_status: serverOrder.payment_receipt_path
+                    ? serverOrder.payment_status
+                    : (cached.payment_status || serverOrder.payment_status),
+                };
+              });
+              setOrders(mappedWithCachedReceipts);
               try {
-                localStorage.setItem("orders", JSON.stringify(mapped));
-                localStorage.setItem("guli_orders", JSON.stringify(mapped));
+                localStorage.setItem("orders", JSON.stringify(mappedWithCachedReceipts));
+                localStorage.setItem("guli_orders", JSON.stringify(mappedWithCachedReceipts));
               } catch {}
               return mapped;
             }
@@ -2696,7 +2725,6 @@ export default function App() {
     } catch {}
     const controller = new AbortController();
     geocodeAbortRef.current = controller;
-    setLocationResolving(true);
 
     try {
       const resolved = await reverseGeocodeCoordinates(lat, lon, controller.signal);
@@ -2721,36 +2749,7 @@ export default function App() {
       if ((e as Error)?.name !== "AbortError") {
         console.warn("Reverse geocode error:", e);
       }
-    } finally {
-      if (geocodeAbortRef.current === controller) {
-        setLocationResolving(false);
-      }
     }
-  };
-
-  const handleSelectAddressCandidate = (candidate: AddressSearchCandidate) => {
-    try {
-      geocodeAbortRef.current?.abort();
-    } catch {}
-    setLocationResolving(false);
-    setAddress((a) => ({
-      ...a,
-      latitude: candidate.latitude,
-      longitude: candidate.longitude,
-      region: candidate.region,
-      district: candidate.district,
-      street: candidate.street,
-      house: candidate.house,
-    }));
-    const fullText = [
-      candidate.region,
-      candidate.district,
-      candidate.street,
-      candidate.house ? `${candidate.house}-uy` : "",
-    ]
-      .filter(Boolean)
-      .join(", ");
-    showToast(`📍 ${fullText}`);
   };
 
   const updateMapPosition = (lat: number, lon: number) => {
@@ -2853,9 +2852,11 @@ export default function App() {
       showToast("Telegram raqamini olish imkoni bo‘lmadi. Raqamni qo‘lda kiriting.");
     }
   };
-  const setAddressField = (key: keyof Address, value: string) =>
-    setAddress((a) => ({ ...a, [key]: value }));
   const submitOrderWithCard = async () => {
+    if (!selectedBtsBranch?.code) {
+      showToast("Iltimos, BTS Pochta filialini tanlang");
+      return;
+    }
     if (!firstName.trim()) {
       showToast("Iltimos ismingizni kiriting");
       return;
@@ -2894,6 +2895,22 @@ export default function App() {
     if (token) headers["Authorization"] = `Bearer ${token}`;
     if (tgData) headers["X-Telegram-Init-Data"] = tgData;
 
+    // The order uses the BTS branch as its delivery destination. The customer's
+    // personal/home address remains in the separate "guli_address" store below.
+    const orderDeliveryAddress: Address = {
+      region: selectedBtsBranch.region,
+      district: selectedBtsBranch.district,
+      street: selectedBtsBranch.address,
+      landmark: selectedBtsBranch.landmark || "",
+      formatted_address: selectedBtsBranch.address,
+      delivery_provider: "BTS",
+      delivery_type: "bts_branch",
+      branch_code: selectedBtsBranch.code,
+      branch_name: selectedBtsBranch.name,
+      branch_phone: selectedBtsBranch.phone,
+      branch_hours: selectedBtsBranch.hours,
+    };
+
     const payload = {
       order_number: id,
       telegram_id: telegramUser?.id || undefined,
@@ -2912,12 +2929,11 @@ export default function App() {
       cashback_used: appliedCashback,
       cashback_earned: Math.round(total * 0.02),
       total,
-      address,
+      address: orderDeliveryAddress,
       payment: "card_manual",
       status: "⏳ To'lovni tasdiqlash kutilmoqda",
-      receipt_url: uploadedReceipt,
-      data: uploadedReceipt,
-      mimeType: "image/jpeg",
+      // The receipt is uploaded to private storage after the server creates
+      // the order; do not send a large base64 image in the order-create payload.
       promo_code: promoApplied ? promo.trim().toUpperCase() : null,
     };
     try {
@@ -2933,21 +2949,36 @@ export default function App() {
       const createdOrderNumber = String(j.data?.order_number || id);
       const createdOrderId = String(j.data?.id || createdOrderNumber);
 
+      let savedReceiptUrl: string | undefined;
+      let savedReceiptPath: string | undefined;
+      let receiptUploadFailed = false;
       if (uploadedReceipt) {
-        fetch(`${API_URL}/api/orders/${encodeURIComponent(createdOrderNumber)}/receipt`, {
-          method: "POST",
-          headers,
-          body: JSON.stringify({ receipt_url: uploadedReceipt, data: uploadedReceipt, mimeType: "image/jpeg" }),
-        }).catch(() => {
-          fetch(`${API_URL}/api/customer/orders/${encodeURIComponent(createdOrderNumber)}/receipt`, {
-            method: "POST",
-            headers,
-            body: JSON.stringify({ receipt_url: uploadedReceipt, data: uploadedReceipt, mimeType: "image/jpeg" }),
-          }).catch(() => {});
-        });
+        try {
+          const receiptResponse = await fetch(
+            `${API_URL}/api/orders/${encodeURIComponent(createdOrderNumber)}/receipt`,
+            {
+              method: "POST",
+              headers,
+              body: JSON.stringify({
+                data: uploadedReceipt,
+                receipt_url: uploadedReceipt,
+                mimeType: "image/jpeg",
+              }),
+            },
+          );
+          const receiptResult = await receiptResponse.json().catch(() => null);
+          if (!receiptResponse.ok || !receiptResult?.success) {
+            throw new Error(receiptResult?.message || `Chekni saqlashda xatolik (HTTP ${receiptResponse.status})`);
+          }
+          savedReceiptUrl = receiptResult.data?.receipt_url || undefined;
+          savedReceiptPath = receiptResult.data?.payment_receipt_path || undefined;
+        } catch (receiptError) {
+          receiptUploadFailed = true;
+          console.error("[Checkout receipt upload]", receiptError);
+        }
       }
 
-      if (telegramUser?.id && address.latitude)
+      if (telegramUser?.id && address.latitude && address.street?.trim())
         fetch(`${API_URL}/api/save-address`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -2975,11 +3006,13 @@ export default function App() {
         cashback_used: appliedCashback,
         cashback_earned: Math.round(total * 0.02),
         total,
-        address,
+        address: orderDeliveryAddress,
         phone: phone.trim(),
         payment: "card_manual",
         status: "⏳ To'lovni tasdiqlash kutilmoqda",
-        receipt_url: uploadedReceipt,
+        receipt_url: savedReceiptUrl,
+        payment_receipt_path: savedReceiptPath,
+        payment_status: savedReceiptPath ? "receipt_uploaded" : "pending",
         createdAt: now,
         updatedAt: now,
         statusUpdatedAt: now,
@@ -3002,13 +3035,13 @@ export default function App() {
         return next;
       });
 
-      // Explicitly store order and receipt in localStorage for admin payments tab
+      // Cache only the server-confirmed receipt URL, never the raw base64 upload.
       try {
-        if (uploadedReceipt) {
+        if (savedReceiptUrl) {
           const receiptsMap = JSON.parse(localStorage.getItem("guli_receipts") || "{}");
-          receiptsMap[id] = uploadedReceipt;
-          receiptsMap[createdOrderId] = uploadedReceipt;
-          receiptsMap[createdOrderNumber] = uploadedReceipt;
+          receiptsMap[id] = savedReceiptUrl;
+          receiptsMap[createdOrderId] = savedReceiptUrl;
+          receiptsMap[createdOrderNumber] = savedReceiptUrl;
           localStorage.setItem("guli_receipts", JSON.stringify(receiptsMap));
         }
       } catch {}
@@ -3033,7 +3066,9 @@ export default function App() {
         orderId: createdOrderId,
         total,
       });
-      showToast("Buyurtmangiz yuborildi! Status: ⏳ To'lovni tasdiqlash kutilmoqda ✓");
+      showToast(receiptUploadFailed
+        ? "Buyurtma saqlandi, ammo chek serverga yuborilmadi. Buyurtmalarim bo‘limidan chekni qayta yuklang."
+        : "Buyurtmangiz yuborildi! To‘lov cheki saqlandi ✓");
     } catch (e) {
       setIsProcessingPayment(false);
       try {
@@ -4133,15 +4168,16 @@ export default function App() {
                           ) : null}
                           {/* To'lov cheki bo'limi va aynan ushbu buyurtma uchun qayta yuklash knopkasi */}
                           {(() => {
-                            const receiptCheck = checkReceiptDelayed(o.createdAt, o.status, o.receipt_url);
+                            const hasReceipt = Boolean(o.receipt_url || o.payment_receipt_path || o.payment_status === "receipt_uploaded");
+                            const receiptCheck = checkReceiptDelayed(o.createdAt, o.status, hasReceipt ? (o.receipt_url || o.payment_receipt_path || "saved") : undefined);
                             return (
                               <div className="orderReceiptUserView" style={{ marginTop: "12px", padding: "12px", background: "rgba(0,0,0,0.025)", borderRadius: "12px", border: "1px solid var(--border-color)" }}>
                                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px", flexWrap: "wrap", gap: "6px" }}>
                                   <small style={{ fontWeight: 700, fontSize: "12px", color: "var(--text-color)" }}>
                                     🧾 To‘lov cheki (Kvitansiya):
                                   </small>
-                                  <span style={{ fontSize: "11px", fontWeight: 700, color: o.receipt_url ? "#059669" : "#d97706", background: o.receipt_url ? "#ecfdf5" : "#fef3c7", padding: "2px 8px", borderRadius: "6px" }}>
-                                    {o.receipt_url ? "Chek yuklangan ✓" : "Chek yuklanmagan"}
+                                  <span style={{ fontSize: "11px", fontWeight: 700, color: hasReceipt ? "#059669" : "#d97706", background: hasReceipt ? "#ecfdf5" : "#fef3c7", padding: "2px 8px", borderRadius: "6px" }}>
+                                    {hasReceipt ? "Chek yuklangan ✓" : "Chek yuklanmagan"}
                                   </span>
                                 </div>
 
@@ -4170,28 +4206,33 @@ export default function App() {
                                   </div>
                                 )}
 
-                            {o.receipt_url ? (
-                              <div style={{ display: "flex", gap: "12px", alignItems: "center", marginBottom: "10px", flexWrap: "wrap" }}>
-                                <img
-                                  src={o.receipt_url}
-                                  alt="To‘lov cheki"
-                                  className="userReceiptThumb"
-                                  onClick={() => window.open(o.receipt_url, '_blank')}
-                                  style={{ width: "80px", height: "80px", borderRadius: "8px", border: "1px solid var(--border-color)", cursor: "pointer", objectFit: "cover", boxShadow: "0 2px 6px rgba(0,0,0,0.06)" }}
-                                  title="To‘liq o‘lchamda ochish"
-                                />
-                                <div style={{ flex: 1, minWidth: "140px" }}>
-                                  <div style={{ fontSize: "11.5px", color: "var(--muted-color)", marginBottom: "4px" }}>
-                                    To‘lov cheki muvaffaqiyatli saqlangan. Agar yangilamoqchi bo‘lsangiz, quyidagi tugma orqali qayta yuklashingiz mumkin.
+                            {hasReceipt ? (
+                              o.receipt_url ? (
+                                <div style={{ display: "flex", gap: "12px", alignItems: "center", marginBottom: "10px", flexWrap: "wrap" }}>
+                                  <img
+                                    src={o.receipt_url}
+                                    alt="To‘lov cheki"
+                                    className="userReceiptThumb"
+                                    onClick={() => window.open(o.receipt_url, '_blank')}
+                                    style={{ width: "80px", height: "80px", borderRadius: "8px", border: "1px solid var(--border-color)", cursor: "pointer", objectFit: "cover", boxShadow: "0 2px 6px rgba(0,0,0,0.06)" }}
+                                    title="To‘liq o‘lchamda ochish"
+                                  />
+                                  <div style={{ flex: 1, minWidth: "140px", fontSize: "11.5px", color: "var(--muted-color)" }}>
+                                    To‘lov cheki serverda saqlangan.
                                   </div>
                                 </div>
-                              </div>
+                              ) : (
+                                <div style={{ fontSize: "11.5px", color: "var(--muted-color)", marginBottom: "8px" }}>
+                                  Chek serverda saqlangan. Rasm havolasi vaqtincha olinmadi.
+                                </div>
+                              )
                             ) : (
                               <div style={{ fontSize: "11.5px", color: "var(--muted-color)", marginBottom: "8px" }}>
                                 To‘lovni tasdiqlash uchun to‘lov cheki (skrinshot yoki kvitansiya) rasmini yuklang.
                               </div>
                             )}
 
+                            {!hasReceipt ? (
                             <div>
                               <label
                                 htmlFor={`order-receipt-upload-${o.id}`}
@@ -4236,6 +4277,7 @@ export default function App() {
                                 />
                               </label>
                             </div>
+                            ) : null}
                           </div>
                         );
                       })()}
@@ -5120,12 +5162,8 @@ export default function App() {
             setPhone={setPhone}
             phoneLoading={phoneLoading}
             requestTelegramPhone={requestTelegramPhone}
-            address={address}
-            setAddressField={setAddressField}
-            requestLocation={requestLocation}
-            locationLoading={locationLoading}
-            updateMapPosition={updateMapPosition}
-            uzbekistanRegionsData={uzbekistanRegionsData}
+            selectedBtsBranch={selectedBtsBranch}
+            onSelectBtsBranch={setSelectedBtsBranch}
             cart={cart}
             total={total}
             subtotal={subtotal}
@@ -5137,9 +5175,6 @@ export default function App() {
             useCashback={useCashback}
             onToggleCashback={setUseCashback}
             cashbackDiscount={appliedCashback}
-            LocationPicker={LocationPicker}
-            isResolvingAddress={locationResolving}
-            onSelectSearchCandidate={handleSelectAddressCandidate}
             promo={promo}
             setPromo={setPromo}
             promoApplied={promoApplied}

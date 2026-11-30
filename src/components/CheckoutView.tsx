@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef } from "react";
 import { QrCode, TicketPercent, Check, X } from "lucide-react";
-import type { Address, CartItem } from "../types";
+import type { CartItem, BtsBranch } from "../types";
+import { BtsBranchPicker } from "./BtsBranchPicker";
 import { formatColorName } from "../utils/colorHelpers";
-import { getDeliveryEstimate } from "../utils/delivery";
 import { type Language } from "../utils/translations";
 import { extractAndNormalizePromoCode } from "../utils/qrPromoValidator";
 import { QrCodeScannerModal } from "./QrCodeScannerModal";
@@ -21,12 +21,8 @@ interface CheckoutViewProps {
   setPhone: (v: string) => void;
   phoneLoading: boolean;
   requestTelegramPhone: () => void;
-  address: Address;
-  setAddressField: (key: keyof Address, val: any) => void;
-  requestLocation: () => void;
-  locationLoading: boolean;
-  updateMapPosition: (lat: number, lon: number) => void;
-  uzbekistanRegionsData: Record<string, string[]>;
+  selectedBtsBranch: BtsBranch | null;
+  onSelectBtsBranch: (branch: BtsBranch | null) => void;
   cart: CartItem[];
   total: number;
   subtotal?: number;
@@ -38,22 +34,6 @@ interface CheckoutViewProps {
   useCashback?: boolean;
   onToggleCashback?: (val: boolean) => void;
   cashbackDiscount?: number;
-  LocationPicker: React.ComponentType<{
-    latitude: number;
-    longitude: number;
-    onChange: (lat: number, lon: number) => void;
-    language?: Language;
-    region?: string;
-    district?: string;
-    street?: string;
-    house?: string;
-    isResolving?: boolean;
-    locationLoading?: boolean;
-    onRequestLocation?: () => void;
-    onSelectCandidate?: (candidate: any) => void;
-  }>;
-  isResolvingAddress?: boolean;
-  onSelectSearchCandidate?: (candidate: any) => void;
   promo?: string;
   setPromo?: (v: string) => void;
   promoApplied?: boolean;
@@ -76,12 +56,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   setPhone,
   phoneLoading,
   requestTelegramPhone,
-  address,
-  setAddressField,
-  requestLocation,
-  locationLoading,
-  updateMapPosition,
-  uzbekistanRegionsData,
+  selectedBtsBranch,
+  onSelectBtsBranch,
   cart,
   total,
   subtotal,
@@ -93,9 +69,6 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   useCashback = false,
   onToggleCashback,
   cashbackDiscount = 0,
-  LocationPicker,
-  isResolvingAddress = false,
-  onSelectSearchCandidate,
   promo = "",
   setPromo,
   promoApplied = false,
@@ -111,7 +84,6 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   const [promoInput, setPromoInput] = useState(promo || "");
   const [promoSource, setPromoSource] = useState<"manual" | "qr">("manual");
   const prevPromoRef = useRef(promo);
-  const [isMapOpen, setIsMapOpen] = useState(false);
 
   // Keep promoInput in sync with external promo updates (including reset after order)
   useEffect(() => {
@@ -233,17 +205,10 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
     } catch {}
   }, []);
 
-  const availableRegions = Object.keys(uzbekistanRegionsData);
-  const isCustomRegion = Boolean(address.region && !availableRegions.includes(address.region));
-  const currentDistricts = address.region && uzbekistanRegionsData[address.region] ? uzbekistanRegionsData[address.region] : [];
-  const isCustomDistrict = Boolean(address.district && currentDistricts.length > 0 && !currentDistricts.includes(address.district));
-
   const isFormValid = Boolean(
     firstName.trim() &&
     phone.trim() &&
-    address.region?.trim() &&
-    address.district?.trim() &&
-    address.street?.trim() &&
+    selectedBtsBranch?.code &&
     cart.length > 0
   );
 
@@ -256,8 +221,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
       showToast(isRu ? "Пожалуйста, введите номер телефона" : isEn ? "Please enter your phone number" : "Iltimos telefon raqamingizni kiriting");
       return;
     }
-    if (!address.region?.trim() || !address.district?.trim() || !address.street?.trim()) {
-      showToast(isRu ? "Пожалуйста, заполните адрес (область, район и улица)" : isEn ? "Please enter full address (region, district, street)" : "Iltimos manzilni (viloyat, tuman va ko‘cha) to‘liq kiriting");
+    if (!selectedBtsBranch?.code) {
+      showToast(isRu ? "Пожалуйста, выберите отделение BTS" : isEn ? "Please select a BTS branch" : "Iltimos, BTS Pochta filialini tanlang");
       return;
     }
     if (!cart.length) {
@@ -272,9 +237,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
     const missing: string[] = [];
     if (!firstName.trim()) missing.push(isRu ? "Имя" : isEn ? "Name" : "Ism");
     if (!phone.trim()) missing.push(isRu ? "Телефон" : isEn ? "Phone" : "Telefon raqam");
-    if (!address.region?.trim()) missing.push(isRu ? "Область" : isEn ? "Region" : "Viloyat");
-    if (!address.district?.trim()) missing.push(isRu ? "Район" : isEn ? "District" : "Tuman");
-    if (!address.street?.trim()) missing.push(isRu ? "Улица" : isEn ? "Street" : "Ko‘cha");
+    if (!selectedBtsBranch?.code) missing.push(isRu ? "Отделение BTS" : isEn ? "BTS branch" : "BTS filiali");
     if (missing.length === 0) return null;
     return isRu
       ? `Для перехода к оплате заполните: ${missing.join(", ")}`
@@ -284,10 +247,10 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   };
 
   const missingTip = getMissingFieldsTip();
-  const deliveryEst = getDeliveryEstimate(address.region, address.district);
+  const deliveryEst = { badge: isRu ? "Доставка в отделение BTS" : isEn ? "Delivery to BTS branch" : "BTS filialiga yetkaziladi" };
 
   return (
-    <main className="page checkoutPage modernCheckoutContainer">
+    <main className="page checkoutPage modernCheckoutContainer notranslate" translate="no">
       {/* Top Bar with Back Button */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
         <button
@@ -388,18 +351,18 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
               width: 22,
               height: 22,
               borderRadius: "50%",
-              background: address.street && address.region ? "#10b981" : "var(--bg-card-sub)",
-              color: address.street && address.region ? "#fff" : "var(--text-muted)",
+              background: selectedBtsBranch ? "#10b981" : "var(--bg-card-sub)",
+              color: selectedBtsBranch ? "#fff" : "var(--text-muted)",
               fontSize: "11px",
               fontWeight: "800",
               display: "grid",
               placeItems: "center",
             }}
           >
-            {address.street && address.region ? "✓" : "2"}
+            {selectedBtsBranch ? "✓" : "2"}
           </span>
           <span style={{ fontSize: "12px", fontWeight: "750", color: "var(--text-main)" }}>
-            {isRu ? "Адрес" : isEn ? "Address" : "Manzil"}
+            {isRu ? "Отделение BTS" : isEn ? "BTS Branch" : "BTS Pochta"}
           </span>
         </div>
 
@@ -686,355 +649,12 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
         </div>
       </div>
 
-      {/* Step 2: Delivery Address Card */}
-      <div
-        className="checkoutCard modernCard"
-        style={{
-          background: "var(--bg-card)",
-          border: "1px solid var(--border-color)",
-          borderRadius: "20px",
-          padding: "18px 16px",
-          marginBottom: "14px",
-          boxShadow: "var(--shadow-sm)",
-        }}
-      >
-        <div className="cardTitle" style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
-          <div
-            style={{
-              width: 32,
-              height: 32,
-              borderRadius: "12px",
-              background: "linear-gradient(135deg, rgba(14,165,233,0.18), rgba(14,165,233,0.06))",
-              color: "var(--phone-btn-color, #0284c7)",
-              display: "grid",
-              placeItems: "center",
-              fontSize: "16px",
-              flexShrink: 0,
-            }}
-          >
-            📍
-          </div>
-          <div>
-            <h3 style={{ margin: 0, fontSize: "15px", fontWeight: "850", color: "var(--text-main)" }}>
-              {isRu ? "Адрес доставки" : isEn ? "Delivery Address" : "Yetkazib berish manzili"}
-            </h3>
-            <p style={{ margin: 0, fontSize: "11px", color: "var(--text-muted)" }}>
-              {isRu
-                ? "Нажмите кнопку ниже, чтобы открыть карту и точно определить адрес"
-                : isEn
-                ? "Tap below to open the map and auto-fill exact delivery address"
-                : "Xaritani ochish va aniq manzilni avtomatik to‘ldirish uchun tugmani bosing"}
-            </p>
-          </div>
-        </div>
-
-        {/* Location Detect / Re-detect Button (opens Yandex-style map on click) */}
-        <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
-          <button
-            type="button"
-            id="checkout-location-btn"
-            className="locationButton"
-            onClick={() => {
-              setIsMapOpen(true);
-              requestLocation();
-            }}
-            disabled={locationLoading}
-            style={{
-              flex: 1,
-              padding: "12px 14px",
-              borderRadius: "14px",
-              background: "linear-gradient(135deg, #fc3f1d, #e11d48)",
-              color: "#ffffff",
-              border: "none",
-              fontWeight: "750",
-              fontSize: "12.5px",
-              cursor: "pointer",
-              boxShadow: "0 4px 14px rgba(225,29,72,0.22)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 8,
-            }}
-          >
-            {locationLoading ? (
-              <>{isRu ? "⌛ Определение местоположения..." : isEn ? "⌛ Detecting location..." : "⌛ Joylashuv aniqlanmoqda..."}</>
-            ) : address.latitude || isMapOpen ? (
-              <>{isRu ? "↻ Переопределить местоположение" : isEn ? "↻ Redetect location" : "↻ Joylashuvni qayta aniqlash"}</>
-            ) : (
-              <>{isRu ? "📍 Определить местоположение" : isEn ? "📍 Detect location" : "📍 Joylashuvni aniqlash"}</>
-            )}
-          </button>
-
-          {isMapOpen && (
-            <button
-              type="button"
-              onClick={() => setIsMapOpen(false)}
-              style={{
-                padding: "0 14px",
-                borderRadius: "14px",
-                background: "var(--bg-card-sub)",
-                border: "1px solid var(--border-color)",
-                color: "var(--text-main)",
-                fontSize: "12px",
-                fontWeight: "700",
-                cursor: "pointer",
-                whiteSpace: "nowrap",
-              }}
-            >
-              {isRu ? "Скрыть" : isEn ? "Hide" : "Yopish"}
-            </button>
-          )}
-        </div>
-
-        {/* Yandex-style Interactive Map Picker — strictly hidden until detect button is clicked */}
-        {isMapOpen && (
-          <div style={{ marginBottom: 14 }}>
-            <LocationPicker
-              latitude={address.latitude || 41.2995}
-              longitude={address.longitude || 69.2401}
-              onChange={updateMapPosition}
-              language={language}
-              region={address.region || ""}
-              district={address.district || ""}
-              street={address.street || ""}
-              house={address.house || ""}
-              isResolving={isResolvingAddress}
-              locationLoading={locationLoading}
-              onRequestLocation={() => {
-                setIsMapOpen(true);
-                requestLocation();
-              }}
-              onSelectCandidate={onSelectSearchCandidate}
-            />
-          </div>
-        )}
-
-        {/* Region & District Selectors */}
-        <div className="twoInputs" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
-          <div>
-            <label style={{ fontSize: "11px", color: "var(--text-muted)", fontWeight: 750, display: "block", marginBottom: 5 }}>
-              {isRu ? "Область / Город" : isEn ? "Region / City" : "Viloyat / Shahar"} <span style={{ color: "#e11d48" }}>*</span>
-            </label>
-            <select
-              className="input"
-              value={isCustomRegion ? "Boshqa" : (address.region || "")}
-              onChange={(e) => {
-                const val = e.target.value;
-                if (val === "Boshqa") {
-                  setAddressField("region", "");
-                  setAddressField("district", "");
-                } else {
-                  setAddressField("region", val);
-                  const dists = uzbekistanRegionsData[val] || [];
-                  setAddressField("district", dists[0] || "");
-                }
-              }}
-              style={{
-                width: "100%",
-                padding: "11px 12px",
-                borderRadius: "13px",
-                border: "1px solid var(--border-input)",
-                background: "var(--bg-input)",
-                color: "var(--text-main)",
-                fontSize: "12.5px",
-                boxSizing: "border-box",
-              }}
-            >
-              <option value="">{isRu ? "Выберите область..." : isEn ? "Select region..." : "Viloyatni tanlang..."}</option>
-              {availableRegions.map((reg) => (
-                <option key={reg} value={reg}>{reg}</option>
-              ))}
-              <option value="Boshqa">{isRu ? "✍️ Другое (ввести вручную)" : isEn ? "✍️ Other (manual input)" : "✍️ Boshqa (qo‘lda kiritish)"}</option>
-            </select>
-          </div>
-
-          <div>
-            <label style={{ fontSize: "11px", color: "var(--text-muted)", fontWeight: 750, display: "block", marginBottom: 5 }}>
-              {isRu ? "Район / Город" : isEn ? "District / Town" : "Tuman / Shaharcha"} <span style={{ color: "#e11d48" }}>*</span>
-            </label>
-            {currentDistricts.length > 0 ? (
-              <select
-                className="input"
-                value={isCustomDistrict ? "Boshqa" : (address.district || "")}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  if (val === "Boshqa") {
-                    setAddressField("district", "");
-                  } else {
-                    setAddressField("district", val);
-                  }
-                }}
-                style={{
-                  width: "100%",
-                  padding: "11px 12px",
-                  borderRadius: "13px",
-                  border: "1px solid var(--border-input)",
-                  background: "var(--bg-input)",
-                  color: "var(--text-main)",
-                  fontSize: "12.5px",
-                  boxSizing: "border-box",
-                }}
-              >
-                <option value="">{isRu ? "Выберите район..." : isEn ? "Select district..." : "Tumanni tanlang..."}</option>
-                {currentDistricts.map((dist) => (
-                  <option key={dist} value={dist}>{dist}</option>
-                ))}
-                <option value="Boshqa">{isRu ? "✍️ Другое (ввести вручную)" : isEn ? "✍️ Other (manual input)" : "✍️ Boshqa (qo‘lda kiritish)"}</option>
-              </select>
-            ) : (
-              <input
-                className="input"
-                value={address.district || ""}
-                onChange={(e) => setAddressField("district", e.target.value)}
-                placeholder={isRu ? "Название района" : isEn ? "District name" : "Tuman nomi"}
-                style={{
-                  width: "100%",
-                  padding: "11px 12px",
-                  borderRadius: "13px",
-                  border: "1px solid var(--border-input)",
-                  background: "var(--bg-input)",
-                  color: "var(--text-main)",
-                  fontSize: "12.5px",
-                  boxSizing: "border-box",
-                }}
-              />
-            )}
-          </div>
-        </div>
-
-        {(isCustomRegion || !address.region) && (
-          <input
-            className="input full"
-            style={{
-              width: "100%",
-              padding: "11px 12px",
-              borderRadius: "13px",
-              border: "1px solid var(--border-input)",
-              background: "var(--bg-input)",
-              color: "var(--text-main)",
-              fontSize: "12.5px",
-              boxSizing: "border-box",
-              marginBottom: 10,
-            }}
-            value={address.region || ""}
-            onChange={(e) => setAddressField("region", e.target.value)}
-            placeholder={isRu ? "Введите область вручную (например: Ташкент)" : isEn ? "Enter region manually (e.g. Tashkent)" : "Viloyatni qo‘lda kiriting (masalan: Toshkent)"}
-          />
-        )}
-
-        {(isCustomDistrict || (currentDistricts.length > 0 && address.district === "")) && (
-          <input
-            className="input full"
-            style={{
-              width: "100%",
-              padding: "11px 12px",
-              borderRadius: "13px",
-              border: "1px solid var(--border-input)",
-              background: "var(--bg-input)",
-              color: "var(--text-main)",
-              fontSize: "12.5px",
-              boxSizing: "border-box",
-              marginBottom: 10,
-            }}
-            value={address.district || ""}
-            onChange={(e) => setAddressField("district", e.target.value)}
-            placeholder={isRu ? "Введите район вручную (например: Чиланзар)" : isEn ? "Enter district manually (e.g. Chilanzar)" : "Tumanni qo‘lda kiriting (masalan: Chilonzor)"}
-          />
-        )}
-
-        {/* Street Name */}
-        <div style={{ marginBottom: 10 }}>
-          <label style={{ fontSize: "11px", color: "var(--text-muted)", fontWeight: 750, display: "block", marginBottom: 5 }}>
-            {isRu ? "Улица и адрес" : isEn ? "Street & Address" : "Ko‘cha nomi va manzil"} <span style={{ color: "#e11d48" }}>*</span>
-          </label>
-          <input
-            className="input full"
-            value={address.street || ""}
-            onChange={(e) => setAddressField("street", e.target.value)}
-            placeholder={isRu ? "Название улицы и адрес (например: ул. Мустакиллик)" : isEn ? "Street name and address (e.g. Mustaqillik str)" : "Ko‘cha nomi va uyingiz manzili (masalan: Mustaqillik ko'chasi)"}
-            style={{
-              width: "100%",
-              padding: "11px 12px",
-              borderRadius: "13px",
-              border: "1px solid var(--border-input)",
-              background: "var(--bg-input)",
-              color: "var(--text-main)",
-              fontSize: "13px",
-              boxSizing: "border-box",
-            }}
-          />
-        </div>
-
-        {/* House & Apartment */}
-        <div className="twoInputs" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
-          <div>
-            <label style={{ fontSize: "11px", color: "var(--text-muted)", fontWeight: 750, display: "block", marginBottom: 5 }}>
-              {isRu ? "Номер дома" : isEn ? "House Number" : "Uy raqami / Dom"}
-            </label>
-            <input
-              className="input"
-              value={address.house || ""}
-              onChange={(e) => setAddressField("house", e.target.value)}
-              placeholder="42"
-              style={{
-                width: "100%",
-                padding: "11px 12px",
-                borderRadius: "13px",
-                border: "1px solid var(--border-input)",
-                background: "var(--bg-input)",
-                color: "var(--text-main)",
-                fontSize: "13px",
-                boxSizing: "border-box",
-              }}
-            />
-          </div>
-
-          <div>
-            <label style={{ fontSize: "11px", color: "var(--text-muted)", fontWeight: 750, display: "block", marginBottom: 5 }}>
-              {isRu ? "Квартира / Подъезд" : isEn ? "Apt / Entrance" : "Xonadon / Padezd"}
-            </label>
-            <input
-              className="input"
-              value={address.apartment || ""}
-              onChange={(e) => setAddressField("apartment", e.target.value)}
-              placeholder="15"
-              style={{
-                width: "100%",
-                padding: "11px 12px",
-                borderRadius: "13px",
-                border: "1px solid var(--border-input)",
-                background: "var(--bg-input)",
-                color: "var(--text-main)",
-                fontSize: "13px",
-                boxSizing: "border-box",
-              }}
-            />
-          </div>
-        </div>
-
-        {/* Landmark */}
-        <div>
-          <label style={{ fontSize: "11px", color: "var(--text-muted)", fontWeight: 750, display: "block", marginBottom: 5 }}>
-            {isRu ? "Ориентир (необязательно)" : isEn ? "Landmark (optional)" : "Mo‘ljal (orientir)"}
-          </label>
-          <input
-            className="input full"
-            value={address.landmark || ""}
-            onChange={(e) => setAddressField("landmark", e.target.value)}
-            placeholder={isRu ? "Например: напротив Корзинки, 3-й подъезд" : isEn ? "E.g.: Opposite Korzinka, 3rd entrance" : "Masalan: Korzinka ro‘parasida, 3-podyezd"}
-            style={{
-              width: "100%",
-              padding: "11px 12px",
-              borderRadius: "13px",
-              border: "1px solid var(--border-input)",
-              background: "var(--bg-input)",
-              color: "var(--text-main)",
-              fontSize: "13px",
-              boxSizing: "border-box",
-            }}
-          />
-        </div>
-      </div>
+      {/* Step 2: BTS Branch Delivery */}
+      <BtsBranchPicker
+        language={language}
+        selectedBranch={selectedBtsBranch}
+        onSelect={onSelectBtsBranch}
+      />
 
       {/* Promo Code & Voucher Section — Guli Market Signature Style */}
       <div className="checkoutCard guliPromoCard">

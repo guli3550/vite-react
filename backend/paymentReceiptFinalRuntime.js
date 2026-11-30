@@ -130,7 +130,7 @@ async function handleReceiptUpload(req, res) {
 
     let signedReceiptUrl = '';
     try {
-      signedReceiptUrl = await getReceiptR2SignedUrl(path, 86400);
+      signedReceiptUrl = await getReceiptR2SignedUrl(path, 3600);
     } catch {}
 
     try {

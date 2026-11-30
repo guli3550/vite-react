@@ -1,0 +1,6089 @@
+{
+  "schemaVersion": 1,
+  "sourceFiles": [
+    "BTS_filiallar.xlsx",
+    "BTS_filiallar.html"
+  ],
+  "sourcePolicy": "Read-only originals; derived data only. Branch codes and source text preserved as strings.",
+  "branchCount": 405,
+  "regionCount": 14,
+  "districtCount": 194,
+  "contactPhone": "1230",
+  "branches": [
+    {
+      "code": "4001",
+      "region": "Farg’ona viloyati",
+      "district": "Farg’ona shahri",
+      "name": "FARG’ONA",
+      "address": "Farg’ona shahri, Yuksalish ko’chasi, 28-uy. Mo’ljal: Korzinka ro’parasida",
+      "landmark": "Korzinka oldi",
+      "hours": {
+        "weekdays": "08:00-22:00",
+        "saturday": "08:00-20:00",
+        "sunday": "08:00-18:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "4015",
+      "region": "Farg’ona viloyati",
+      "district": "Farg’ona shahri",
+      "name": "FARG’ONA PVZ",
+      "address": "Farg’ona shahri, Shodiyona MFY, S. Temur ko’chasi, 227A-uy",
+      "landmark": "Harbiy qism",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "4026",
+      "region": "Farg’ona viloyati",
+      "district": "Farg’ona shahri",
+      "name": "ЦУМ (Tsum)",
+      "address": "Farg’ona shahri, Mustaqillik ko’chasi, 50-uy. Mo’ljal: Al-Farg’oniy bog’i",
+      "landmark": "Al Farg’oniy bog’i",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "4031",
+      "region": "Farg’ona viloyati",
+      "district": "Farg’ona shahri",
+      "name": "QIRGULI",
+      "address": "Farg’ona shahri, Marg’ilon ko’chasi, 11-uy. Mo’ljal: Milliy gvardiya qarshisi",
+      "landmark": "Milliy gvardiya",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "4002",
+      "region": "Farg’ona viloyati",
+      "district": "Qo’qon shahar",
+      "name": "QO’QON (CAVUM)",
+      "address": "Qo’qon shahri, Alisher Navoiy ko’chasi, 64-uy. Mo’ljal: Cavum stomatologiya",
+      "landmark": "Cavum stomatologiya",
+      "hours": {
+        "weekdays": "09:00-21:00",
+        "saturday": "09:00-21:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "4011",
+      "region": "Farg’ona viloyati",
+      "district": "Qo’qon shahar",
+      "name": "QO’QON",
+      "address": "Qo’qon shahri, Turkiston ko’chasi, 220-uy",
+      "landmark": "shahar roddom",
+      "hours": {
+        "weekdays": "08:00-22:00",
+        "saturday": "08:00-22:00",
+        "sunday": "08:00-18:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "4029",
+      "region": "Farg’ona viloyati",
+      "district": "Qo’qon shahar",
+      "name": "QO’QON (YANGIBOZOR)",
+      "address": "Qo’qon shahri, Usmon Nosir ko’chasi, 67-8-1/7-uy. Mo’ljal: Yangi bozor qarshisida",
+      "landmark": "Yangi bozor qarshisida",
+      "hours": {
+        "weekdays": "Du: Dam olish kuni; Se-Ju: 09:00-19:00",
+        "saturday": "09:00-19:00",
+        "sunday": "09:00-19:00",
+        "lunch": "Dam olish kuni"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "4005",
+      "region": "Farg’ona viloyati",
+      "district": "Marg’ilon shahar",
+      "name": "MARG’ILON",
+      "address": "Marg’ilon shahri, Mustaqillik ko’chasi, 439/3. Mo’ljal: tibbiy diagnostika ro’parasida",
+      "landmark": "tibbiy diagnostika",
+      "hours": {
+        "weekdays": "09:00-20:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "4041",
+      "region": "Farg’ona viloyati",
+      "district": "Marg’ilon shahar",
+      "name": "O’RAM",
+      "address": "Marg’ilon shahri, Maorif MFY, Mustaqillik ko’chasi, 174-uy. Mo’ljal: 555 toyxona",
+      "landmark": "555 To’yxona roparas",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "4008",
+      "region": "Farg’ona viloyati",
+      "district": "Toshloq tuman",
+      "name": "TOSHLOQ",
+      "address": "Toshloq tumani, Davon ko’chasi, 53-uy",
+      "landmark": "Toshloq aholi Bandligi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "4009",
+      "region": "Farg’ona viloyati",
+      "district": "Beshariq tuman",
+      "name": "BESHARIQ",
+      "address": "Beshariq tumani, Oltin Vodiy ko’chasi, 190-uy. Mo’ljal: Majburiy ijro ro’parasi",
+      "landmark": "Majburiy ijro b-si",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-16:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "4035",
+      "region": "Farg’ona viloyati",
+      "district": "Beshariq tuman",
+      "name": "BESHARIQ PEREEZD",
+      "address": "Beshariq tumani, Oltin Vodiy ko’chasi, 41-uy. Mo’ljal: Osiyo kelinlar salon",
+      "landmark": "Osiyo kelinlar saloni",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "4012",
+      "region": "Farg’ona viloyati",
+      "district": "O’zbekiston tuman",
+      "name": "O’ZBEKISTON",
+      "address": "Yaypan shahri, Turkiston MFY. Mo’ljal: Oqtepa, Uzum market",
+      "landmark": "Oqtepa, Uzum market yoni",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "4036",
+      "region": "Farg’ona viloyati",
+      "district": "O’zbekiston tuman",
+      "name": "O’ZBEKISTON AVG’ONBOG’",
+      "address": "O’zbekiston tumani, Avg’onbog’ MFY. Mo’ljal: Avg’onbog’ avtostansiya",
+      "landmark": "Avg’onbog’ avtostansiya",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "4013",
+      "region": "Farg’ona viloyati",
+      "district": "Oltiariq tumani",
+      "name": "OLTIARIQ",
+      "address": "Oltiariq tumani, Chinor tagi ko’chasi 2-uy",
+      "landmark": "Aloqabank ro’parasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "4037",
+      "region": "Farg’ona viloyati",
+      "district": "Oltiariq tumani",
+      "name": "XAMZA",
+      "address": "Oltiariq tumani, Obod maxalla ko’chasi, 1-uy. Mo’ljal: Shoxjahon market qarshisi",
+      "landmark": "Shoxjahon market",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "4014",
+      "region": "Farg’ona viloyati",
+      "district": "Quva tumani",
+      "name": "QUVA",
+      "address": "Farg’ona viloyati, Quva tumani, O’zbek ko’chasi 41-uy",
+      "landmark": "Quva Tekstil ro’parasida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "4038",
+      "region": "Farg’ona viloyati",
+      "district": "Quva tumani",
+      "name": "QUVA MARKAZ",
+      "address": "Farg’ona viloyati, Quva tumani, Muruvvat ko’chasi. Mo’ljal: Uzum market",
+      "landmark": "Uzum market",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "4016",
+      "region": "Farg’ona viloyati",
+      "district": "Qo’shtepa tumani",
+      "name": "QO’SHTEPA",
+      "address": "Qo’shtepa tumani, Mustaqillik ko’chasi, 76A-uy. Mo’ljal: Neyrotashxis klinika",
+      "landmark": "Neyrotashxis klinika",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "4017",
+      "region": "Farg’ona viloyati",
+      "district": "Bag’dod tuman",
+      "name": "BOG’DOD",
+      "address": "Bog’dod tumani, Olmos-115, Bog’dod Krug",
+      "landmark": "Bog’dod Krug",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "4033",
+      "region": "Farg’ona viloyati",
+      "district": "Bag’dod tuman",
+      "name": "BOG’DOD SENTR",
+      "address": "Bog’dod tumani, Orzu, 8-uy. Mo’ljal: Olimjon foto",
+      "landmark": "Olim",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "4018",
+      "region": "Farg’ona viloyati",
+      "district": "Rishton tuman",
+      "name": "RISHTON",
+      "address": "Rishton tumani, Farg’ona ko’chasi, 9-uy. Mo’ljal: Markaziy dorixona ro’parasi",
+      "landmark": "Markaziy dorixona",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "4020",
+      "region": "Farg’ona viloyati",
+      "district": "Uchko’prik tuman",
+      "name": "UCHKO’PRIK",
+      "address": "Uchko’prik tumani, Navrozshox ko’chasi. Mo’ljal: Agrobank qarshisida",
+      "landmark": "Agrobank qarshisida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "4028",
+      "region": "Farg’ona viloyati",
+      "district": "Uchko’prik tuman",
+      "name": "YANGIBOZOR (SALANG)",
+      "address": "Uchko’prik tumani, Salang ko’chasi. Mo’ljal: Salang metan yonida",
+      "landmark": "Salang metan yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "4021",
+      "region": "Farg’ona viloyati",
+      "district": "Buvayda tuman",
+      "name": "BUVAYDA (YANGIQO’RG’ON)",
+      "address": "Buvayda tumani, Yangiqo’rg’on krug, Chirkay pitak",
+      "landmark": "Chirkay pitak",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "4032",
+      "region": "Farg’ona viloyati",
+      "district": "Buvayda tuman",
+      "name": "BUVAYDA 2",
+      "address": "Buvayda tumani, G’uzar ko’chasi, 7-uy. Mo’ljal: 39-maktab svitafori yonida",
+      "landmark": "39-maktab svitafori yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "4022",
+      "region": "Farg’ona viloyati",
+      "district": "Furqat tuman",
+      "name": "FURQAT",
+      "address": "Furqat tumani, Mustaqillik ko’chasi, 18-uy. Mo’ljal: Tuman masjid yoni",
+      "landmark": "Tuman masjid yoni",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "4023",
+      "region": "Farg’ona viloyati",
+      "district": "Quvasoy shahar",
+      "name": "QUVASOY",
+      "address": "Quvasoy shahri, A Navoiy ko’chasi, 115-uy. Mo’ljal: Quvasoy dehqon bozori oldi",
+      "landmark": "Quvasoy dehqon bozori oldi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "4039",
+      "region": "Farg’ona viloyati",
+      "district": "Quvasoy shahar",
+      "name": "QUVASOY YO’LI",
+      "address": "Farg’ona shahri, Shakarqishloq MFY, Quvasoy ko’chasi 35a-uy",
+      "landmark": "Quvasoy yo’li",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "4024",
+      "region": "Farg’ona viloyati",
+      "district": "Dang’ara tuman",
+      "name": "DANG’ARA",
+      "address": "Dangara tumani, Sanoat ko’chasi, 1-uy. Mo’ljal: Ishonch savdo markazi orqasi",
+      "landmark": "Ishonch savdo markaz orqasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "4025",
+      "region": "Farg’ona viloyati",
+      "district": "Yozyovon tumani",
+      "name": "YOZYOVON",
+      "address": "Yozyovon tumani, Al-Farg’ona ko’chasi. Mo’ljal: Xalq banki qarshisida",
+      "landmark": "Xalq banki qarshisida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "4040",
+      "region": "Farg’ona viloyati",
+      "district": "So’x tuman",
+      "name": "SO’X",
+      "address": "Farg’ona viloyati, So’x tumani, Amir Temur ko’chasi 67A-uy. Mo’ljal: Xalq Banki oldida",
+      "landmark": "Xalq banki oldida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "6001",
+      "region": "Andijon viloyati",
+      "district": "Andijon shahri",
+      "name": "AVTOVOKZAL AND",
+      "address": "Andijon shahri, A. Temur ko’chasi, 13-uy. Mo’ljal: Avtovokzal",
+      "landmark": "Avtovokzal",
+      "hours": {
+        "weekdays": "08:00-20:00",
+        "saturday": "08:00-20:00",
+        "sunday": "08:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "6006",
+      "region": "Andijon viloyati",
+      "district": "Andijon shahri",
+      "name": "ESKI SHAHAR AND",
+      "address": "Andijon shahri, Mustaqillik ko’chasi, Shox, 8-uy, 2/10",
+      "landmark": "Devonaboy Masjid",
+      "hours": {
+        "weekdays": "09:00-20:00",
+        "saturday": "09:00-20:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "6011",
+      "region": "Andijon viloyati",
+      "district": "Andijon shahri",
+      "name": "ANDIJON 1-MKR",
+      "address": "Andijon shahri, 1-mikrorayon, 8-uy",
+      "landmark": "Furqat shifoxonasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "6017",
+      "region": "Andijon viloyati",
+      "district": "Andijon shahri",
+      "name": "ANDIJON 2-MIKRARAYON",
+      "address": "Andijon shahri, 2-mikrarayon, Nodira ko’chasi, 1B-uy. Mo’ljal: Issiqlik manbayi",
+      "landmark": "Issiqlik manbayi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "6034",
+      "region": "Andijon viloyati",
+      "district": "Andijon shahri",
+      "name": "ANDIJON 3-MKR",
+      "address": "Andijon shahri, Bobur ko’chasi, 2a-uy. Mo’ljal: 3-mikrorayon bozorcha",
+      "landmark": "3-mikrorayon bozorcha",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "6005",
+      "region": "Andijon viloyati",
+      "district": "Izboskan tuman",
+      "name": "Poytug’",
+      "address": "Izboskan tumani, Naqshband ko’chasi, 5-uy. Mo’ljal: Krugovoy yonida",
+      "landmark": "Soliq idorasi yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "6028",
+      "region": "Andijon viloyati",
+      "district": "Izboskan tuman",
+      "name": "CHUVAMA",
+      "address": "Izboskan tumani, Chuvama qishlog’i, Topchinor, 10-uy. Mo’ljal: Masjid qarshisi",
+      "landmark": "Masjid qarshisi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "6007",
+      "region": "Andijon viloyati",
+      "district": "Paxtaobod tumani",
+      "name": "PAXTAOBOD",
+      "address": "Paxtaobod tumani, Z. Habibiy ko’chasi, 70-uy. Mo’ljal: Hamkorbank ro’parasi",
+      "landmark": "Hamkorbank ro’parasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "6027",
+      "region": "Andijon viloyati",
+      "district": "Paxtaobod tumani",
+      "name": "MADANIYAT",
+      "address": "Paxtaobod tumani, Maybog’cha ko’chasi, 2-uy. Mo’ljal: 28-maktab qarshisi",
+      "landmark": "28-maktab qarshisi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "6008",
+      "region": "Andijon viloyati",
+      "district": "Asaka tuman",
+      "name": "ASAKA",
+      "address": "Asaka tumani, Umid ko’chasi, 41-uy. Mo’ljal: Texnomart podvali",
+      "landmark": "Texnomart podvali",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "6022",
+      "region": "Andijon viloyati",
+      "district": "Asaka tuman",
+      "name": "ASAKA DEU DORIXONA",
+      "address": "Asaka tumani, Humo ko’chasi, 2-uy. Mo’ljal: Uzavto Motors ko’cha chorraxasi",
+      "landmark": "Uzavto Motors ko’cha chorraxasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "6009",
+      "region": "Andijon viloyati",
+      "district": "Shaxrixon tuman",
+      "name": "SHAXRIXON",
+      "address": "Shaxrixon tumani, Xamza ko’chasi, 1-uy. Mo’ljal: AKSHAMNUR restoran",
+      "landmark": "\"Akshamnur\" restoran",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "6025",
+      "region": "Andijon viloyati",
+      "district": "Shaxrixon tuman",
+      "name": "SHAHRIXON Chinobod ko’cha",
+      "address": "Shahrihon tumani, Chinobod ko’chasi, 7-uy. Mo’ljal: Pasport stol yonida",
+      "landmark": "Pasport stol yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "6012",
+      "region": "Andijon viloyati",
+      "district": "Marhamat tuman",
+      "name": "MARHAMAT",
+      "address": "Marhamat tumani, Boburshox ko’chasi, 45-uy",
+      "landmark": "Marhamat hokimiyati",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "6031",
+      "region": "Andijon viloyati",
+      "district": "Marhamat tuman",
+      "name": "POLVONTOSH",
+      "address": "Marhamat tumani, Polvontosh, Bobur ko’chasi. Mo’ljal: Mini stadion yonida",
+      "landmark": "Mini stadion yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "6013",
+      "region": "Andijon viloyati",
+      "district": "Xo’jaobod tumani",
+      "name": "XO’JAOBOD",
+      "address": "Xo’jaobod tumani, Uzun-ko’cha ko’chasi. Mo’ljal: Agrobank",
+      "landmark": "Agrobank ro’parasida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "6014",
+      "region": "Andijon viloyati",
+      "district": "Andijon tumani",
+      "name": "ANDIJON TUMANI",
+      "address": "Andijon tumani, Nayman ko’chasi, 17-uy. Mo’ljal: Jahon bozori",
+      "landmark": "Jahon bozori",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "6032",
+      "region": "Andijon viloyati",
+      "district": "Andijon tumani",
+      "name": "KAMOLOT",
+      "address": "Andijon tumani, Sayfiobod ko’chasi, 15-uy. Mo’ljal: Kamolot ko’cha boshi",
+      "landmark": "Kamolot ko’cha boshi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "6033",
+      "region": "Andijon viloyati",
+      "district": "Andijon tumani",
+      "name": "KUYGANYOR",
+      "address": "Andijon tumani, Oltinvodiy ko’chasi, 35-uy. Mo’ljal: Ilgartor ko’cha svetafor oldi",
+      "landmark": "Ilgartor ko’cha",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "6035",
+      "region": "Andijon viloyati",
+      "district": "Andijon tumani",
+      "name": "ANDIJON TELVIZYONNIY",
+      "address": "Andijon tumani, Telvizyonniy ko’chasi, 30-uy. Mo’ljal: Rose collection qatorida",
+      "landmark": "Rose qatorida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "6015",
+      "region": "Andijon viloyati",
+      "district": "Buloqboshi tuman",
+      "name": "BULOQBOSHI",
+      "address": "Buloqboshi tumani, M. Ismoiliy ko’chasi, 63-uy. Mo’ljal: Hakim yodgor to’yxona",
+      "landmark": "Hakim yodgor to’yxonasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "6016",
+      "region": "Andijon viloyati",
+      "district": "Qo’rg’ontepa tumani",
+      "name": "QO’RG’ONTEPA",
+      "address": "Qo’rg’ontepa tumani, Mustaqillik ko’chasi, 285-uy. Mo’ljal: 41-IDUM ro’parasida",
+      "landmark": "41-IDUM ro’parasida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "6030",
+      "region": "Andijon viloyati",
+      "district": "Qo’rg’ontepa tumani",
+      "name": "QORASUV",
+      "address": "Qorasuv shahri, Qorasuv ko’chasi, Uch Tegirmon MFY, 4-uy",
+      "landmark": "Kamron arena roparas",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "6018",
+      "region": "Andijon viloyati",
+      "district": "Baliqchi tumani",
+      "name": "BALIQCHI",
+      "address": "Baliqchi tumani, Boburshox ko’chasi, 67-uy. Mo’ljal: Do’stlik savdo markazi",
+      "landmark": "Do’stlik savdo markazi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "6024",
+      "region": "Andijon viloyati",
+      "district": "Baliqchi tumani",
+      "name": "CHINOBOD",
+      "address": "Baliqchi tumani, Namunaviy ko’chasi, 134-uy. Mo’ljal: Notarius yonida",
+      "landmark": "Notarius yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "6019",
+      "region": "Andijon viloyati",
+      "district": "Jalaquduq tumani",
+      "name": "JALAQUDUQ",
+      "address": "Jalaquduq tumani, Dilhush ko’chasi, 19-uy. Mo’ljal: \"Jome masjid\" roparasi",
+      "landmark": "\"Jome masjid\" ro’parasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "6029",
+      "region": "Andijon viloyati",
+      "district": "Jalaquduq tumani",
+      "name": "OYIM",
+      "address": "Jalaquduq tumani, Qo’chqor Turdiyev ko’chasi, 4-uy. Mo’ljal: Hamkorbank qarshisi",
+      "landmark": "Oyim markazi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "6020",
+      "region": "Andijon viloyati",
+      "district": "Oltinko’l tumani",
+      "name": "OLTINKO’L",
+      "address": "Oltinko’l tumani, Markaz ko’chasi, 53-uy. Mo’ljal: Prokuratura orqasi",
+      "landmark": "Prokuratura orqasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "6021",
+      "region": "Andijon viloyati",
+      "district": "Xonobod shahar",
+      "name": "XONOBOD",
+      "address": "Xonobod tumani, Obod ko’chasi, 26-uy. Mo’ljal: Dexqon ota magazin",
+      "landmark": "Dehqon ota magazin",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "6023",
+      "region": "Andijon viloyati",
+      "district": "Bo’z tumani",
+      "name": "BO’Z",
+      "address": "Bo’z tumani, Akmal Ikromov ko’chasi, 2-uy. Mo’ljal: Ozbegim toyxonasi",
+      "landmark": "O’zbegim to’yxonasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "6026",
+      "region": "Andijon viloyati",
+      "district": "Ulug’nor tumani",
+      "name": "ULUG’NOR",
+      "address": "Ulug’nor tumani, Shaxriobod ko’chasi, 20-uy. Mo’ljal: Uzum Market yonida",
+      "landmark": "Uzum Market",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "5007",
+      "region": "Namangan viloyati",
+      "district": "To’raqo’rg’on tumani",
+      "name": "TO’RAQO’RG’ON",
+      "address": "To’raqo’rg’on tumani, Al-Farg’oniy ko’chasi, 56A-uy",
+      "landmark": "Tuman Prokuraturasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "5023",
+      "region": "Namangan viloyati",
+      "district": "To’raqo’rg’on tumani",
+      "name": "TO’RAQO’RG’ON 2",
+      "address": "Namangan viloyati, To’raqo’rg’on tumani, Kosonsoy ko’chasi. Mo’ljal: Markaziy bozor",
+      "landmark": "Markaziy bozor",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "5008",
+      "region": "Namangan viloyati",
+      "district": "Kosonsoy tumani",
+      "name": "KOSONSOY",
+      "address": "Kosonsoy tumani, Gulobod ko’chasi. Mo’ljal: Vatanparvar binosi",
+      "landmark": "Vatanparvar binosi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "5026",
+      "region": "Namangan viloyati",
+      "district": "Kosonsoy tumani",
+      "name": "CHINDOVUL",
+      "address": "Kosonsoy tumani, Uzunqishloq MFY, Qilich ko’chasi, 24-uy. Mo’ljal: 4-poliklinika",
+      "landmark": "4-oilaviy poliklinika",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-18:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "5009",
+      "region": "Namangan viloyati",
+      "district": "Namangan shahar",
+      "name": "NAMANGAN",
+      "address": "Namangan shahri, 6-mikrorayon, G’alaba ko’chasi, 2-uy",
+      "landmark": "Olmos to’yxona",
+      "hours": {
+        "weekdays": "09:00-22:00",
+        "saturday": "09:00-22:00",
+        "sunday": "09:00-20:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "5014",
+      "region": "Namangan viloyati",
+      "district": "Namangan shahar",
+      "name": "NAMANGAN LOLA",
+      "address": "Namangan shahri, Lola MFY, Boburshox ko’chasi, 6v-uy",
+      "landmark": "Xo’jalik mollari bozori",
+      "hours": {
+        "weekdays": "09:00-20:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "5017",
+      "region": "Namangan viloyati",
+      "district": "Namangan shahar",
+      "name": "SARDOBA NAMAN",
+      "address": "Namangan shahri, A. Navoiy ko’chasi, 10-uy. Mo’ljal: Olympus foto markazi yoni",
+      "landmark": "Olympus foto markaz yoni",
+      "hours": {
+        "weekdays": "09:00-20:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "5021",
+      "region": "Namangan viloyati",
+      "district": "Namangan shahar",
+      "name": "CHORSU",
+      "address": "Namangan shahri, Uychi ko’chasi, 2-uy. Mo’ljal: Chorsu mexmonxonasi",
+      "landmark": "Chorsu mexmonxonasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-16:00",
+        "sunday": "Ko’rsatilmagan",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "5028",
+      "region": "Namangan viloyati",
+      "district": "Namangan shahar",
+      "name": "GO’ZAL",
+      "address": "Namangan shahri, Shimoliy aylanma yo’li, 2b-uy. Mo’ljal: Lagman House",
+      "landmark": "Lagman House, 9 etajka yoni",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "5010",
+      "region": "Namangan viloyati",
+      "district": "Chust tumani",
+      "name": "CHUST",
+      "address": "Chust shahri, Ipak yo’li ko’chasi. Mo’ljal: Oila market qarshisida",
+      "landmark": "Oila market qarshisida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "5027",
+      "region": "Namangan viloyati",
+      "district": "Chust tumani",
+      "name": "OLMOS",
+      "address": "Namangan viloyati, Chust tumani, Bozorboshi MFY, Mustaqillik ko’chasi. Mo’ljal: 17 maktab",
+      "landmark": "17 maktab roparasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "5011",
+      "region": "Namangan viloyati",
+      "district": "Uchqo’rg’on tumani",
+      "name": "UCHQO’RG’ON",
+      "address": "Uchqo’rg’on tumani, Do’stlik ko’chasi 34-uy",
+      "landmark": "Markaziy dorixona",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "5024",
+      "region": "Namangan viloyati",
+      "district": "Uchqo’rg’on tumani",
+      "name": "QO’G’AY",
+      "address": "Namangan viloyati, Uchqo’rg’on tumani, Madaniyat ko’chasi, 27A-uy. Mo’ljal: Bozor oldida",
+      "landmark": "Bozor oldida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "5012",
+      "region": "Namangan viloyati",
+      "district": "Uychi tumani",
+      "name": "UYCHI",
+      "address": "Uychi tumani, Beruniy ko’chasi 213-uy",
+      "landmark": "Tuman Moliya",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "5013",
+      "region": "Namangan viloyati",
+      "district": "Mingbuloq tumani",
+      "name": "MINGBULOQ",
+      "address": "Mingbuloq tumani, Oybek MFY, Ozodlik ko’chasi",
+      "landmark": "Mingbuloq IIB",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "5015",
+      "region": "Namangan viloyati",
+      "district": "Yangiqo’rg’on tumani",
+      "name": "YANGIQO’RG’ON",
+      "address": "Yangiqo’rg’on tumani, Chortoq ko’chasi, 11-uy. Mo’ljal: Voenkamat",
+      "landmark": "Mudofaa bo’limi qarshisi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "5016",
+      "region": "Namangan viloyati",
+      "district": "Chortoq tumani",
+      "name": "CHORTOQ",
+      "address": "Chortoq tumani, Namangan ko’chasi, 4-uy. Mo’ljal: Globus dorixonasi",
+      "landmark": "Globus dorixona roparas",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "5018",
+      "region": "Namangan viloyati",
+      "district": "Pop tumani",
+      "name": "POP",
+      "address": "Pop tumani, Shabboda ko’chasi, 27-uy. Mo’ljal: Milliy gvardiya qarshisida",
+      "landmark": "Milliy gvardiya qarshisi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "5019",
+      "region": "Namangan viloyati",
+      "district": "Norin tumani",
+      "name": "NORIN",
+      "address": "Xaqqulobod shahri, Beruniy ko’chasi, 20-uy. Mo’ljal: Tez yordam yonida",
+      "landmark": "Tez yordam yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "5022",
+      "region": "Namangan viloyati",
+      "district": "Norin tumani",
+      "name": "NORINKAPA",
+      "address": "Norin tumani, Soy bo’yi MFY, Mustaqillik ko’chasi. Mo’ljal: 40-Maktab qatori",
+      "landmark": "40-Maktab qatori Apteka yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "5020",
+      "region": "Namangan viloyati",
+      "district": "Namangan tumani",
+      "name": "NAMANGAN TUMAN",
+      "address": "Namangan tumani, Nurafshon ko’chasi, 50-uy. Mo’ljal: 22-maktab qarshisida",
+      "landmark": "22-maktab qarshisida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "5025",
+      "region": "Namangan viloyati",
+      "district": "Namangan tumani",
+      "name": "NAMANGAN YUKSALISH",
+      "address": "Namangan viloyati, Yoshlar ko’chasi, 34/1-uy. Mo’ljal: Ishonch yonida",
+      "landmark": "Ishonch yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "1002",
+      "region": "Toshkent viloyati",
+      "district": "Chirchiq shahri",
+      "name": "CHIRCHIQ BOZOR",
+      "address": "Chirchiq shahri, A. Navoiy ko’chasi, 222-uy. Mo’ljal: 10-maktab to’g’risi",
+      "landmark": "10-maktab",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "1012",
+      "region": "Toshkent viloyati",
+      "district": "Chirchiq shahri",
+      "name": "TROISKIY",
+      "address": "Chirchiq shahri, Navoiy shoh ko’chasi, 77v-uy. Mo’ljal: troisk cherkov",
+      "landmark": "Troisk cherkov",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "1029",
+      "region": "Toshkent viloyati",
+      "district": "Chirchiq shahri",
+      "name": "OKTYABR",
+      "address": "Chirchiq shahri, Amir Temur ko’chasi 140/4-uy. Mo’ljal: Oktyabr bozor qarshisi",
+      "landmark": "Oktyabr bozor qarshisi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "1031",
+      "region": "Toshkent viloyati",
+      "district": "Chirchiq shahri",
+      "name": "CHIRCHIQ NAVOIY",
+      "address": "Chirchiq shahri, Navoiy ko’chasi, 200-uy. Mo’ljal: \"Sofia\" to’g’risida",
+      "landmark": "Sofia ro’parasida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "1043",
+      "region": "Toshkent viloyati",
+      "district": "Chirchiq shahri",
+      "name": "8-MIKRORAYON",
+      "address": "Chirchiq shahri, 10-mikrorayon 23-uy. Mo’ljal: 8-Mikrorayon bozor",
+      "landmark": "8-Mikrorayon",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "1003",
+      "region": "Toshkent viloyati",
+      "district": "Olmaliq shahri",
+      "name": "OLMALIQ",
+      "address": "Olmaliq shahri, Furqat ko’chasi, 3-30-uy. Mo’ljal: Tezkor foto",
+      "landmark": "Tezkor foto uyi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "1027",
+      "region": "Toshkent viloyati",
+      "district": "Olmaliq shahri",
+      "name": "OYDIN",
+      "address": "Olmaliq shahri, Ulug’bek ko’chasi, 82-uy. Mo’ljal: Shahar shifoxonasi",
+      "landmark": "Shahar shifoxonasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "1004",
+      "region": "Toshkent viloyati",
+      "district": "Angren shahri",
+      "name": "ANGREN",
+      "address": "Angren shahri, Navoiy ko’chasi, 111-uy. Mo’ljal: Gul bozor",
+      "landmark": "Gul bozor",
+      "hours": {
+        "weekdays": "09:00-20:00",
+        "saturday": "09:00-20:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "1038",
+      "region": "Toshkent viloyati",
+      "district": "Angren shahri",
+      "name": "6/4 ANGREN",
+      "address": "Angren shahri, Mustaqillik ko’chasi, 223-uy. Mo’ljal: Sokin market pasti",
+      "landmark": "Sokin market pasti",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "1006",
+      "region": "Toshkent viloyati",
+      "district": "Oqqo’rg’on tuman",
+      "name": "OQQO’RG’ON",
+      "address": "Oqqo’rg’on tumani, Ohunboboyev ko’chasi. Mo’ljal: Ishonch do’koni",
+      "landmark": "Ishonch do’koni",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "1007",
+      "region": "Toshkent viloyati",
+      "district": "Yangiyo’l shahar",
+      "name": "YANGIYO’L",
+      "address": "Yangiyo’l shahri, Yoshlik ko’chasi, 54-uy. Mo’ljal: Dunyo Mall ro’parasi",
+      "landmark": "Dunyo Mall ro’parasida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "1008",
+      "region": "Toshkent viloyati",
+      "district": "Bekobod shahri",
+      "name": "BEKOBOD",
+      "address": "Bekobod tumani, Buyuk ipak yo’li ko’chasi, 466-uy. Mo’ljal: Hayot to’yxonasi",
+      "landmark": "Hayot to’yxona",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "1030",
+      "region": "Toshkent viloyati",
+      "district": "Bekobod shahri",
+      "name": "14-MIKRARAYON",
+      "address": "Bekobod shahri, G’afur G’ulom ko’chasi. Mo’ljal: Prezident maktabi qarshisi",
+      "landmark": "Prezident maktab",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "1009",
+      "region": "Toshkent viloyati",
+      "district": "Ohangaron shahri",
+      "name": "OHANGORON",
+      "address": "Oxangaron shahri, A. Temur ko’chasi, 10-uy. Mo’ljal: Majnuntol to’yxonasi",
+      "landmark": "Majnuntol to’yxonasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "1010",
+      "region": "Toshkent viloyati",
+      "district": "Nurafshon shahri",
+      "name": "NURAFSHON",
+      "address": "Nurafshon shahri, Toshkent yo’li ko’chasi, 85-uy. Mo’ljal: Nurafshon Lor Shifo yonida",
+      "landmark": "Nurafshon Lor Shifo",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "1036",
+      "region": "Toshkent viloyati",
+      "district": "Nurafshon shahri",
+      "name": "NURAFSHON MIKRORAYON",
+      "address": "Nurafshon shahri, Yuksalish ko’chasi, 19-uy. Mo’ljal: Mikrorayon bekati",
+      "landmark": "Mikrorayon bekati",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "1011",
+      "region": "Toshkent viloyati",
+      "district": "Qibray tumani",
+      "name": "QIBRAY",
+      "address": "Qibray tumani, A. Navoiy ko’chasi. Mo’ljal: Makro ro’parasi",
+      "landmark": "Makro ro’parasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "1017",
+      "region": "Toshkent viloyati",
+      "district": "Qibray tumani",
+      "name": "QIBRAY SELEKSIYA",
+      "address": "Qibray tumani, Universitet ko’chasi, 37-uy. Mo’ljal: Seleksiya bekat",
+      "landmark": "Seleksiya bekat",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "1035",
+      "region": "Toshkent viloyati",
+      "district": "Qibray tumani",
+      "name": "DO’RMON",
+      "address": "Qibray tumani, Yuzrobot ko’chasi, 214-uy. Mo’ljal: Do’rmon bekati",
+      "landmark": "Do’rmon bekati",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "1039",
+      "region": "Toshkent viloyati",
+      "district": "Qibray tumani",
+      "name": "UCHHO’Z",
+      "address": "Milliy bog ko’chasi 4A-uy. Mo’ljal: Marino shashlik market qarshi",
+      "landmark": "Marino shashlik market",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "1041",
+      "region": "Toshkent viloyati",
+      "district": "Qibray tumani",
+      "name": "UCH QAHRAMON BOZOR",
+      "address": "Toshkent viloyati, TXAY. Mo’ljal: Uch Qahramon bozor 1 qator",
+      "landmark": "Uch Qahramon bozor 1 qator",
+      "hours": {
+        "weekdays": "Du: Dam olish kuni; Se-Ju: 09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-18:00",
+        "lunch": "Dam olish kuni"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "1013",
+      "region": "Toshkent viloyati",
+      "district": "Parkent tuman",
+      "name": "PARKENT TUMAN",
+      "address": "Parkent tumani, Mustaqillik ko’chasi, SHOX bekat. Mo’ljal: Parkent bozor",
+      "landmark": "Parkent bozori",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "1014",
+      "region": "Toshkent viloyati",
+      "district": "G’azalkent shahri",
+      "name": "GAZALKENT",
+      "address": "G’azalkent shahri, O’zgarish ko’chasi, 2/12-uy. Mo’ljal: Istanbul Brend magazin",
+      "landmark": "Istanbul Brend",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "1034",
+      "region": "Toshkent viloyati",
+      "district": "G’azalkent shahri",
+      "name": "QORONG’U BOZOR",
+      "address": "G’azalkent shahri, Mustaqillik ko’chasi, 18a-uy. Mo’ljal: Qorong’u bozor",
+      "landmark": "Qorong’u bozor",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "1015",
+      "region": "Toshkent viloyati",
+      "district": "Zangiota tuman",
+      "name": "ZANGIOTA",
+      "address": "Zangiota tumani, H. Nogmonov ko’chasi, 1-uy. Mo’ljal: Eshonguzar bekati",
+      "landmark": "Eshonguzar bekati",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "1022",
+      "region": "Toshkent viloyati",
+      "district": "Zangiota tuman",
+      "name": "NAZARBEK",
+      "address": "Zangiota tumani, Oq uy ko’chasi, 91-uy. Mo’ljal: Grand to’yxonasi",
+      "landmark": "\"Grand\" to’yxonasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "1040",
+      "region": "Toshkent viloyati",
+      "district": "Zangiota tuman",
+      "name": "SOLNECHNIY BOZOR 2",
+      "address": "Toshkent viloyati, Zangiota tumani, M 39 MFY. Mo’ljal: Solnechniy bozor",
+      "landmark": "Solnechniy bozor",
+      "hours": {
+        "weekdays": "Du: Dam olish kuni; Se-Ju: 09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-18:00",
+        "lunch": "Dam olish kuni"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "1016",
+      "region": "Toshkent viloyati",
+      "district": "Toshkent tumani",
+      "name": "KELES",
+      "address": "Toshkent tumani, Keles yo’li, 179-uy. Mo’ljal: Keles bozorchasi",
+      "landmark": "Keles bozorchasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "1024",
+      "region": "Toshkent viloyati",
+      "district": "Toshkent tumani",
+      "name": "KO’KSAROY",
+      "address": "Toshkent tumani, Ko’ksaroy MFY. Mo’ljal: Beltepa betonka yo’li",
+      "landmark": "Beltepa betonka yo’li",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "1018",
+      "region": "Toshkent viloyati",
+      "district": "Yuqorichirchiq tuman",
+      "name": "YUQORI CHIRCHIQ YANGIBOZOR",
+      "address": "Yuqori Chirchiq tumani, Yangibozor. Mo’ljal: Akita Universiteti qarshisi",
+      "landmark": "\"Akita Universiteti\" ro’parasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "1026",
+      "region": "Toshkent viloyati",
+      "district": "Yuqorichirchiq tuman",
+      "name": "BARDANKO’L",
+      "address": "Yuqori Chirchiq tumani, Mirobod ko’chasi, 4/2-uy. Mo’ljal: Bardanko’l uylari",
+      "landmark": "Bardanko’l uylari",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "1019",
+      "region": "Toshkent viloyati",
+      "district": "Piskent tumani",
+      "name": "PISKENT",
+      "address": "Piskent tumani, Mitan MFY, Bobur ko’chasi, 2-uy",
+      "landmark": "Piskent Tumani Mitan MFY",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "1021",
+      "region": "Toshkent viloyati",
+      "district": "Bekobod tumani",
+      "name": "ZAFAR SHAXAR",
+      "address": "Bekobod tumani, Mustaqillik ko’chasi, 13-uy, 9-xona. Mo’ljal: Orom to’yxonasi",
+      "landmark": "Orom to’yxona",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "1023",
+      "region": "Toshkent viloyati",
+      "district": "Bo’ka tuman",
+      "name": "BO’KA",
+      "address": "Bo’ka tumani, Magistral ko’chasi. Mo’ljal: 8-bog’cha ro’parasi",
+      "landmark": "8-bog’cha ro’parasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "1025",
+      "region": "Toshkent viloyati",
+      "district": "Yangiyo’l tumani",
+      "name": "GULBAHOR",
+      "address": "Yangiyo’l tumani, Sh. Rashidov ko’chasi, 96-uy. Mo’ljal: Gulbahor aylanma yo’li",
+      "landmark": "Gulbahor yo’li",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "1028",
+      "region": "Toshkent viloyati",
+      "district": "Chinoz tuman",
+      "name": "CHINOZ",
+      "address": "Chinoz tumani, Samarqand ko’chasi, 141-uy. Mo’ljal: YPX ro’parasi",
+      "landmark": "Chinoz YPX qarshisi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "1032",
+      "region": "Toshkent viloyati",
+      "district": "Bo’stonliq tumani",
+      "name": "XOJIKENT",
+      "address": "Bo’stonliq tumani, Nurchilar m 70-uy. Mo’ljal: O’zbekiston pochtasi yoni",
+      "landmark": "O’zbekiston pochtasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "1033",
+      "region": "Toshkent viloyati",
+      "district": "O’rtachirchiq tumani",
+      "name": "QORASUV (O’RTA CHIRCHIQ)",
+      "address": "O’rta Chirchiq tumani, Toshkent yo’li ko’chasi, 270-uy. Mo’ljal: Billur burger",
+      "landmark": "Billur burger",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "1042",
+      "region": "Toshkent viloyati",
+      "district": "Quyichirchiq tuman",
+      "name": "QUYI CHIRCHIQ",
+      "address": "Quyi Chirchiq tumani, Muhammedkulova ko’chasi, 18B-uy. Mo’ljal: Stariy astanofka",
+      "landmark": "Stariy astanofka",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0101",
+      "region": "Toshkent shahri",
+      "district": "Yakkasaroy tumani",
+      "name": "YAKKASAROY",
+      "address": "Yakkasaroy tumani, Bobur ko’chasi, 22-uy. Mo’ljal: Tojmahal restorani",
+      "landmark": "Tojmahal restorani",
+      "hours": {
+        "weekdays": "24/7",
+        "saturday": "24/7",
+        "sunday": "24/7",
+        "lunch": "Dam olish kuni"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0129",
+      "region": "Toshkent shahri",
+      "district": "Yakkasaroy tumani",
+      "name": "YAKKASAROY 2",
+      "address": "Yakkasaroy tumani, Shota Rustaveli ko’chasi, 122-uy, 42-xona",
+      "landmark": "Birodarlik qabristoni",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0130",
+      "region": "Toshkent shahri",
+      "district": "Yakkasaroy tumani",
+      "name": "QUSHBEGI (PVZ)",
+      "address": "Yakkasaroy tumani, Qushbegi dahasi, 2-uy. Mo’ljal: Masjid qarshisida",
+      "landmark": "Masjid qarshisida",
+      "hours": {
+        "weekdays": "09:00-20:00",
+        "saturday": "09:00-20:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0135",
+      "region": "Toshkent shahri",
+      "district": "Yakkasaroy tumani",
+      "name": "JANUBIY VOKZAL",
+      "address": "Yakkasaroy tumani, Kichik halqa yo’li ko’chasi, 22A-uy",
+      "landmark": "IBR zapravka",
+      "hours": {
+        "weekdays": "09:00-20:00",
+        "saturday": "09:00-20:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0157",
+      "region": "Toshkent shahri",
+      "district": "Yakkasaroy tumani",
+      "name": "YAKKASAROY ASKIYA",
+      "address": "Yakkasaroy tumani, Shota Rustaveli ko’chasi, 55-uy. Mo’ljal: Askiya bozor qarshisi",
+      "landmark": "Askiya bozor qarshi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0102",
+      "region": "Toshkent shahri",
+      "district": "Uchtepa tumani",
+      "name": "UCHTEPA",
+      "address": "Toshkent, Uchtepa, 24-kvartal, Lutfiy ko’chasi, 2-A uy",
+      "landmark": "Shirin chorraha",
+      "hours": {
+        "weekdays": "09:00-20:00",
+        "saturday": "09:00-20:00",
+        "sunday": "09:00-20:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0115",
+      "region": "Toshkent shahri",
+      "district": "Uchtepa tumani",
+      "name": "O’RIKZOR1",
+      "address": "Uchtepa tumani, O’rikzor bozor, 4-blok, 59-do’kon",
+      "landmark": "4 blok 59-do’kon",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-18:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0124",
+      "region": "Toshkent shahri",
+      "district": "Uchtepa tumani",
+      "name": "FARHOD",
+      "address": "Farhod Scopus avto Mall, 2-eshik, 9-qator, 215-do’kon",
+      "landmark": "Avtoturargoh",
+      "hours": {
+        "weekdays": "Du-Se: 09:00-18:00; Chor: Dam olish kuni; Pay-Ju: 09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-18:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0138",
+      "region": "Toshkent shahri",
+      "district": "Uchtepa tumani",
+      "name": "O’RIKZOR 2",
+      "address": "O’rikzor bozori, 4-blok, 42-2 do’kon",
+      "landmark": "4-blok 42-2 do’kon",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-18:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0144",
+      "region": "Toshkent shahri",
+      "district": "Uchtepa tumani",
+      "name": "UCHTEPA 2",
+      "address": "Uchtepa, 12-kvartal, 41-uy. Mo’ljal: EVOS yonida",
+      "landmark": "\"EVOS\" yonida",
+      "hours": {
+        "weekdays": "24/7",
+        "saturday": "24/7",
+        "sunday": "20:00-08:00",
+        "lunch": "Dam olish kuni"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0150",
+      "region": "Toshkent shahri",
+      "district": "Uchtepa tumani",
+      "name": "FARHOD CHORRAHA",
+      "address": "Uchtepa tumani, Farhod ko’chasi, 6a-uy. Mo’ljal: Havas super market yonida",
+      "landmark": "Havas super market yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0170",
+      "region": "Toshkent shahri",
+      "district": "Uchtepa tumani",
+      "name": "ARCHA KO’CHA",
+      "address": "Uchtepa tumani, 14-mavze, 14-uy, 13-xonadon. Mo’ljal: \"SQB\" Bank yonida",
+      "landmark": "\"SQB\" Bank",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0173",
+      "region": "Toshkent shahri",
+      "district": "Uchtepa tumani",
+      "name": "BESHQAYRAG’OCH",
+      "address": "Uchtepa tumani, Beshqayrag’och ko’chasi, 276-uy. Mo’ljal: Ginekologiya bo’limi",
+      "landmark": "Ginekologiya",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0179",
+      "region": "Toshkent shahri",
+      "district": "Uchtepa tumani",
+      "name": "DEPO MALL",
+      "address": "Uchtepa tumani, Katta Kani ko’chasi, 22-uy. Mo’ljal: Depo mall",
+      "landmark": "Depo mall",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "01103",
+      "region": "Toshkent shahri",
+      "district": "Uchtepa tumani",
+      "name": "BESHQAYRAG’OCH 2",
+      "address": "Toshkent shahri, Uchtepa tumani, Manon Uyg’ur ko’chasi. Mo’ljal: Beshqayrag’och",
+      "landmark": "Beshqayrag’och chorrahasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0103",
+      "region": "Toshkent shahri",
+      "district": "Shayxontohur tumani",
+      "name": "SHAYXONTOHUR",
+      "address": "Toshkent, Furqat ko’chasi, 6-uy. Mo’ljal: Xadra, Asaka Bank orqasi",
+      "landmark": "",
+      "hours": {
+        "weekdays": "24/7",
+        "saturday": "24/7",
+        "sunday": "24/7",
+        "lunch": "Dam olish kuni"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0121",
+      "region": "Toshkent shahri",
+      "district": "Shayxontohur tumani",
+      "name": "MALIKA BOZOR",
+      "address": "Shayxontohur tumani, Ko’rgazma ko’chasi, 36-uy. Mo’ljal: Mahmud kabob ro’parasida",
+      "landmark": "Mahmud kabob ro’parasida",
+      "hours": {
+        "weekdays": "Du: Dam olish kuni; Se-Ju: 09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-18:00",
+        "lunch": "Dam olish kuni"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0133",
+      "region": "Toshkent shahri",
+      "district": "Shayxontohur tumani",
+      "name": "HUVAYDO",
+      "address": "Shayxontohur tumani, Huvaydo mavzesi, 14-kv. Mo’ljal: Onkologiya markazi yonida",
+      "landmark": "Res. Onkologiya markazi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0148",
+      "region": "Toshkent shahri",
+      "district": "Shayxontohur tumani",
+      "name": "IBN SINO",
+      "address": "Shayxontohur tumani, Yoqub Ziyoev ko’chasi, 5-uy. Mo’ljal: Safiya do’koni",
+      "landmark": "Safiya do’koni",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0165",
+      "region": "Toshkent shahri",
+      "district": "Shayxontohur tumani",
+      "name": "HUVAYDO 2",
+      "address": "Shayxontohur tumani, Beruniy ko’chasi, 12-uy. Mo’ljal: Eco bozor yonida",
+      "landmark": "Eco bozor yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0181",
+      "region": "Toshkent shahri",
+      "district": "Shayxontohur tumani",
+      "name": "GULOBOD",
+      "address": "Shayxontohur tumani, Uyg’ur ko’chasi, 4-uy. Mo’ljal: Xotam moyka",
+      "landmark": "Xotam moyka",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0183",
+      "region": "Toshkent shahri",
+      "district": "Shayxontohur tumani",
+      "name": "CHORSU KIYIM BOZOR",
+      "address": "Shayxontohur tumani, Saqichmon, 1-38. Mo’ljal: Chorsu shox bekat ro’parasi",
+      "landmark": "Chorsu shox bekat ro’parasi",
+      "hours": {
+        "weekdays": "Du: Dam olish kuni; Se-Ju: 09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-18:00",
+        "lunch": "Dam olish kuni"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0184",
+      "region": "Toshkent shahri",
+      "district": "Shayxontohur tumani",
+      "name": "CHORSU GOLD SENTR",
+      "address": "Shayxontohur tumani, Chorsu bozor, Gold Sentr. Mo’ljal: 72-do’kon",
+      "landmark": "Gold Sentr ichida 72-do’kon",
+      "hours": {
+        "weekdays": "Du: Dam olish kuni; Se-Ju: 09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-18:00",
+        "lunch": "Dam olish kuni"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0186",
+      "region": "Toshkent shahri",
+      "district": "Shayxontohur tumani",
+      "name": "TOSHMI CHORRAHA",
+      "address": "Shayxontohur tumani, Jar Ariq ko’chasi. Mo’ljal: N.A. Ko’ksaroy hospital",
+      "landmark": "N.A. Ko’ksaroy hospital",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0192",
+      "region": "Toshkent shahri",
+      "district": "Shayxontohur tumani",
+      "name": "SAMARQAND DARVOZA",
+      "address": "Toshkent shahri, Shayxontohur tumani, Samarqand Darvoza ko’chasi, 1-uy. Mo’ljal: JFA stom",
+      "landmark": "JFA stom roparas",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0198",
+      "region": "Toshkent shahri",
+      "district": "Shayxontohur tumani",
+      "name": "MALIKA BOZOR 2",
+      "address": "Shayxontohur tumani, Malika bozori. Mo’ljal: 2C blok",
+      "landmark": "Malika bozori 2 C blok",
+      "hours": {
+        "weekdays": "Du: Dam olish kuni; Se-Ju: 09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-18:00",
+        "lunch": "Dam olish kuni"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0106",
+      "region": "Toshkent shahri",
+      "district": "Olmazor tumani",
+      "name": "OLMAZOR",
+      "address": "Olmazor tumani, Talabalar ko’chasi, 81/1. Mo’ljal: Kamolaxon supermarket",
+      "landmark": "Kamolaxon market",
+      "hours": {
+        "weekdays": "09:00-20:00",
+        "saturday": "09:00-20:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0131",
+      "region": "Toshkent shahri",
+      "district": "Olmazor tumani",
+      "name": "ESKI SHAHAR",
+      "address": "Olmazor tumani, Langar ko’chasi, 76a-uy. Mo’ljal: Versal to’yxonasi",
+      "landmark": "Versal to’yxonasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0137",
+      "region": "Toshkent shahri",
+      "district": "Olmazor tumani",
+      "name": "QORAQAMISH",
+      "address": "Olmazor tumani, Qoraqamish-2 ko’chasi. Mo’ljal: Qoraqamish avtodrom",
+      "landmark": "Qoraqamish avtodrom",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0151",
+      "region": "Toshkent shahri",
+      "district": "Olmazor tumani",
+      "name": "KELES YO’LI",
+      "address": "Olmazor tumani, Keles yo’li ko’chasi. Mo’ljal: Safia yonida",
+      "landmark": "Safia yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0163",
+      "region": "Toshkent shahri",
+      "district": "Olmazor tumani",
+      "name": "SEBZOR",
+      "address": "Olmazor tumani, Sebzor ko’chasi, 1-uy. Mo’ljal: NBU yaqinida",
+      "landmark": "NBU banki yaqinida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0168",
+      "region": "Toshkent shahri",
+      "district": "Olmazor tumani",
+      "name": "SAG’BON",
+      "address": "Olmazor tumani, Sag’bon ko’chasi, 80-uy. Mo’ljal: Eski Qo’shtut to’yxona",
+      "landmark": "Eski Qo’shtut to’yxona",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0185",
+      "region": "Toshkent shahri",
+      "district": "Olmazor tumani",
+      "name": "QORAQAMISH A’LO",
+      "address": "Olmazor tumani, Qoraqamish 2, 8-uy. Mo’ljal: Alo to’yxona qarshisi",
+      "landmark": "Alo to’yxona qarshisi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "01101",
+      "region": "Toshkent shahri",
+      "district": "Olmazor tumani",
+      "name": "QORASAROY",
+      "address": "Olmazor tumani, Qorasaroy ko’chasi, 2-uy, 39-xonadon",
+      "landmark": "Olmazor city",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "01108",
+      "region": "Toshkent shahri",
+      "district": "Olmazor tumani",
+      "name": "QORAQAMISH 1/4",
+      "address": "Olmazor tumani, Gulsaroy ko’chasi, 7. Mo’ljal: Andalus market",
+      "landmark": "Andalus supermarket",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0107",
+      "region": "Toshkent shahri",
+      "district": "Sergeli tumani",
+      "name": "SERGELI",
+      "address": "Sergeli tumani, Yangi Sergeli ko’chasi, 8A, 3-uy, 74-xona. Mo’ljal: Mediapark",
+      "landmark": "Mediapark",
+      "hours": {
+        "weekdays": "09:00-20:00",
+        "saturday": "09:00-20:00",
+        "sunday": "09:00-18:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0123",
+      "region": "Toshkent shahri",
+      "district": "Sergeli tumani",
+      "name": "SARALASH MARKAZI (SERGELI)",
+      "address": "Sergeli tumani, So’g’diyona ko’chasi. Mo’ljal: 8-issiqlik markazi yonida",
+      "landmark": "8-issiqlik markazi yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-16:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0143",
+      "region": "Toshkent shahri",
+      "district": "Sergeli tumani",
+      "name": "SERGELI 4-BEKAT",
+      "address": "Sergeli, Shokir ariq ko’chasi, 100-uy. Mo’ljal: Ozoda shifo klinikasi",
+      "landmark": "Ozoda shifo klinika",
+      "hours": {
+        "weekdays": "09:00-20:00",
+        "saturday": "09:00-20:00",
+        "sunday": "09:00-18:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0155",
+      "region": "Toshkent shahri",
+      "district": "Sergeli tumani",
+      "name": "SERGELI MASHINA BOZORI",
+      "address": "Sergeli tumani, Sergeli avtomobil bozor, 26-do’kon. Mo’ljal: avtoturargoh",
+      "landmark": "avtoturargoh",
+      "hours": {
+        "weekdays": "Du: Dam olish kuni; Se-Ju: 09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-18:00",
+        "lunch": "Dam olish kuni"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0108",
+      "region": "Toshkent shahri",
+      "district": "Yunusobod tumani",
+      "name": "YUNUSOBOD (SHAXRISTON)",
+      "address": "Yunusobod tumani, A. Temur ko’chasi, 115A-uy. Mo’ljal: Korzinka qarshisida",
+      "landmark": "Korzinka qarshisida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0111",
+      "region": "Toshkent shahri",
+      "district": "Yunusobod tumani",
+      "name": "UNIVERSAM YUNUSOBOD",
+      "address": "Yunusobod, kv 8, 22-uy, 50-xona. Mo’ljal: Billur to’yxonasi",
+      "landmark": "Billur",
+      "hours": {
+        "weekdays": "09:00-20:00",
+        "saturday": "09:00-20:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0126",
+      "region": "Toshkent shahri",
+      "district": "Yunusobod tumani",
+      "name": "OLOY",
+      "address": "Yunusobod tumani, Kashgar mavzesi, 1-uy, 22-xonadon",
+      "landmark": "Oloy bozor ro’parasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0160",
+      "region": "Toshkent shahri",
+      "district": "Yunusobod tumani",
+      "name": "YUNUSOBOD GIDROMITSENTR",
+      "address": "Yunusobod tumani, Osiyo ko’chasi, 21-uy. Mo’ljal: Gidromitsentr",
+      "landmark": "Gidromitsentr chorrahasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0162",
+      "region": "Toshkent shahri",
+      "district": "Yunusobod tumani",
+      "name": "MEGA PLANET",
+      "address": "Yunusobod tumani, 11-Mavze, 16-uy. Mo’ljal: KINGSMAN SPORT qarshisida",
+      "landmark": "KINGSMAN Sport qarshisida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0169",
+      "region": "Toshkent shahri",
+      "district": "Yunusobod tumani",
+      "name": "BODOMZOR",
+      "address": "Yunusobod tumani, Bog’ishamol ko’chasi, 33A. Mo’ljal: \"TATU\" yonida",
+      "landmark": "\"TATU\" yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0187",
+      "region": "Toshkent shahri",
+      "district": "Yunusobod tumani",
+      "name": "SAMPI",
+      "address": "Yunusobod tumani, TashGRESS mavzesi, 21-uy. Mo’ljal: Sampi Korzinka",
+      "landmark": "Sampi Korzinka",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0188",
+      "region": "Toshkent shahri",
+      "district": "Yunusobod tumani",
+      "name": "TURKISTON METRO",
+      "address": "Yunusobod tumani, Ahmad Donish ko’chasi, 5-uy. Mo’ljal: Mikro Med Lor",
+      "landmark": "\"Mikro Med Lor\"",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0190",
+      "region": "Toshkent shahri",
+      "district": "Yunusobod tumani",
+      "name": "YUNUSOBOD SAMARA",
+      "address": "Yunusobod tumani, 13-mavze, 53-uy. Mo’ljal: \"Gamlet\" kafe yonida",
+      "landmark": "\"Gamlet\" kafe yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0109",
+      "region": "Toshkent shahri",
+      "district": "Mirobod tumani",
+      "name": "MIROBOD",
+      "address": "Toshkent, Afrosiab ko’chasi, 6. Mo’ljal: Grand Trade biznes sentr",
+      "landmark": "Business Center Grand Trade",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0136",
+      "region": "Toshkent shahri",
+      "district": "Mirobod tumani",
+      "name": "SHIMOLIY VOKZAL",
+      "address": "Mirobod tumani, Oybek ko’chasi, 59-1-uy",
+      "landmark": "Shimoliy vokzal",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0159",
+      "region": "Toshkent shahri",
+      "district": "Mirobod tumani",
+      "name": "YANGI QO’YLIQ",
+      "address": "Mirobod tumani, Qo’yliq. Mo’ljal: Imperial restorani yonida",
+      "landmark": "Imperial restorani",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0171",
+      "region": "Toshkent shahri",
+      "district": "Mirobod tumani",
+      "name": "SARAKULKA",
+      "address": "Mirobod tumani, Mehrjon ko’chasi, 45-uy, 79-kv. Mo’ljal: Dilkash kafe ro’parasi",
+      "landmark": "Dilkash kafe",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0195",
+      "region": "Toshkent shahri",
+      "district": "Mirobod tumani",
+      "name": "RISOVIY",
+      "address": "Toshkent shahri, Mirobod tumani, Farg’ona yo’li ko’chasi. Mo’ljal: Risoviy bozor",
+      "landmark": "Risoviy bozor",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "01106",
+      "region": "Toshkent shahri",
+      "district": "Mirobod tumani",
+      "name": "MIROBOD 2",
+      "address": "Toshkent shahri, Mirobod tumani, Abdurauf Fitrat ko’chasi. Mo’ljal: Tuman IIB yonida",
+      "landmark": "Tuman IIB yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0110",
+      "region": "Toshkent shahri",
+      "district": "Mirzo Ulug’bek tumani",
+      "name": "MAKSIM GORKIY",
+      "address": "Toshkent, Buyuk ipak yo’li ko’chasi, 123. Mo’ljal: Sayohat mehmonxona",
+      "landmark": "Sayohat mehmonxona",
+      "hours": {
+        "weekdays": "09:00-20:00",
+        "saturday": "09:00-20:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0113",
+      "region": "Toshkent shahri",
+      "district": "Mirzo Ulug’bek tumani",
+      "name": "PARKENT",
+      "address": "Mirzo Ulug’bek tumani, Parkent ko’chasi, 11. Mo’ljal: Aroma medik bozor ro’parasi",
+      "landmark": "Parkent bozori to’g’risida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0128",
+      "region": "Toshkent shahri",
+      "district": "Mirzo Ulug’bek tumani",
+      "name": "TTZ",
+      "address": "Mirzo Ulug’bek tumani, Buyuk Ipak yo’li ko’chasi, 481a-uy",
+      "landmark": "TTZ bozor to’g’risida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0141",
+      "region": "Toshkent shahri",
+      "district": "Mirzo Ulug’bek tumani",
+      "name": "MIRZO ULUG’BEK",
+      "address": "Mirzo Ulug’bek tumani, Kattadarxon ko’chasi, 1/8. Mo’ljal: Digital Universitet",
+      "landmark": "Int. Digital universitet",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0164",
+      "region": "Toshkent shahri",
+      "district": "Mirzo Ulug’bek tumani",
+      "name": "MIRZO ULUG’BEK CHIMGAN",
+      "address": "Mirzo Ulug’bek tumani, Yalangoch dahasi, 67-uy. Mo’ljal: Chimgan Hills",
+      "landmark": "Lokomotiv parki yo’li",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0176",
+      "region": "Toshkent shahri",
+      "district": "Mirzo Ulug’bek tumani",
+      "name": "MIRZO ULUG’BEK IT-PARK",
+      "address": "Mirzo Ulug’bek tumani, Mominova ko’chasi, 7-uy, 32",
+      "landmark": "IT-PARK",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "01105",
+      "region": "Toshkent shahri",
+      "district": "Mirzo Ulug’bek tumani",
+      "name": "QORASUV 2",
+      "address": "Toshkent shahri, Mirzo Ulug’bek tumani, Qorasuv 2. Mo’ljal: Qorasuv bozor",
+      "landmark": "Qorasuv bozor",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0112",
+      "region": "Toshkent shahri",
+      "district": "Yashnobod tumani",
+      "name": "QO’YLIQ",
+      "address": "Toshkent, Farg’ona yo’li ko’chasi, 4-uy, 3-xona. Mo’ljal: Bazar ro’parasi",
+      "landmark": "Korzinka",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0127",
+      "region": "Toshkent shahri",
+      "district": "Yashnobod tumani",
+      "name": "KADISHEVA",
+      "address": "Yashnobod tumani, 2-Aviasozlar mavzesi, 40-uy, 2-xonadon",
+      "landmark": "Yashnobod to’yxonasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0145",
+      "region": "Toshkent shahri",
+      "district": "Yashnobod tumani",
+      "name": "MAHTUMQULI",
+      "address": "Yashnobod tumani, Mahtumquli ko’chasi, 117. Mo’ljal: Korzinka Aviator",
+      "landmark": "Korzinka Aviator",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0149",
+      "region": "Toshkent shahri",
+      "district": "Yashnobod tumani",
+      "name": "LISUNOVA",
+      "address": "Yashnobod tumani, Qorasuv ko’chasi, 33. Mo’ljal: Korzinka",
+      "landmark": "Korzinka",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0180",
+      "region": "Toshkent shahri",
+      "district": "Yashnobod tumani",
+      "name": "ROHAT",
+      "address": "Yashnobod tumani, Ohongaron shossesi, 105-uy. Mo’ljal: Rohat krugi",
+      "landmark": "Rohat krugi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0114",
+      "region": "Toshkent shahri",
+      "district": "Chilonzor tumani",
+      "name": "OQTEPA",
+      "address": "Chilonzor tumani, 7-mavze, 33-uy. Mo’ljal: Dentmed stom",
+      "landmark": "Dentmed Stom",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0117",
+      "region": "Toshkent shahri",
+      "district": "Chilonzor tumani",
+      "name": "ABU SAXIY",
+      "address": "Bunyodkor ko’chasi, 156A, Ye-blok, magazin Ye154",
+      "landmark": "Masjid",
+      "hours": {
+        "weekdays": "Du: Dam olish kuni; Se-Ju: 09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-18:00",
+        "lunch": "Dam olish kuni"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0120",
+      "region": "Toshkent shahri",
+      "district": "Chilonzor tumani",
+      "name": "BEK BARAKA",
+      "address": "Bek baraka bozori, 3-blok, 11-qator, 608-do’kon",
+      "landmark": "3-blok, 11-q, 608-do’kon",
+      "hours": {
+        "weekdays": "Du: Dam olish kuni; Se-Ju: 09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-18:00",
+        "lunch": "Dam olish kuni"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0122",
+      "region": "Toshkent shahri",
+      "district": "Chilonzor tumani",
+      "name": "CHILONZOR",
+      "address": "Chilonzor tumani, 1-mavze, 59-uy. Mo’ljal: Elektroset",
+      "landmark": "Elektroset",
+      "hours": {
+        "weekdays": "09:00-20:00",
+        "saturday": "09:00-20:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0132",
+      "region": "Toshkent shahri",
+      "district": "Chilonzor tumani",
+      "name": "CHO’PONOTA",
+      "address": "Chilonzor, Dilobod MFY, 6-mavze, 44-uy, 27-xonadon. Mo’ljal: Xo’jalik sudi",
+      "landmark": "Oliy Xo’jalik sudi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0140",
+      "region": "Toshkent shahri",
+      "district": "Chilonzor tumani",
+      "name": "ALGORITM",
+      "address": "Chilonzor tumani, Guliston ko’chasi, 59/2-uy. Mo’ljal: Ahmad Jo’ja ro’parasi",
+      "landmark": "Axmad Oltin Jo’ja",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0152",
+      "region": "Toshkent shahri",
+      "district": "Chilonzor tumani",
+      "name": "CHILONZOR PARLAMENT",
+      "address": "Chilonzor tumani, Al-Xorazmiy ko’chasi, 17-kv, 46. Mo’ljal: Al-Xorazmiy krugi",
+      "landmark": "Al-Xorazmiy krugi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0153",
+      "region": "Toshkent shahri",
+      "district": "Chilonzor tumani",
+      "name": "BEK BARAKA 2",
+      "address": "Bek baraka bozori, 11-qator, 770-do’kon",
+      "landmark": "Bek baraka bozori",
+      "hours": {
+        "weekdays": "Du: Dam olish kuni; Se-Ju: 09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-18:00",
+        "lunch": "Dam olish kuni"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0154",
+      "region": "Toshkent shahri",
+      "district": "Chilonzor tumani",
+      "name": "DO’STLIK BOZOR",
+      "address": "Do’stlik bozori, 41-2-35. Mo’ljal: Ipodrom bozori yonida",
+      "landmark": "Ipodrom bozori",
+      "hours": {
+        "weekdays": "Du: Dam olish kuni; Se-Ju: 09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-18:00",
+        "lunch": "Dam olish kuni"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0156",
+      "region": "Toshkent shahri",
+      "district": "Chilonzor tumani",
+      "name": "ALGORITM 2",
+      "address": "Chilonzor tumani, So’galli ko’chasi, 25-uy. Mo’ljal: Safia qarshisida",
+      "landmark": "Safia qarshisida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0161",
+      "region": "Toshkent shahri",
+      "district": "Chilonzor tumani",
+      "name": "NOVZA",
+      "address": "Chilonzor tumani, Bunyodkor ko’chasi, 2A-uy. Mo’ljal: Oltin markazi qarshisida",
+      "landmark": "Oltin markazi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0167",
+      "region": "Toshkent shahri",
+      "district": "Chilonzor tumani",
+      "name": "CHILONZOR METRO",
+      "address": "Chilonzor tumani, 16-mavze, 11-uy. Mo’ljal: Bahor arka ro’parasida",
+      "landmark": "Bahor arka ro’parasida",
+      "hours": {
+        "weekdays": "24/7",
+        "saturday": "24/7",
+        "sunday": "24/7",
+        "lunch": "Dam olish kuni"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0175",
+      "region": "Toshkent shahri",
+      "district": "Chilonzor tumani",
+      "name": "ALFA SAVDO MARKAZI BTS",
+      "address": "ALFA TRADE CENTER, 1-etaj, 41-do’kon",
+      "landmark": "Abu Saxiy ro’parasida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-18:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0196",
+      "region": "Toshkent shahri",
+      "district": "Chilonzor tumani",
+      "name": "QO’QON BOZOR",
+      "address": "Toshkent shahri, Chilonzor tumani, Ippodrom Qo’qon bozor",
+      "landmark": "Ippodrom Qo’qon bozori",
+      "hours": {
+        "weekdays": "Du: Dam olish kuni; Se-Ju: 09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-18:00",
+        "lunch": "Dam olish kuni"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "01102",
+      "region": "Toshkent shahri",
+      "district": "Chilonzor tumani",
+      "name": "QATORTOL",
+      "address": "Chilonzor tumani, Qatortol 1-tor ko’chasi. Mo’ljal: Oqtepa lavash",
+      "landmark": "Oqtepa Lavash yonida",
+      "hours": {
+        "weekdays": "09:00-20:00",
+        "saturday": "09:00-20:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "01107",
+      "region": "Toshkent shahri",
+      "district": "Chilonzor tumani",
+      "name": "BEK BARAKA 3",
+      "address": "Chilonzor tumani, Bek-baraka bozori, 11-qator, 613-do’kon",
+      "landmark": "11-qator, 613-do’kon",
+      "hours": {
+        "weekdays": "Du: Dam olish kuni; Se-Ju: 09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-18:00",
+        "lunch": "Dam olish kuni"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0134",
+      "region": "Toshkent shahri",
+      "district": "Yangihayot tumani",
+      "name": "TASHKENT INDEX",
+      "address": "Yangihayot tumani, Rayxon ko’chasi, C01-blok, 1154-do’kon. Mo’ljal: TashINDEX",
+      "landmark": "TashINDEX",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0142",
+      "region": "Toshkent shahri",
+      "district": "Yangihayot tumani",
+      "name": "YANGI HAYOT SPUTNIK",
+      "address": "Yangihayot tumani, Do’stlik ko’chasi, 2A. Mo’ljal: Shedevr restorani",
+      "landmark": "Shedevr restoran ro’parasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0177",
+      "region": "Toshkent shahri",
+      "district": "Yangihayot tumani",
+      "name": "YANGI CHOSHTEPA",
+      "address": "Yangihayot tumani, Yangi Choshtepa, Uzar ko’chasi, 8-uy",
+      "landmark": "Xoztovar",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0193",
+      "region": "Toshkent shahri",
+      "district": "Yangihayot tumani",
+      "name": "YANGI DARXON",
+      "address": "Toshkent shahri, Yangihayot tumani, Navroz ko’chasi, 52-uy. Mo’ljal: JV ASIA TRADE",
+      "landmark": "JV ASIA TRADE ro’parasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0178",
+      "region": "Toshkent shahri",
+      "district": "Bektemir tumani",
+      "name": "BEKTEMIR",
+      "address": "Bektemir tumani, Bektemir ko’chasi, 92-a uy. Mo’ljal: Bektemir Hostel yonida",
+      "landmark": "Bektemir Hostel",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "0189",
+      "region": "Toshkent shahri",
+      "district": "Bektemir tumani",
+      "name": "VODNIK",
+      "address": "Bektemir tumani, Vodnik dahasi, 77-uy. Mo’ljal: Ilm-ziyo o’quv markazi yoni",
+      "landmark": "Ilm-ziyo o’quv markazi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8001",
+      "region": "Buxoro viloyati",
+      "district": "Buxoro shahar",
+      "name": "BUXORO",
+      "address": "Buxoro shahri, Bahouddin Naqshband ko’chasi, 309/1. Mo’ljal: Sherbudin restoran",
+      "landmark": "Sherbudin restoran",
+      "hours": {
+        "weekdays": "08:00-21:00",
+        "saturday": "08:00-21:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8003",
+      "region": "Buxoro viloyati",
+      "district": "Buxoro shahar",
+      "name": "BUXORO 5-MKR",
+      "address": "Buxoro shahri, A. Somiy ko’chasi, 6A-17-uy. Mo’ljal: Ped institut ro’parasi",
+      "landmark": "Ped institut ro’parasi",
+      "hours": {
+        "weekdays": "09:00-19:00",
+        "saturday": "09:00-19:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8005",
+      "region": "Buxoro viloyati",
+      "district": "Buxoro shahar",
+      "name": "BUXORO GORGAZ",
+      "address": "Buxoro shahri, Mustaqilligi ko’chasi. Mo’ljal: \"Steyk house\" yonida",
+      "landmark": "\"Steyk house\" yonida",
+      "hours": {
+        "weekdays": "09:00-19:00",
+        "saturday": "09:00-19:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8008",
+      "region": "Buxoro viloyati",
+      "district": "Buxoro shahar",
+      "name": "BUXORO VOKZAL",
+      "address": "Buxoro shahri, O. Eshonov ko’chasi, 10-uy, 9-xonadon",
+      "landmark": "Mediapark ro’parasida",
+      "hours": {
+        "weekdays": "09:00-19:00",
+        "saturday": "09:00-19:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8018",
+      "region": "Buxoro viloyati",
+      "district": "Buxoro shahar",
+      "name": "BUXORO RAYMAG",
+      "address": "Buxoro shahri, S. Murodov ko’chasi, 90-uy. Mo’ljal: Mo Salax osh markazi yoni",
+      "landmark": "Mo Salax osh markazi",
+      "hours": {
+        "weekdays": "09:00-19:00",
+        "saturday": "09:00-19:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8020",
+      "region": "Buxoro viloyati",
+      "district": "Buxoro shahar",
+      "name": "CHINAR MALL",
+      "address": "Buxoro shahri, Alpomish ko’chasi, 203-uy. Mo’ljal: Chinar Mall",
+      "landmark": "Chinar Mall",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8025",
+      "region": "Buxoro viloyati",
+      "district": "Buxoro shahar",
+      "name": "FAYZOBOD",
+      "address": "Buxoro shahri, Bog’ishamol ko’chasi, 31A-uy. Mo’ljal: Saxarniy klinika",
+      "landmark": "Saxarniy Klinika",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8026",
+      "region": "Buxoro viloyati",
+      "district": "Buxoro shahar",
+      "name": "DILKUSHO",
+      "address": "Buxoro shahri, Dilkusho ko’chasi, 268-uy. Mo’ljal: Kopilka supermarket",
+      "landmark": "Kopilka supermarket",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8029",
+      "region": "Buxoro viloyati",
+      "district": "Buxoro shahar",
+      "name": "BUXORO KRITIY",
+      "address": "Buxoro shahri, I. Mo’minov ko’chasi, 24-uy. Mo’ljal: Buxoro savdo majmuasi",
+      "landmark": "Buxoro savdo majmuasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8030",
+      "region": "Buxoro viloyati",
+      "district": "Buxoro shahar",
+      "name": "BUXORO MELODIYA AVTOBEKATI",
+      "address": "Buxoro shahri, Karimov ko’chasi. Mo’ljal: Salom Hayot savdo majmuasi yonida",
+      "landmark": "Salom Hayot majmua yon",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8036",
+      "region": "Buxoro viloyati",
+      "district": "Buxoro shahar",
+      "name": "BUXORO SAMARQAND DARVOZA",
+      "address": "Buxoro shahri, Yoshlik ko’chasi, 12-1-uy. Mo’ljal: Demir mehmonxona yonida",
+      "landmark": "Demir mehmonxona",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8007",
+      "region": "Buxoro viloyati",
+      "district": "Kogon shahar",
+      "name": "KOGON",
+      "address": "Buxoro viloyati, Kogon shahri, Buxoro shox ko’chasi, 19-uy. Mo’ljal: IIB ro’parasi",
+      "landmark": "IIB ro’parasi",
+      "hours": {
+        "weekdays": "09:00-21:00",
+        "saturday": "09:00-21:00",
+        "sunday": "09:00-19:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8013",
+      "region": "Buxoro viloyati",
+      "district": "Kogon shahar",
+      "name": "KOGON VOKZAL",
+      "address": "Kogon shahri, Mahmud Torobiy ko’chasi, 49-uy, 3. Mo’ljal: Street burger",
+      "landmark": "Street Burger",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8009",
+      "region": "Buxoro viloyati",
+      "district": "Vobkent tumani",
+      "name": "VOBKENT",
+      "address": "Vobkent tumani, Al Buxoriy ko’chasi. Mo’ljal: Hokimiyat ro’parasi",
+      "landmark": "Hokimiyat ro’parasida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8010",
+      "region": "Buxoro viloyati",
+      "district": "G’ijduvon tumani",
+      "name": "G’IJDUVON",
+      "address": "G’ijduvon tumani, Yusuf Hamadoniy ko’chasi, 74-uy",
+      "landmark": "Sharifjon Savdo Maj.",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8023",
+      "region": "Buxoro viloyati",
+      "district": "G’ijduvon tumani",
+      "name": "G’IJDUVON 2",
+      "address": "G’ijduvon tumani, Ulug’bek ko’chasi, 130-uy. Mo’ljal: Tez tibbiy yordam orqasi",
+      "landmark": "Tez tibbiy yordam orqasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8033",
+      "region": "Buxoro viloyati",
+      "district": "G’ijduvon tumani",
+      "name": "G’IJDUVON IPPADROM",
+      "address": "Buxoro viloyati, G’ijduvon tumani, Yusuf Hamadoniy ko’chasi. Mo’ljal: Ippadrom",
+      "landmark": "Ippadrom bozorida",
+      "hours": {
+        "weekdays": "Du: Dam olish kuni; Se-Ju: 09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-18:00",
+        "lunch": "Dam olish kuni"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8011",
+      "region": "Buxoro viloyati",
+      "district": "Buxoro tumani",
+      "name": "GALAOSIYO BUXORO",
+      "address": "Galaosiyo shahri, Buyuk ipak yo’li ko’chasi, 21-uy",
+      "landmark": "Muxayyo to’yxonasi yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8024",
+      "region": "Buxoro viloyati",
+      "district": "Buxoro tumani",
+      "name": "MADANIYAT CHORAXXA",
+      "address": "Buxoro tumani, M. Karimov ko’chasi, 93-uy. Mo’ljal: Madaniyat chorraxasi",
+      "landmark": "Madaniyat chorraxasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8012",
+      "region": "Buxoro viloyati",
+      "district": "Jondor tuman",
+      "name": "JONDOR",
+      "address": "Jondor tumani, Mahmud Torobiy ko’chasi, 209-uy",
+      "landmark": "Tuman hokimligi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8027",
+      "region": "Buxoro viloyati",
+      "district": "Jondor tuman",
+      "name": "JONDOR 2",
+      "address": "Jondor tumani, Navgedi ko’chasi, 1. Mo’ljal: Jondor savdo majmuasi qarshisi",
+      "landmark": "Jondor savdo majmuasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8014",
+      "region": "Buxoro viloyati",
+      "district": "Peshku tuman",
+      "name": "PESHKU",
+      "address": "Peshku tumani, Yangi bozor ko’chasi, 2-uy. Mo’ljal: Velomakon yonida",
+      "landmark": "Velomakon yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8031",
+      "region": "Buxoro viloyati",
+      "district": "Peshku tuman",
+      "name": "PESHKU 2",
+      "address": "Buxoro viloyati, Yangi bozor shahri, Peshku tumani, Ug’lon ko’chasi. Mo’ljal: Chorraha",
+      "landmark": "Chorraha",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8015",
+      "region": "Buxoro viloyati",
+      "district": "Qorako’l tumani",
+      "name": "QORAKO’L",
+      "address": "Qorako’l tumani, Ulug’bek ko’chasi, 48-uy. Mo’ljal: 15-maktab qarshisida",
+      "landmark": "15-Maktab qarshisida",
+      "hours": {
+        "weekdays": "09:00-19:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8017",
+      "region": "Buxoro viloyati",
+      "district": "Shofirkon tuman",
+      "name": "SHOFIRKON",
+      "address": "Shofirkon tumani, Mustaqillik ko’chasi. Mo’ljal: Mohitobon Masjidi",
+      "landmark": "Mohitobon Masjidi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8019",
+      "region": "Buxoro viloyati",
+      "district": "Romitan tumani",
+      "name": "ROMITAN",
+      "address": "Romitan tumani, Nurafshon ko’chasi, 259-uy. Mo’ljal: Samiy oilaviy kiyim do’kon",
+      "landmark": "Samiy kiyim do’koni",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8035",
+      "region": "Buxoro viloyati",
+      "district": "Romitan tumani",
+      "name": "GAZLI",
+      "address": "Romitan tumani, Gazli MFY, A. Temur ko’chasi, 40-uy. Mo’ljal: Markaziy poliklinika",
+      "landmark": "Markaziy poliklinika yon",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8021",
+      "region": "Buxoro viloyati",
+      "district": "Qorovulbozor tuman",
+      "name": "QOROVULBOZOR",
+      "address": "Qorovulbozor tumani, Navoiy ko’chasi, 12-uy. Mo’ljal: Dehqon bozor",
+      "landmark": "Dehqon bozor",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8022",
+      "region": "Buxoro viloyati",
+      "district": "Olot tumani",
+      "name": "OLOT",
+      "address": "Olot tumani, Olot shox ko’chasi. Mo’ljal: Techno zone",
+      "landmark": "Techno zone",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8028",
+      "region": "Buxoro viloyati",
+      "district": "Kogon tumani",
+      "name": "YANGI HAYOT",
+      "address": "Kogon tumani, Amir Temur ko’chasi, 63-uy. Mo’ljal: Yangi saroy to’yxonasi",
+      "landmark": "Yangi saroy to’yxona",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "3001",
+      "region": "Samarqand viloyati",
+      "district": "Samarqand shahri",
+      "name": "M BARAKA SAM",
+      "address": "Samarqand shahri, Said Baraka ko’chasi, 8-uy. Mo’ljal: Avtomoyka",
+      "landmark": "Avtomoyka yonida",
+      "hours": {
+        "weekdays": "08:00-22:00",
+        "saturday": "08:00-22:00",
+        "sunday": "09:00-18:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "3002",
+      "region": "Samarqand viloyati",
+      "district": "Samarqand shahri",
+      "name": "SAGDIANA",
+      "address": "Samarqand shahri, Abu Bakir Roziy ko’chasi. Mo’ljal: Sagdiana Masjid yonida",
+      "landmark": "Sagdiana masjid",
+      "hours": {
+        "weekdays": "08:00-22:00",
+        "saturday": "08:00-22:00",
+        "sunday": "09:00-18:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "3016",
+      "region": "Samarqand viloyati",
+      "district": "Samarqand shahri",
+      "name": "SAMARKAND SIYOB",
+      "address": "Samarqand shahri, Rudakiy ko’chasi, 277-uy. Mo’ljal: Kohinur Plaza qarshisi",
+      "landmark": "Kohinur Plaza qarshisida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "3023",
+      "region": "Samarqand viloyati",
+      "district": "Samarqand shahri",
+      "name": "ULUG’BEK",
+      "address": "Samarqand shahri, Toshkent trakt ko’chasi, 55a-uy. Mo’ljal: Afruza hotel",
+      "landmark": "Afruza hotel",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "3028",
+      "region": "Samarqand viloyati",
+      "district": "Samarqand shahri",
+      "name": "SAMARQAND",
+      "address": "Samarqand shahri, Abu Rayxon ko’chasi, 196-uy. Mo’ljal: Choy fabrikasi",
+      "landmark": "Choy fabrika",
+      "hours": {
+        "weekdays": "09:00-22:00",
+        "saturday": "09:00-22:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "3043",
+      "region": "Samarqand viloyati",
+      "district": "Samarqand shahri",
+      "name": "SAMARQAND YANGIBOZOR",
+      "address": "Samarqand shahri, U. Jo’raqulov ko’chasi. Mo’ljal: Yangi bozor orqa darvozasi",
+      "landmark": "Yangi bozor orqa darvozasi",
+      "hours": {
+        "weekdays": "Du: Dam olish kuni; Se-Ju: 09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-18:00",
+        "lunch": "Dam olish kuni"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "3045",
+      "region": "Samarqand viloyati",
+      "district": "Samarqand shahri",
+      "name": "FIRDAVSIY",
+      "address": "Samarqand shahri, Gagarina ko’chasi, 155-uy. Mo’ljal: Rustam Shurbo ro’parasi",
+      "landmark": "Rustam Shurbo ro’parasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "3050",
+      "region": "Samarqand viloyati",
+      "district": "Samarqand shahri",
+      "name": "SATTEPO",
+      "address": "Sattepo MFY, Turkiston ko’chasi, 145D-uy. Mo’ljal: Tramvay yo’li",
+      "landmark": "Tramvay yo’li",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "3051",
+      "region": "Samarqand viloyati",
+      "district": "Samarqand shahri",
+      "name": "MOTRID QORASUV",
+      "address": "Samarqand shahri, Qorasuv massivi, 159-uy. Mo’ljal: Afruza market",
+      "landmark": "Afruza market",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "3005",
+      "region": "Samarqand viloyati",
+      "district": "Oqdaryo tumani",
+      "name": "OQDARYO",
+      "address": "Oqdaryo tumani, A. Temur ko’chasi, 60-uy. Mo’ljal: Hokimiyat",
+      "landmark": "Hokimiyat",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "3006",
+      "region": "Samarqand viloyati",
+      "district": "Kattaqo’rg’on shahri",
+      "name": "KATTAQO’RG’ON",
+      "address": "Kattaqo’rg’on shahri, Qoradaryo ko’chasi, 7D-uy. Mo’ljal: Bozor ro’parasi",
+      "landmark": "Bozor ro’parasi",
+      "hours": {
+        "weekdays": "09:00-20:00",
+        "saturday": "09:00-20:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "3046",
+      "region": "Samarqand viloyati",
+      "district": "Kattaqo’rg’on shahri",
+      "name": "KATTAQO’RG’ON (NURXON)",
+      "address": "Kattaqo’rg’on shahri, A. Navoiy ko’chasi. Mo’ljal: Motam saroy ona haykali",
+      "landmark": "Motam saroy ona haykali",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "3010",
+      "region": "Samarqand viloyati",
+      "district": "Urgut tumani",
+      "name": "URGUT",
+      "address": "Urgut tumani, Navoiyshox 1. Mo’ljal: 404 Burger oldi",
+      "landmark": "404 Burger oldi",
+      "hours": {
+        "weekdays": "09:00-20:00",
+        "saturday": "09:00-20:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "3026",
+      "region": "Samarqand viloyati",
+      "district": "Urgut tumani",
+      "name": "URGUT YANGIBOZOR BTS",
+      "address": "Urgut tumani, Amir Temur ko’chasi. Mo’ljal: Urgut city",
+      "landmark": "Urgut city",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "3049",
+      "region": "Samarqand viloyati",
+      "district": "Urgut tumani",
+      "name": "URGUT YANGI BOZOR ICHI",
+      "address": "Urgut yangi bozor, 18-sektor, 44-do’kon",
+      "landmark": "18-sektor, 44 do’kon",
+      "hours": {
+        "weekdays": "Du-Chor: 09:00-18:00; Pay: Dam olish kuni; Ju-Yak: 09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-18:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "3011",
+      "region": "Samarqand viloyati",
+      "district": "Payariq tuman",
+      "name": "PAYARIQ(CHELAK)",
+      "address": "Chelak shahri, U. Yusupova ko’chasi. Mo’ljal: Temir Hoji Somsa",
+      "landmark": "Temir Hoji Somsa",
+      "hours": {
+        "weekdays": "09:00-20:00",
+        "saturday": "09:00-20:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "3037",
+      "region": "Samarqand viloyati",
+      "district": "Payariq tuman",
+      "name": "NARIMON",
+      "address": "Payariq tumani, Xalqobod ko’chasi, 2-uy. Mo’ljal: Narimon dehqon bozor yonida",
+      "landmark": "Dehqon bozor yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "3012",
+      "region": "Samarqand viloyati",
+      "district": "Jomboy tuman",
+      "name": "JOMBOY",
+      "address": "Jomboy tumani, Samarqand ko’chasi, 19-uy",
+      "landmark": "Prokat Stol-stul",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "3025",
+      "region": "Samarqand viloyati",
+      "district": "Jomboy tuman",
+      "name": "JOMBOY SENTR",
+      "address": "Jomboy tumani, Toshkent ko’chasi, 150-uy. Mo’ljal: Tamanno restorani oldida",
+      "landmark": "Tamanno restorani",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "3036",
+      "region": "Samarqand viloyati",
+      "district": "Jomboy tuman",
+      "name": "FARXOD SHAHARCHA",
+      "address": "Jomboy tumani, Farxod ko’chasi, 30a-uy. Mo’ljal: Yakkasaroy restorani",
+      "landmark": "Yakkasaroy restorani",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "3014",
+      "region": "Samarqand viloyati",
+      "district": "Samarqand tumani",
+      "name": "SELSKIY SAM",
+      "address": "Samarqand tumani, Usmon Yusupov ko’chasi, 137-uy. Mo’ljal: Amina Go’sht Markazi",
+      "landmark": "Amina Go’sht markazi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "3019",
+      "region": "Samarqand viloyati",
+      "district": "Samarqand tumani",
+      "name": "SAMARQAND CITY",
+      "address": "Samarqand tumani, U. Jo’raqulov ko’chasi, 205-uy. Mo’ljal: Imom A’zam jome masjidi",
+      "landmark": "Imom A’zam masjidi",
+      "hours": {
+        "weekdays": "09:00-20:00",
+        "saturday": "09:00-20:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "3027",
+      "region": "Samarqand viloyati",
+      "district": "Samarqand tumani",
+      "name": "OQMASJID",
+      "address": "Samarqand tumani, Toshkent ko’chasi, 100-uy. Mo’ljal: 21-maktab qarshisi",
+      "landmark": "21-maktab qarshisida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "3038",
+      "region": "Samarqand viloyati",
+      "district": "Samarqand tumani",
+      "name": "SUPER",
+      "address": "Samarqand tumani, Narpayskaya ko’chasi. Mo’ljal: Dilshod restaurant qarshisi",
+      "landmark": "Dilshod restaurant qarshisi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "3039",
+      "region": "Samarqand viloyati",
+      "district": "Samarqand tumani",
+      "name": "EHTIYOT QISMLARI BOZORI",
+      "address": "Samarqand tumani, Ehtiyot qismlari bozori. Mo’ljal: 1-sektor 14-do’kon",
+      "landmark": "1-sektor 14-do’kon",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "3015",
+      "region": "Samarqand viloyati",
+      "district": "Pastdarg’om tumani",
+      "name": "JUMA SHAHAR",
+      "address": "Pastdarg’om tumani, Amir Temur ko’chasi, 32-uy. Mo’ljal: Yoshlar bog’i qarshisida",
+      "landmark": "Yoshlar bog’i qarshisida",
+      "hours": {
+        "weekdays": "09:00-19:00",
+        "saturday": "09:00-19:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "3035",
+      "region": "Samarqand viloyati",
+      "district": "Pastdarg’om tumani",
+      "name": "CHARXIN",
+      "address": "Pastdarg’om tumani, M. Ulug’bek ko’chasi, 12-uy. Mo’ljal: Oltin Saroy kafe qarshisi",
+      "landmark": "Oltin Saroy kafe qarshi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "3052",
+      "region": "Samarqand viloyati",
+      "district": "Pastdarg’om tumani",
+      "name": "PASTDARG’OM BUYUM BOZOR",
+      "address": "Pastdarg’om tumani, Yangi bozor ko’chasi, 111-uy. Mo’ljal: Florida restoran yonida",
+      "landmark": "Florida restoran yoni",
+      "hours": {
+        "weekdays": "Du: Dam olish kuni; Se-Ju: 09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-18:00",
+        "lunch": "Dam olish kuni"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "3017",
+      "region": "Samarqand viloyati",
+      "district": "Toyloq tumani",
+      "name": "TOYLOQ",
+      "address": "Toyloq tumani, Bog’ichinor ko’chasi, 2-uy. Mo’ljal: Konserva zavod ro’parasi",
+      "landmark": "Konserva zavod ro’parasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "3048",
+      "region": "Samarqand viloyati",
+      "district": "Toyloq tumani",
+      "name": "Bitonka KRUG",
+      "address": "Samarqand viloyati, Toyloq tumani, Vorsin halqa yo’li, 1-uy. Mo’ljal: Toyloq krug",
+      "landmark": "Toyloq krug",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "3018",
+      "region": "Samarqand viloyati",
+      "district": "Narpay tumani",
+      "name": "NARPAY",
+      "address": "Narpay tumani, Mirbozor, Salovat MFY, 2-uy. Mo’ljal: Gilam do’kon yonida",
+      "landmark": "Gilam do’kon yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "3047",
+      "region": "Samarqand viloyati",
+      "district": "Narpay tumani",
+      "name": "NARPAY OQTOSH",
+      "address": "Samarqand viloyati, Narpay tumani, Oqtosh shahri, Ismoil Buxoriy ko’chasi. Mo’ljal: Sud yonida",
+      "landmark": "Sud binosi yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "3020",
+      "region": "Samarqand viloyati",
+      "district": "Nurobod tumani",
+      "name": "NUROBOD",
+      "address": "Nurobod tumani, Amir Temur ko’chasi, 4-uy. Mo’ljal: Uzum market yonida",
+      "landmark": "Uzum market yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "3021",
+      "region": "Samarqand viloyati",
+      "district": "Ishtixon tumani",
+      "name": "ISHTIXON",
+      "address": "Ishtixon tumani, Mustaqillik ko’chasi, 23-uy. Mo’ljal: Oybek osh markazi",
+      "landmark": "Oybek osh markazi",
+      "hours": {
+        "weekdays": "09:00-20:00",
+        "saturday": "09:00-20:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "3041",
+      "region": "Samarqand viloyati",
+      "district": "Ishtixon tumani",
+      "name": "MITAN",
+      "address": "Ishtixon tumani, Mitan MFY, A. Temur ko’chasi, 3-uy. Mo’ljal: Ravza yonida",
+      "landmark": "Ravza yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "3022",
+      "region": "Samarqand viloyati",
+      "district": "Bulung’ur tumani",
+      "name": "BULUNG’UR",
+      "address": "Bulung’ur tumani, O’zbekiston ko’chasi, 1-uy. Mo’ljal: Shodlik to’yxona ro’parasi",
+      "landmark": "Shodlik to’yxona ro’parasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "3024",
+      "region": "Samarqand viloyati",
+      "district": "Kattaqo’rg’on tuman",
+      "name": "PAYSHANBA KATTAQO’RG’ON",
+      "address": "Kattaqo’rg’on tumani, Payshanba shahri, A. Navoiy ko’chasi. Mo’ljal: Turk brend binosi",
+      "landmark": "Turk brend do’koni",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "3040",
+      "region": "Samarqand viloyati",
+      "district": "Kattaqo’rg’on tuman",
+      "name": "KADAN",
+      "address": "Kattaqo’rg’on tumani, A. Navoiy shox ko’chasi. Mo’ljal: DXA ro’parasida",
+      "landmark": "DXA ro’parasida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "3029",
+      "region": "Samarqand viloyati",
+      "district": "Paxtachi tuman",
+      "name": "PAXTACHI",
+      "address": "Paxtachi tumani, Ziyovuddin shahri. Mo’ljal: Hokimiyat binosi yonida",
+      "landmark": "Hokimiyat binosi yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "3030",
+      "region": "Samarqand viloyati",
+      "district": "Qo’shrobot tumani",
+      "name": "QO’SHROBOT",
+      "address": "Qo’shrobot tumani, Bobur ko’chasi, 10-uy. Mo’ljal: Tuman Avtoshoxbekati",
+      "landmark": "Tuman Avtoshoxbekati",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8508",
+      "region": "Navoiy viloyati",
+      "district": "Navoiy shahar",
+      "name": "NAVOIY",
+      "address": "Navoiy shahri, I. Karimov ko’chasi, 120A-uy, 92-xonadon. Mo’ljal: Leon bekati ro’parasida",
+      "landmark": "Leon bekati ro’parasi",
+      "hours": {
+        "weekdays": "08:00-21:00",
+        "saturday": "08:00-18:00",
+        "sunday": "08:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8509",
+      "region": "Navoiy viloyati",
+      "district": "Navoiy shahar",
+      "name": "NAVOI (VOSXOD)",
+      "address": "Navoiy shahri, Energetik, 1-uy, 7-xonadon. Mo’ljal: Master Kabob",
+      "landmark": "Master Kabob",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8517",
+      "region": "Navoiy viloyati",
+      "district": "Navoiy shahar",
+      "name": "NAVOIY (YANGIBOZOR)",
+      "address": "Navoiy shahri, Yangibozor. Mo’ljal: Shirinlik bozori darvozasi qatorida",
+      "landmark": "Shirinlik bozori",
+      "hours": {
+        "weekdays": "09:00-19:00",
+        "saturday": "09:00-19:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8522",
+      "region": "Navoiy viloyati",
+      "district": "Navoiy shahar",
+      "name": "NAVOIY (SHODLIK)",
+      "address": "Navoiy shahri, Shodlik ko’chasi, 1-uy. Mo’ljal: UVD ro’parasida",
+      "landmark": "UVD ro’parasida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8523",
+      "region": "Navoiy viloyati",
+      "district": "Navoiy shahar",
+      "name": "NAVOIY MIB",
+      "address": "Navoiy shahri, Mahmud Torobiy shoh ko’chasi, 116-uy. Mo’ljal: Shahar MIB",
+      "landmark": "Shahar MIB ro’parasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8511",
+      "region": "Navoiy viloyati",
+      "district": "Qiziltepa tuman",
+      "name": "QIZILTEPA",
+      "address": "Qiziltepa tumani, \"Sozlab Ol\" savdo. Mo’ljal: Istiqlol to’yxona qarshisida",
+      "landmark": "1-qavatda",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8518",
+      "region": "Navoiy viloyati",
+      "district": "Qiziltepa tuman",
+      "name": "QIZILTEPA (VANG’OZI)",
+      "address": "Qiziltepa tumani, Vang’ozi ko’chasi. Mo’ljal: \"BIR ZUMDA\" oshxona qarshisida",
+      "landmark": "\"BIR ZUMDA\" oshxonasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8525",
+      "region": "Navoiy viloyati",
+      "district": "Qiziltepa tuman",
+      "name": "TOSHRABOT",
+      "address": "Navoiy viloyati, Qiziltepa tumani, Toshrabot qo’rg’oni. Mo’ljal: Lazzat market",
+      "landmark": "Lazzat market",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8512",
+      "region": "Navoiy viloyati",
+      "district": "Navbahor tumani",
+      "name": "NAVBAHOR",
+      "address": "Navbahor tumani, Markaziy Beshrabot. Mo’ljal: Anor kafe qarshisida",
+      "landmark": "Anor kafe qarshisida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8513",
+      "region": "Navoiy viloyati",
+      "district": "Zarafshon shahri",
+      "name": "ZARAFSHON",
+      "address": "Zarafshon shahri, 3-kichik tuman, Torgoviy sentr. Mo’ljal: Uzum market ro’parasi",
+      "landmark": "\"Uzum market\" ro’parasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8520",
+      "region": "Navoiy viloyati",
+      "district": "Zarafshon shahri",
+      "name": "13-MIKRARAYON",
+      "address": "Zarafshon shahri, 13-mikrarayon, 77-uy. Mo’ljal: Gold supermarket yonida",
+      "landmark": "Gold market yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8514",
+      "region": "Navoiy viloyati",
+      "district": "Nurota tumani",
+      "name": "NUROTA",
+      "address": "Nurota tumani, U. Yusupova, 69-uy. Mo’ljal: Tibbiyot birlashmasi yonida",
+      "landmark": "Tibbiyot birlashmasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8519",
+      "region": "Navoiy viloyati",
+      "district": "Nurota tumani",
+      "name": "G’OZG’ON",
+      "address": "G’ozg’on shahri, Mustaqillik ko’chasi, 65-uy. Mo’ljal: Dehqon bozor ro’parasida",
+      "landmark": "Dehqon bozor",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8528",
+      "region": "Navoiy viloyati",
+      "district": "Nurota tumani",
+      "name": "MUSTAQILLIK",
+      "address": "Nurota tumani, Afrosiyob ko’chasi, 196a-uy. Mo’ljal: Sanat Litseyi ro’parasi",
+      "landmark": "Sanat Litseyi ro’parasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8515",
+      "region": "Navoiy viloyati",
+      "district": "Xatirchi tuman",
+      "name": "XATIRCHI",
+      "address": "Xatirchi tumani, Eco bozor yoni. Mo’ljal: Dehqon bozor ichkarisida",
+      "landmark": "Dehqon bozori ichi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8526",
+      "region": "Navoiy viloyati",
+      "district": "Xatirchi tuman",
+      "name": "XATIRCHI LENIN CHORRAHA",
+      "address": "Navoiy viloyati, Xatirchi tumani, Tamabaxrin MFY, 99-uy. Mo’ljal: Lenin chorraha",
+      "landmark": "Lenin chorraha",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8516",
+      "region": "Navoiy viloyati",
+      "district": "Uchquduq tumani",
+      "name": "UCHQUDUQ",
+      "address": "Uchquduq tumani, A. Temur ko’chasi, 37-B uy. Mo’ljal: Qizilqum Jome Masjidi",
+      "landmark": "Qizilqum Jome Masjidi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8521",
+      "region": "Navoiy viloyati",
+      "district": "Konimex tumani",
+      "name": "KONIMEX",
+      "address": "Konimex tumani, Ibn Sino ko’chasi. Mo’ljal: Hokimiyat ro’parasida",
+      "landmark": "Hokimiyat ro’parasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8524",
+      "region": "Navoiy viloyati",
+      "district": "Konimex tumani",
+      "name": "ZAFAROBOD QO’RG’ONI",
+      "address": "Navoiy viloyati, Zafarobod, Konchilar ko’chasi, Markaziy bozor. Mo’ljal: Avtovokzal",
+      "landmark": "Avtovokzal",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "8527",
+      "region": "Navoiy viloyati",
+      "district": "Karmana tuman",
+      "name": "KARMANA",
+      "address": "Karmana tumani, Talqoq MFY, Kulollar 8. Mo’ljal: Karmana tuman 102",
+      "landmark": "Karmana tuman 102",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "2502",
+      "region": "Jizzax viloyati",
+      "district": "Jizzax shahar",
+      "name": "JIZZAX",
+      "address": "Jizzax shahri, Qassoblik mahallasi, Sh. Rashidov ko’chasi, 303-uy",
+      "landmark": "Industrial kollej",
+      "hours": {
+        "weekdays": "08:00-20:00",
+        "saturday": "08:00-20:00",
+        "sunday": "08:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "2507",
+      "region": "Jizzax viloyati",
+      "district": "Jizzax shahar",
+      "name": "OROM",
+      "address": "Jizzax shahri, Mustaqillik ko’chasi, 31-uy. Mo’ljal: \"Orom bouling\" orqasi",
+      "landmark": "Orom bouling orqasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "2516",
+      "region": "Jizzax viloyati",
+      "district": "Jizzax shahar",
+      "name": "JIZZAX MIKRORAYON",
+      "address": "Jizzax shahri, Qaliya ko’chasi, 32-uy, 58-xonadon. Mo’ljal: Yangi Carnaval savdo",
+      "landmark": "Yangi Carnaval savdo",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "2503",
+      "region": "Jizzax viloyati",
+      "district": "Zomin tumani",
+      "name": "ZOMIN",
+      "address": "Zomin tumani, Mustaqillik ko’chasi, 75. Mo’ljal: Elegant yonida",
+      "landmark": "Elegant",
+      "hours": {
+        "weekdays": "09:00-20:00",
+        "saturday": "09:00-20:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "2517",
+      "region": "Jizzax viloyati",
+      "district": "Zomin tumani",
+      "name": "DASHTOBOD",
+      "address": "Zomin tumani, Dashtobod shahri, Dashtobod ko’chasi, 61-uy. Mo’ljal: YusufAli ota savdo",
+      "landmark": "YusufAli ota savdo",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "2504",
+      "region": "Jizzax viloyati",
+      "district": "Sharof Rashidov tumani",
+      "name": "STANSIYA JIZ",
+      "address": "Sharof Rashidov tumani, A. Navoiy ko’chasi, 15-uy. Mo’ljal: Ko’ksaroy ro’parasida",
+      "landmark": "Ko’ksaroy ro’parasida",
+      "hours": {
+        "weekdays": "09:00-20:00",
+        "saturday": "09:00-20:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "2505",
+      "region": "Jizzax viloyati",
+      "district": "G’allaorol tumani",
+      "name": "G’ALLAOROL",
+      "address": "G’allaorol tumani, Mustaqillik ko’chasi, 13-uy. Mo’ljal: Ko’hinur to’yxonasi",
+      "landmark": "Ko’hinur to’yxona",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "2506",
+      "region": "Jizzax viloyati",
+      "district": "Paxtakor tumani",
+      "name": "PAXTAKOR",
+      "address": "Paxtakor tumani, Oltinkol MFY, 89-uy. Mo’ljal: Oson nasiya majmuasi",
+      "landmark": "Oson nasiya majmuasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "2508",
+      "region": "Jizzax viloyati",
+      "district": "Do’stlik tumani",
+      "name": "DO’STLIK",
+      "address": "Do’stlik tumani, Sariskov ko’chasi, 7-uy. Mo’ljal: Sport maktab chorrahasi",
+      "landmark": "Sport maktab chorrahasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "2509",
+      "region": "Jizzax viloyati",
+      "district": "Mirzacho’l tumani",
+      "name": "MIRZACHO’L",
+      "address": "Mirzacho’l tumani, Iqbol ko’chasi, 1-uy, 1-kv",
+      "landmark": "Mirzacho’l chorraxa",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "2510",
+      "region": "Jizzax viloyati",
+      "district": "Zarbdor tumani",
+      "name": "ZARBDOR",
+      "address": "Zarbdor tumani, Lalmikor m., A376. Mo’ljal: Fayz oilaviy kafes",
+      "landmark": "Fayz oilaviy kafesi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "2511",
+      "region": "Jizzax viloyati",
+      "district": "Baxmal tumani",
+      "name": "BAXMAL",
+      "address": "Baxmal tumani, Mustaqillik ko’chasi, 77-uy. Mo’ljal: Ishonch magazin",
+      "landmark": "Ishonch magazin",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "2512",
+      "region": "Jizzax viloyati",
+      "district": "Forish tumani",
+      "name": "FORISH",
+      "address": "Forish tumani, Fayzobod ko’chasi, 2-uy. Mo’ljal: Xonbandi bekati",
+      "landmark": "Xonbandi bekati",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "2513",
+      "region": "Jizzax viloyati",
+      "district": "Yangiobod tumani",
+      "name": "YANGIOBOD",
+      "address": "Yangiobod tumani, Mustaqillik ko’chasi, 12-uy. Mo’ljal: Tuman hokimiyati yonida",
+      "landmark": "Tuman hokimiyati yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "2514",
+      "region": "Jizzax viloyati",
+      "district": "Zafarobod tumani",
+      "name": "ZAFAROBOD",
+      "address": "Zafarobod tumani, Mustaqillik ko’chasi, 2-uy. Mo’ljal: Xalq banki yonida",
+      "landmark": "Xalq banki yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "2515",
+      "region": "Jizzax viloyati",
+      "district": "Arnasoy tumani",
+      "name": "ARNASOY",
+      "address": "Arnasoy tumani, G’oliblar shahri, Alpomish ko’chasi, 3-uy. Mo’ljal: 8-maktab ro’parasi",
+      "landmark": "8-maktab ro’parasida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7001",
+      "region": "Qashqadaryo viloyati",
+      "district": "Qarshi shahar",
+      "name": "QARSHI",
+      "address": "Qarshi shahri, 5-mikrorayon, Nasaf ko’chasi. Mo’ljal: Nikoh uyi orqa tomoni",
+      "landmark": "Nikoh uyi",
+      "hours": {
+        "weekdays": "08:00-01:00",
+        "saturday": "08:00-01:00",
+        "sunday": "09:00-18:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7005",
+      "region": "Qashqadaryo viloyati",
+      "district": "Qarshi shahar",
+      "name": "QARSHI (YANGIBOZOR)",
+      "address": "Qarshi shahri, markaziy savdo paviloni, 1/202. Mo’ljal: Bozor darvozasi",
+      "landmark": "markaziy bozor",
+      "hours": {
+        "weekdays": "Du: Dam olish kuni; Se-Ju: 09:00-18:00",
+        "saturday": "09:00-16:00",
+        "sunday": "09:00-18:00",
+        "lunch": "Dam olish kuni"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7028",
+      "region": "Qashqadaryo viloyati",
+      "district": "Qarshi shahar",
+      "name": "QARSHI PEDINSTITUT",
+      "address": "Qarshi shahri, A. Temur ko’chasi, 110-uy. Mo’ljal: QarDU eski darvozasi yonida",
+      "landmark": "QarDU eski darvozasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7029",
+      "region": "Qashqadaryo viloyati",
+      "district": "Qarshi shahar",
+      "name": "QARSHI ESKI SHAHAR",
+      "address": "Qarshi shahri, Islom Karimov ko’chasi, 347-uy. Mo’ljal: Korzinka qarshisi",
+      "landmark": "Korzinka qarshisi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7032",
+      "region": "Qashqadaryo viloyati",
+      "district": "Qarshi shahar",
+      "name": "QARSHI Hokimiyat",
+      "address": "Qarshi shahri, 4-mitti tuman, 2-uy. Mo’ljal: Hokimiyat binosi ro’parasi",
+      "landmark": "hokimiyat bino ro’parasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7003",
+      "region": "Qashqadaryo viloyati",
+      "district": "Shahrisabz shahri",
+      "name": "SHAHRISABZ",
+      "address": "Shahrisabz shahri, Ipak yo’li ko’chasi, 360-uy. Mo’ljal: Yangi Masjid",
+      "landmark": "Yangi Masjid yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7017",
+      "region": "Qashqadaryo viloyati",
+      "district": "Shahrisabz shahri",
+      "name": "SHAHRISABZ TOJMAHAL",
+      "address": "Shahrisabz shahri, Ipak yo’li ko’chasi, 278. Mo’ljal: Tojmahal restoran qarshi",
+      "landmark": "Tojmahal to’yxonasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7006",
+      "region": "Qashqadaryo viloyati",
+      "district": "Chiroqchi tumani",
+      "name": "CHIROQCHI",
+      "address": "Chiroqchi tumani, Mustaqillik ko’chasi. Mo’ljal: Xalq qabulxonasi",
+      "landmark": "Xalq qabulxonasi yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-16:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7007",
+      "region": "Qashqadaryo viloyati",
+      "district": "Kitob tuman",
+      "name": "KITOB",
+      "address": "Kitob tumani, G. Jo’rayev ko’chasi, 21-uy. Mo’ljal: IIB",
+      "landmark": "IIB",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-16:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7008",
+      "region": "Qashqadaryo viloyati",
+      "district": "Muborak tumani",
+      "name": "MUBORAK",
+      "address": "Muborak tumani, Begzod ko’chasi, 4-uy. Mo’ljal: Trastbank ATB",
+      "landmark": "Trastbank ATB yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-16:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7009",
+      "region": "Qashqadaryo viloyati",
+      "district": "Qarshi tuman",
+      "name": "BESHKENT",
+      "address": "Qarshi tumani, Beshkent, Mustaqillik ko’chasi, 41. Mo’ljal: Tuman hokimligi",
+      "landmark": "Tuman hokimligi yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-16:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7011",
+      "region": "Qashqadaryo viloyati",
+      "district": "G’uzor tumani",
+      "name": "G’UZOR",
+      "address": "G’uzor tumani, O’zbekiston ko’chasi, 57-uy. Mo’ljal: Kadastr bo’limi ro’parasi",
+      "landmark": "Kadastr ro’parasida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7012",
+      "region": "Qashqadaryo viloyati",
+      "district": "Koson tuman",
+      "name": "KOSON",
+      "address": "Koson tumani, Mustaqillik ko’chasi, 15-uy. Mo’ljal: Universalbank ATB yonida",
+      "landmark": "Universalbank yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7014",
+      "region": "Qashqadaryo viloyati",
+      "district": "Yakkabog’ tuman",
+      "name": "YAKKABOG’",
+      "address": "Yakkabog’ tumani, Amir Temur ko’chasi, 25. Mo’ljal: Comfort plus savdo komleksi",
+      "landmark": "Comfort plus savdo kompl",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7023",
+      "region": "Qashqadaryo viloyati",
+      "district": "Yakkabog’ tuman",
+      "name": "ECO BOZOR",
+      "address": "Yakkabog’ tumani, Ayg’irko’l ko’chasi, 212-uy. Mo’ljal: Eco bozor yonida",
+      "landmark": "Eco bozor yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7015",
+      "region": "Qashqadaryo viloyati",
+      "district": "Shahrisabz tuman",
+      "name": "CHORSHANBE SHAHRISABZ",
+      "address": "Shahrisabz tumani, Zilol ko’chasi, 1-uy. Mo’ljal: Tuman tibbiyot birlashma",
+      "landmark": "Tuman tibbiyot birlashma",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7016",
+      "region": "Qashqadaryo viloyati",
+      "district": "Qamashi tuman",
+      "name": "QAMASHI",
+      "address": "Qamashi tumani, Amir Temur. Mo’ljal: Izmir magazini yonida",
+      "landmark": "Izmir magazini yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7018",
+      "region": "Qashqadaryo viloyati",
+      "district": "Ko’kdala tumani",
+      "name": "KO’KDALA",
+      "address": "Ko’kdala tumani, Erkin Vohidov ko’chasi, 38-uy",
+      "landmark": "avia kassa oldi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7019",
+      "region": "Qashqadaryo viloyati",
+      "district": "Dehqonobod tuman",
+      "name": "DEHQONOBOD",
+      "address": "Dehqonobod tumani, Guliston ko’chasi, 40-uy. Mo’ljal: Tuman shifoxonasi qarshisi",
+      "landmark": "Tuman shifoxonasi yoni",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7025",
+      "region": "Qashqadaryo viloyati",
+      "district": "Kasbi tuman",
+      "name": "KASBI",
+      "address": "Kasbi tumani, Mug’lon QFY, 3-mitti tuman, 5-uy. Mo’ljal: DHM ro’parasi",
+      "landmark": "DHM ro’parasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7031",
+      "region": "Qashqadaryo viloyati",
+      "district": "Nishon tuman",
+      "name": "NISHON",
+      "address": "Qashqadaryo viloyati, Nishon tumani, Mustaqillik ko’chasi. Mo’ljal: Ona xaykal ro’parasi",
+      "landmark": "Ona xaykal ro’parasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "2002",
+      "region": "Sirdaryo viloyati",
+      "district": "Sirdaryo tumani",
+      "name": "BAXT",
+      "address": "Sirdaryo tumani, Baxt shahri, Ulug’yo’l ko’chasi, 159-uy. Mo’ljal: Turon to’yxonasi",
+      "landmark": "Turon to’yxonasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "2013",
+      "region": "Sirdaryo viloyati",
+      "district": "Sirdaryo tumani",
+      "name": "SIRDARYO",
+      "address": "Sirdaryo tumani, O’zbekiston ko’chasi, 198-uy. Mo’ljal: Best market",
+      "landmark": "Best market",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "2003",
+      "region": "Sirdaryo viloyati",
+      "district": "Guliston shahri",
+      "name": "GULISTON",
+      "address": "Guliston shahri, O’zbekiston ko’chasi, 3-17. Mo’ljal: Anorbank ro’parasida",
+      "landmark": "Anorbank ro’parasida",
+      "hours": {
+        "weekdays": "09:00-21:00",
+        "saturday": "09:00-21:00",
+        "sunday": "09:00-21:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "2009",
+      "region": "Sirdaryo viloyati",
+      "district": "Guliston shahri",
+      "name": "GULISTON VOKZAL",
+      "address": "Guliston shahri, Sayxun shox ko’chasi, 3A. Mo’ljal: Vokzal",
+      "landmark": "Vokzal",
+      "hours": {
+        "weekdays": "09:00-21:00",
+        "saturday": "09:00-21:00",
+        "sunday": "09:00-21:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "2014",
+      "region": "Sirdaryo viloyati",
+      "district": "Guliston shahri",
+      "name": "GULISTON ASR",
+      "address": "Sirdaryo viloyati, Guliston shahri, Asr ko’chasi. Mo’ljal: MCHS ro’parasida",
+      "landmark": "MCHS ro’parasida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "2004",
+      "region": "Sirdaryo viloyati",
+      "district": "Yangiyer tumani",
+      "name": "YANGIYER",
+      "address": "Yangiyer tumani, Gulshan ko’chasi. Mo’ljal: Krug Eski Artel",
+      "landmark": "Krug Eski Artel magazin",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "2005",
+      "region": "Sirdaryo viloyati",
+      "district": "Xovos tumani",
+      "name": "XOVOS",
+      "address": "Xovos tumani, Samarqand ko’chasi. Mo’ljal: Xovos Adliya ro’parasi",
+      "landmark": "Xovos Adliya ro’parasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "2006",
+      "region": "Sirdaryo viloyati",
+      "district": "Boyovut tumani",
+      "name": "BOYOVUT",
+      "address": "Boyovut tumani, Madaniyat shox ko’chasi, 60-uy. Mo’ljal: IIB ro’parasida",
+      "landmark": "IIB ro’parasida",
+      "hours": {
+        "weekdays": "09:00-20:00",
+        "saturday": "09:00-20:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "2007",
+      "region": "Sirdaryo viloyati",
+      "district": "Shirin tuman",
+      "name": "SHIRIN",
+      "address": "Shirin shahri, Ibn Sino ko’chasi, 1-uy. Mo’ljal: Shifoxona ro’parasida",
+      "landmark": "Shifoxona ro’parasida",
+      "hours": {
+        "weekdays": "09:00-20:00",
+        "saturday": "09:00-20:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "2008",
+      "region": "Sirdaryo viloyati",
+      "district": "Oqoltin tumani",
+      "name": "OQOLTIN",
+      "address": "Oqoltin tumani, Tinchlik ko’chasi, 37-uy. Mo’ljal: Uztelecom ro’parasi",
+      "landmark": "Uztelecom ro’parasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "2010",
+      "region": "Sirdaryo viloyati",
+      "district": "Sayxunobod tumani",
+      "name": "SAYXUNOBOD",
+      "address": "Sayxunobod tumani, A. Navoiy ko’chasi, 19-uy. Mo’ljal: Aziza MTT yoni",
+      "landmark": "Aziza nomni MTT yoni",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "2011",
+      "region": "Sirdaryo viloyati",
+      "district": "Guliston tumani",
+      "name": "GULISTON TUMAN",
+      "address": "Guliston tumani, Turkiston ko’chasi, 83-uy. Mo’ljal: Guliston IIB qarshisi",
+      "landmark": "Guliston IIB qarshisi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "2012",
+      "region": "Sirdaryo viloyati",
+      "district": "Sardoba tumani",
+      "name": "SARDOBA",
+      "address": "Sardoba tumani, Do’stlik ko’chasi. Mo’ljal: Avtoshox bekati yoni",
+      "landmark": "Avtoshox bekat yoni",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "9001",
+      "region": "Xorazm viloyati",
+      "district": "Urganch shahar",
+      "name": "URGANCH",
+      "address": "Urganch shahri, Al-Xorazmiy ko’chasi, 62. Mo’ljal: eski vino zavod chorrahasi",
+      "landmark": "eski vino zavod chorrahasi",
+      "hours": {
+        "weekdays": "08:00-20:00",
+        "saturday": "08:00-18:00",
+        "sunday": "08:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "9003",
+      "region": "Xorazm viloyati",
+      "district": "Urganch shahar",
+      "name": "URGANCH 4-MKR",
+      "address": "Urganch shahri, Zarbuloq ko’chasi, 1-uy, 26-xonadon. Mo’ljal: Stadion chorrahasi",
+      "landmark": "Stadion chorrahasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "9016",
+      "region": "Xorazm viloyati",
+      "district": "Urganch shahar",
+      "name": "URGANCH YANGI TUNEL",
+      "address": "Urganch shahri, Yog’du ko’chasi, 12A-uy. Mo’ljal: Bozor yangi tunel yoni",
+      "landmark": "Bozor yangi tunel yoni",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "9002",
+      "region": "Xorazm viloyati",
+      "district": "Xiva shahar",
+      "name": "XIVA",
+      "address": "Xiva shahri, Yangi Xayot, A. Temur ko’chasi. Mo’ljal: Prokuratura yonida",
+      "landmark": "Prokuratura",
+      "hours": {
+        "weekdays": "08:00-20:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "9013",
+      "region": "Xorazm viloyati",
+      "district": "Xiva shahar",
+      "name": "XIVA (STADION)",
+      "address": "Xiva shahri, Feruz ko’chasi, 98-uy. Mo’ljal: Xiva stadion ro’parasi",
+      "landmark": "Xiva stadion ro’parasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "9004",
+      "region": "Xorazm viloyati",
+      "district": "Tuproqqal’a tumani",
+      "name": "TUPROQQAL’A",
+      "address": "Tuproqqal’a tumani, Ogahiy ko’chasi, 3-6 uy, 18. Mo’ljal: Shahar boshbekati",
+      "landmark": "Shahar boshbekati",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "9005",
+      "region": "Xorazm viloyati",
+      "district": "Xonqa tuman",
+      "name": "XONQA",
+      "address": "Xonqa tumani, Mustaqillik ko’chasi, 5-uy. Mo’ljal: Xonqa krugi",
+      "landmark": "Xonqa krugi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "9018",
+      "region": "Xorazm viloyati",
+      "district": "Xonqa tuman",
+      "name": "XONQA OLAJA",
+      "address": "Xorazm viloyati, Xonqa tumani, Olaja qishlog’i. Mo’ljal: Zapravka yonida",
+      "landmark": "Zapravka yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "9006",
+      "region": "Xorazm viloyati",
+      "district": "Gurlan tumani",
+      "name": "GURLAN",
+      "address": "Gurlan tumani, Mustaqillik ko’chasi, 12A-uy. Mo’ljal: Park ro’parasi",
+      "landmark": "Park ro’parasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "9007",
+      "region": "Xorazm viloyati",
+      "district": "Xazorasp tumani",
+      "name": "XAZORASP",
+      "address": "Xazorasp tumani, Oftob ko’chasi, 107-uy. Mo’ljal: 96-avtobaza",
+      "landmark": "96-avtobaza",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "9014",
+      "region": "Xorazm viloyati",
+      "district": "Xazorasp tumani",
+      "name": "XAZORASP MARKAZ",
+      "address": "Xazorasp tumani, Navoiy ko’chasi. Mo’ljal: Yoshlar bog’i yonida",
+      "landmark": "Yoshlar bog’i yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "9008",
+      "region": "Xorazm viloyati",
+      "district": "Bog’ot tumani",
+      "name": "BOG’OT",
+      "address": "Bog’ot tumani, O’zbekiston ko’chasi, 62-uy. Mo’ljal: Kafe Original",
+      "landmark": "Kafe Original",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "9009",
+      "region": "Xorazm viloyati",
+      "district": "Qo’shko’pir tumani",
+      "name": "QO’SHKO’PIR",
+      "address": "Qo’shko’pir tumani, Sharof Rashidov ko’chasi, 27-uy. Mo’ljal: Eco bozor qarshisi",
+      "landmark": "Eco bozor",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "9010",
+      "region": "Xorazm viloyati",
+      "district": "Shovot tumani",
+      "name": "SHOVOT",
+      "address": "Shovot tumani, Marifat ko’chasi, 2-uy. Mo’ljal: SES ro’parasida",
+      "landmark": "SES ro’parasida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "9017",
+      "region": "Xorazm viloyati",
+      "district": "Shovot tumani",
+      "name": "SHOVOT 2",
+      "address": "Xorazm viloyati, Shovot tumani, Paxtakor mahallasi. Mo’ljal: Temir yo’l bekati",
+      "landmark": "Temir yo’l bekati ko’prigi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "9011",
+      "region": "Xorazm viloyati",
+      "district": "Yangibozor tumani",
+      "name": "YANGIBOZOR XORAZM",
+      "address": "Yangibozor tumani, Sharshara ko’chasi. Mo’ljal: Yangi bozor post GAI yonida",
+      "landmark": "Yangi bozor post GAI yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "9012",
+      "region": "Xorazm viloyati",
+      "district": "Yangiariq tuman",
+      "name": "YANGIARIQ",
+      "address": "Yangiariq tumani, Al-Xorazmiy ko’chasi, 18a-uy. Mo’ljal: \"Azza med\" klinikasi",
+      "landmark": "\"Azza med\" klinika",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "9015",
+      "region": "Xorazm viloyati",
+      "district": "Urganch tumani",
+      "name": "URGANCH RAYSENTR",
+      "address": "Urganch tumani, Mustaqillik ko’chasi, 28-uy. Mo’ljal: Chuqur burger yoni",
+      "landmark": "Chuqur burger yoni",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7501",
+      "region": "Surxondaryo viloyati",
+      "district": "Termiz shahri",
+      "name": "TERMIZ",
+      "address": "Termiz shahri, A. Navoiy ko’chasi, 21. Mo’ljal: Restoran \"MALIKA GOLD\"",
+      "landmark": "Restoran \"MALIKA GOLD\"",
+      "hours": {
+        "weekdays": "08:00-20:00",
+        "saturday": "08:00-18:00",
+        "sunday": "08:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7508",
+      "region": "Surxondaryo viloyati",
+      "district": "Termiz shahri",
+      "name": "TERMIZ SENTR",
+      "address": "Termiz shahri, Sentr Karpov bozori, Istiqlol 3/3",
+      "landmark": "Sentr Karpov bozori",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7515",
+      "region": "Surxondaryo viloyati",
+      "district": "Termiz shahri",
+      "name": "TERMIZ VOZKAL",
+      "address": "Termiz shahri, Ibn Sino ko’chasi, 29-uy. Mo’ljal: Nafis mebel qatorida",
+      "landmark": "Nafis mebel qatorida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7502",
+      "region": "Surxondaryo viloyati",
+      "district": "Denov tuman",
+      "name": "DENOV",
+      "address": "Denov tumani, Sharof Rashidov ko’chasi, 176. Mo’ljal: Uzum market yonida",
+      "landmark": "Uzum market yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7516",
+      "region": "Surxondaryo viloyati",
+      "district": "Denov tuman",
+      "name": "DENOV 2",
+      "address": "Surxondaryo viloyati, Denov tumani, Namozgoh SFU. Mo’ljal: Yangi bozor 3-do’kon",
+      "landmark": "Yangi bozor 3-do’kon",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7503",
+      "region": "Surxondaryo viloyati",
+      "district": "Jarqo’rg’on tumani",
+      "name": "JARQO’RG’ON",
+      "address": "Jarqo’rg’on tumani, O’zbekiston ko’chasi, 12-uy. Mo’ljal: Tuman hokimligi yoni",
+      "landmark": "Tuman hokimligi yoni",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7514",
+      "region": "Surxondaryo viloyati",
+      "district": "Jarqo’rg’on tumani",
+      "name": "SURXON",
+      "address": "Jarqo’rg’on tumani, Muqimiy ko’chasi, 1-uy. Mo’ljal: Univermag yoni",
+      "landmark": "Univermag yoni",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7504",
+      "region": "Surxondaryo viloyati",
+      "district": "Angor tumani",
+      "name": "ANGOR",
+      "address": "Surxondaryo viloyati, Angor tumani, At-Termiziy ko’chasi",
+      "landmark": "Tuman Moliya bo’limi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7518",
+      "region": "Surxondaryo viloyati",
+      "district": "Angor tumani",
+      "name": "ANGOR BARAKA SAVDO KOMPLEKSI",
+      "address": "Surxondaryo viloyati, Angor tumani, O’zbekiston ko’chasi, 78A-uy, 2-qavat, 39-do’kon",
+      "landmark": "Angor tijorat bozori",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7505",
+      "region": "Surxondaryo viloyati",
+      "district": "Qumqo’rg’on tuman",
+      "name": "QUMQO’RG’ON",
+      "address": "Qumqo’rg’on tumani, A. Navoiy ko’chasi, 19A-uy. Mo’ljal: Turon Savdo Majmuasi",
+      "landmark": "Turon Savdo Majmuasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7506",
+      "region": "Surxondaryo viloyati",
+      "district": "Sherobod tumani",
+      "name": "SHEROBOD",
+      "address": "Sherobod tumani, Mustaqillik ko’chasi. Mo’ljal: Toshkent avtoshohbekati",
+      "landmark": "Toshkent avtoshohbekati",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7507",
+      "region": "Surxondaryo viloyati",
+      "district": "Sho’rchi tuman",
+      "name": "SHO’RCHI",
+      "address": "Sho’rchi tumani, A. Temur ko’chasi, 53-B uy. Mo’ljal: Sho’rchi Shoxbekat",
+      "landmark": "Sho’rchi Shoxbekat",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7509",
+      "region": "Surxondaryo viloyati",
+      "district": "Sariosiyo tuman",
+      "name": "SARIOSIYO",
+      "address": "Sariosiyo tumani, Mirzo Ulug’bek ko’chasi. Mo’ljal: Eski Dombita ro’parasi",
+      "landmark": "Eski \"Dombita\" ro’parasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7510",
+      "region": "Surxondaryo viloyati",
+      "district": "Qiziriq tuman",
+      "name": "QIZIRIQ",
+      "address": "Qiziriq tumani, Barhayot ko’chasi. Mo’ljal: Visol to’yxonasi yonida",
+      "landmark": "Visol to’yxonasi yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7511",
+      "region": "Surxondaryo viloyati",
+      "district": "Boysun tumani",
+      "name": "BOYSUN",
+      "address": "Boysun tumani, Istiqlol ko’chasi, 9. Mo’ljal: Konika binosi",
+      "landmark": "Konika binosi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7512",
+      "region": "Surxondaryo viloyati",
+      "district": "Uzun tuman",
+      "name": "UZUN",
+      "address": "Uzun tumani, Yoshlik ko’chasi. Mo’ljal: Avtoshoxbekat",
+      "landmark": "Avtoshoxbekat yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-16:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7513",
+      "region": "Surxondaryo viloyati",
+      "district": "Oltinsoy tuman",
+      "name": "OLTINSOY",
+      "address": "Oltinsoy tumani, Oltindala ko’chasi, 10-uy. Mo’ljal: Okean to’yxonasi qarshisi",
+      "landmark": "\"Okean\" to’yxonasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7517",
+      "region": "Surxondaryo viloyati",
+      "district": "Muzrabot tumani",
+      "name": "MUZRABOT 1",
+      "address": "Surxondaryo viloyati, Muzrabot tumani, Yangi hayot MFY, A. Temur ko’chasi, 22-uy",
+      "landmark": "Yangi hayot restaran",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7519",
+      "region": "Surxondaryo viloyati",
+      "district": "Bandixon tumani",
+      "name": "BANDIXON-1",
+      "address": "Surxondaryo viloyati, Bandixon tumani, Alisher Navoiy ko’chasi. Mo’ljal: Ideal kafe yonida",
+      "landmark": "Ideal kafe yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "7520",
+      "region": "Surxondaryo viloyati",
+      "district": "Termiz tuman",
+      "name": "TERMIZ TUMAN UCHQIZIL",
+      "address": "Termiz tumani, Uchqizil MFY, Birdamlik ko’chasi, 19-uy. Mo’ljal: Termiz tumani GAI ro’parasi",
+      "landmark": "Termiz tumani GAI ro’parasi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "9501",
+      "region": "Qoraqalpog’iston Respublikasi",
+      "district": "Nukus shahri",
+      "name": "NUKUS",
+      "address": "Nukus shahri, Tatibaeva ko’chasi, B/N 22. Mo’ljal: restoran NEO",
+      "landmark": "Gurman lavash",
+      "hours": {
+        "weekdays": "09:00-22:00",
+        "saturday": "09:00-22:00",
+        "sunday": "09:00-22:00",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "9504",
+      "region": "Qoraqalpog’iston Respublikasi",
+      "district": "Nukus shahri",
+      "name": "NUKUS 26-MKR",
+      "address": "Nukus shahri, Pirjan Seytov ko’chasi, 1A, 44-uy. Mo’ljal: Tuz kafe yonida",
+      "landmark": "Tuz kafe yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-16:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "9502",
+      "region": "Qoraqalpog’iston Respublikasi",
+      "district": "Qo’ng’irot tuman",
+      "name": "QO’NG’IROT",
+      "address": "Qo’ng’irot tumani, Beruniy ko’chasi. Mo’ljal: Munis market",
+      "landmark": "Munis market",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "9514",
+      "region": "Qoraqalpog’iston Respublikasi",
+      "district": "Qo’ng’irot tuman",
+      "name": "QO’NG’IROT 2",
+      "address": "Qo’ng’irot tumani, Nurmuxammedov ko’chasi, 61. Mo’ljal: Qo’ng’irot tumani gorgaz",
+      "landmark": "Qo’ng’irot gorgaz",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "9503",
+      "region": "Qoraqalpog’iston Respublikasi",
+      "district": "Beruniy tumani",
+      "name": "BERUNIY",
+      "address": "Beruniy tumani, Xalqlar do’stligi ko’chasi. Mo’ljal: Dinara hotel qarshisi",
+      "landmark": "Dinara hotel qarshisi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "9515",
+      "region": "Qoraqalpog’iston Respublikasi",
+      "district": "Beruniy tumani",
+      "name": "BERUNIY BOZOR",
+      "address": "Beruniy tumani, Quruvchilar ko’chasi. Mo’ljal: Bozor (Suxrob kafe)",
+      "landmark": "Bozor (Suxrob kafe)",
+      "hours": {
+        "weekdays": "Du: Dam olish kuni; Se-Ju: 09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "09:00-18:00",
+        "lunch": "Dam olish kuni"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "9505",
+      "region": "Qoraqalpog’iston Respublikasi",
+      "district": "Amudaryo tuman",
+      "name": "AMUDARYO",
+      "address": "Amudaryo tumani, Tadbirkorlar ko’chasi, 11. Mo’ljal: Eshonbobo Jome masjidi",
+      "landmark": "Eshonbobo Jome masjidi",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "9506",
+      "region": "Qoraqalpog’iston Respublikasi",
+      "district": "To’rtko’l tuman",
+      "name": "TO’RTKO’L",
+      "address": "To’rtko’l tumani, K. Ataniyazov ko’chasi, 42-uy. Mo’ljal: eski bozor",
+      "landmark": "eski bozor",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "9516",
+      "region": "Qoraqalpog’iston Respublikasi",
+      "district": "To’rtko’l tuman",
+      "name": "TO’RTKO’L BOZOR",
+      "address": "To’rtko’l tumani, Beruniy ko’chasi, N501. Mo’ljal: Kirim bozor qosha darvoza",
+      "landmark": "Kiyim bozor qosha darvoza",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "9507",
+      "region": "Qoraqalpog’iston Respublikasi",
+      "district": "Ellikqala tuman",
+      "name": "ELLIK QAL’A",
+      "address": "Ellikqala tumani, Xalqlar do’stligi ko’chasi. Mo’ljal: dehqon bozor 5-do’kon",
+      "landmark": "Dehqon bozor yonida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "9509",
+      "region": "Qoraqalpog’iston Respublikasi",
+      "district": "Taxiatosh tumani",
+      "name": "TAXIATOSH",
+      "address": "Taxiatosh tumani, Kamolot ko’chasi, 35A-uy. Mo’ljal: Taxiatosh bozori",
+      "landmark": "Taxiatosh bozori",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "9510",
+      "region": "Qoraqalpog’iston Respublikasi",
+      "district": "Xo’jayli tumani",
+      "name": "XO’JAYLI",
+      "address": "Xo’jayli tumani, Tandirchi ko’chasi, 32-uy. Mo’ljal: Avtoturargoh",
+      "landmark": "Avtoturargoh",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "9511",
+      "region": "Qoraqalpog’iston Respublikasi",
+      "district": "Chimboy tuman",
+      "name": "CHIMBOY",
+      "address": "Chimboy tumani, Oltin bosaga ko’chasi, 63-uy. Mo’ljal: Xon machit",
+      "landmark": "Xon machit",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "9512",
+      "region": "Qoraqalpog’iston Respublikasi",
+      "district": "Kegeyli tumani",
+      "name": "KEGEYLI",
+      "address": "Kegeyli tumani, Dostlik guzari ko’chasi, 106-uy. Mo’ljal: Kegeyli bazar",
+      "landmark": "Kegeyli bazar",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    },
+    {
+      "code": "9513",
+      "region": "Qoraqalpog’iston Respublikasi",
+      "district": "Qo’nlikul tuman",
+      "name": "QANLIKO’L",
+      "address": "Qanliko’l tumani, Dosliq ko’chasi, 63-uy. Mo’ljal: Xalq banki ro’parasida",
+      "landmark": "Xalq banki ro’parasida",
+      "hours": {
+        "weekdays": "09:00-18:00",
+        "saturday": "09:00-18:00",
+        "sunday": "Dam olish kuni",
+        "lunch": "13:00-14:00"
+      },
+      "phone": "1230"
+    }
+  ]
+}
