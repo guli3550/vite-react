@@ -205,8 +205,11 @@ export const BtsBranchPicker: React.FC<BtsBranchPickerProps> = ({
                 </div>
                 <div style={{ fontSize: 12, lineHeight: 1.45, marginTop: 8, color: "var(--text-main)" }}>{item.address}</div>
                 {item.landmark ? <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 3 }}>📍 {item.landmark}</div> : null}
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8, fontSize: 10.5, color: "var(--text-muted)" }}>
-                  <span>🕒 {item.hours.weekdays}</span>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "5px 8px", marginTop: 9, fontSize: 10.5, color: "var(--text-muted)" }}>
+                  <span>Du–Ju: {item.hours.weekdays}</span>
+                  <span>Shanba: {item.hours.saturday}</span>
+                  <span>Yakshanba: {item.hours.sunday}</span>
+                  <span>Tushlik: {item.hours.lunch}</span>
                   <span>☎ {item.phone}</span>
                 </div>
               </article>
