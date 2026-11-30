@@ -2979,7 +2979,7 @@ function OrderDrawer({
           <div className="orderDetailCard">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, flexWrap: "wrap", gap: 8 }}>
               <h3 style={{ margin: 0, fontSize: 13.5, fontWeight: 750, display: "flex", alignItems: "center", gap: 6 }}>
-                "📍 To‘liq yetkazib berish manzili"
+                📍 To‘liq yetkazib berish manzili
               </h3>
               <button
                 type="button"
@@ -3043,59 +3043,11 @@ function OrderDrawer({
               </p>
               {addr.branch_code ? (
                 <div style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid var(--line, #e2e8f0)", fontSize: 12, color: "var(--ink, #334155)" }}>
-                  📦 **Manzil kodi:** <b>{addr.branch_code}</b>
+                  📦 <b>Manzil kodi:</b> <b>{addr.branch_code}</b>
                 </div>
               ) : null}
             </div>
 
-            {/* BTS filial uchun bitta umumiy manzil va filial kodi yetarli. */} 
-            {addr.delivery_provider !== "BTS" ? (
-            <div className="addressRowGrid">
-              <div className="addressRowCard">
-                <span className="addrLabel">🗺️ Viloyat / Shahar:</span>
-                <span className="addrVal" style={{ color: addr.region ? "inherit" : "var(--muted)" }}>
-                  {addr.region || "Ko‘rsatilmagan"}
-                </span>
-              </div>
-
-              <div className="addressRowCard">
-                <span className="addrLabel">🏘️ Tuman / Hudud:</span>
-                <span className="addrVal" style={{ color: addr.district ? "inherit" : "var(--muted)" }}>
-                  {addr.district || "Ko‘rsatilmagan"}
-                </span>
-              </div>
-
-              <div className="addressRowCard">
-                <span className="addrLabel">📍 Ko‘cha / Mahalla:</span>
-                <span className="addrVal" style={{ color: addr.street ? "inherit" : "var(--muted)" }}>
-                  {addr.street || "Ko‘rsatilmagan"}
-                </span>
-              </div>
-
-              <div className="addressRowCard">
-                <span className="addrLabel">🏠 Uy raqami / Dom:</span>
-                <span className="addrVal" style={{ color: addr.house ? "inherit" : "var(--muted)" }}>
-                  {addr.house || "Ko‘rsatilmagan"}
-                </span>
-              </div>
-
-              <div className="addressRowCard">
-                <span className="addrLabel">🚪 Xonadon / Padezd:</span>
-                <span className="addrVal" style={{ color: addr.apartment ? "inherit" : "var(--muted)" }}>
-                  {addr.apartment || "Ko‘rsatilmagan"}
-                </span>
-              </div>
-
-              <div className="addressRowCard">
-                <span className="addrLabel">🏢 Mo‘ljal (Orientir):</span>
-                <span className="addrVal" style={{ color: addr.landmark ? "inherit" : "var(--muted)" }}>
-                  {addr.landmark || "Ko‘rsatilmagan"}
-                </span>
-              </div>
-            </div>
-
-            </div>
-            ) : null}
           </div>
         </div>
       </aside>
