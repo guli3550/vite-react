@@ -154,7 +154,7 @@ async function receipt(req,res){
     const owner=u.telegram_id?{telegram_id:u.telegram_id}:{auth_user_id:u.auth_user_id}; const r=await db.from('orders').update({payment_receipt_path:path,payment_status:'receipt_uploaded',payment_receipt_uploaded_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',o.id).match(owner).select('id,order_number,total,payment_status,payment_receipt_path').single(); if(r.error){await deleteReceiptFromR2(path);throw r.error;}
     let receipt_url = '';
     try {
-      receipt_url = await getReceiptR2SignedUrl(path, 86400);
+      receipt_url = await getReceiptR2SignedUrl(path, 3600);
       if (!receipt_url) {
         const { data: signed } = await db.storage.from('payment-receipts').createSignedUrl(path, 86400);
         receipt_url = signed?.signedUrl || '';
