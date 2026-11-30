@@ -1957,6 +1957,9 @@ export default function App() {
                 ...serverOrder,
                 receipt_url: serverOrder.receipt_url || o.receipt_url,
                 payment_receipt_path: serverOrder.payment_receipt_path || o.payment_receipt_path,
+                payment_status: serverOrder.payment_receipt_path
+                  ? serverOrder.payment_status
+                  : (o.payment_status || serverOrder.payment_status),
               });
             } else {
               map.set(key, o);
@@ -2029,10 +2032,25 @@ export default function App() {
                 updatedAt: row.updated_at || undefined,
                 statusUpdatedAt: row.status_updated_at || row.updated_at || undefined,
               }));
-              setOrders(mapped);
+              const cachedByKey = new Map(
+                cachedOrders.map((o) => [String(o.order_number || o.id), o]),
+              );
+              const mappedWithCachedReceipts = mapped.map((serverOrder) => {
+                const cached = cachedByKey.get(String(serverOrder.order_number || serverOrder.id));
+                if (!cached) return serverOrder;
+                return {
+                  ...serverOrder,
+                  receipt_url: serverOrder.receipt_url || cached.receipt_url,
+                  payment_receipt_path: serverOrder.payment_receipt_path || cached.payment_receipt_path,
+                  payment_status: serverOrder.payment_receipt_path
+                    ? serverOrder.payment_status
+                    : (cached.payment_status || serverOrder.payment_status),
+                };
+              });
+              setOrders(mappedWithCachedReceipts);
               try {
-                localStorage.setItem("orders", JSON.stringify(mapped));
-                localStorage.setItem("guli_orders", JSON.stringify(mapped));
+                localStorage.setItem("orders", JSON.stringify(mappedWithCachedReceipts));
+                localStorage.setItem("guli_orders", JSON.stringify(mappedWithCachedReceipts));
               } catch {}
               return mapped;
             }
