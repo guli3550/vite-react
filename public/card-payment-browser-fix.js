@@ -49,11 +49,6 @@
     } catch { return []; }
   };
 
-  const address = () => {
-    try { return JSON.parse(localStorage.getItem('guli_address') || 'null'); }
-    catch { return null; }
-  };
-
   const selectedBtsBranch = () => {
     try { return JSON.parse(localStorage.getItem('guli_bts_branch') || 'null'); }
     catch { return null; }
