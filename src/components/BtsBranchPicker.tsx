@@ -143,7 +143,6 @@ export const BtsBranchPicker: React.FC<BtsBranchPickerProps> = ({
 
             onChange={(event) => {
               setDistrict(event.target.value);
-              setHasStartedBrowsing(true);
               setVisibleCount(20);
             }}
             aria-label={label("Tuman yoki shahar", "Район или город", "District or city")}
