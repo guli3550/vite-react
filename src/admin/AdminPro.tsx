@@ -2979,19 +2979,16 @@ function OrderDrawer({
           <div className="orderDetailCard">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, flexWrap: "wrap", gap: 8 }}>
               <h3 style={{ margin: 0, fontSize: 13.5, fontWeight: 750, display: "flex", alignItems: "center", gap: 6 }}>
-                {addr.delivery_provider === "BTS" && addr.branch_code ? `📦 BTS Pochta filiali № ${addr.branch_code}` : "📍 To‘liq yetkazib berish manzili"}
+                "📍 To‘liq yetkazib berish manzili"
               </h3>
               <button
                 type="button"
                 onClick={async () => {
                   const fullText = [
-                    addr.delivery_provider === "BTS" && addr.branch_code && `BTS filiali: № ${addr.branch_code} ${addr.branch_name || ""}`,
-                    addr.region && `Viloyat: ${addr.region}`,
-                    addr.district && `Tuman: ${addr.district}`,
-                    addr.street && `Ko'cha/Manzil: ${addr.street}`,
-                    addr.house && `Uy/Dom: ${addr.house}`,
-                    addr.apartment && `Padez/Xonadon: ${addr.apartment}`,
-                    addr.landmark && `Mo'ljal: ${addr.landmark}`,
+                    addr.delivery_provider === "BTS" && addr.branch_code && `BTS filial kodi: № ${addr.branch_code}`,
+                    addr.formatted_address || (addr.delivery_provider === "BTS" ? addr.street : [
+                      addr.region, addr.district, addr.street, addr.house, addr.apartment, addr.landmark,
+                    ].filter(Boolean).join(", ")),
                     order.phone && `Tel: ${order.phone}`,
                   ]
                     .filter(Boolean)
@@ -3033,20 +3030,26 @@ function OrderDrawer({
                 Umumiy manzil qatori:
               </div>
               <p style={{ fontSize: 13, lineHeight: 1.5, margin: 0, fontWeight: 600, color: "var(--ink, #0f172a)" }}>
-                📍 {[
-                  addr.region,
-                  addr.district,
-                  addr.street,
-                  addr.house ? `Uy/Dom: ${addr.house}` : null,
-                  addr.apartment ? `Padez/Xonadon: ${addr.apartment}` : null,
-                  addr.landmark ? `(Mo‘ljal: ${addr.landmark})` : null,
-                ]
-                  .filter(Boolean)
-                  .join(", ") || addr.formatted_address || "Manzil ko‘rsatilmagan"}
+                📍 {addr.delivery_provider === "BTS"
+                  ? (addr.formatted_address || addr.street || [addr.region, addr.district].filter(Boolean).join(", "))
+                  : ([
+                      addr.region,
+                      addr.district,
+                      addr.street,
+                      addr.house ? `Uy/Dom: ${addr.house}` : null,
+                      addr.apartment ? `Padez/Xonadon: ${addr.apartment}` : null,
+                      addr.landmark ? `(Mo‘ljal: ${addr.landmark})` : null,
+                    ].filter(Boolean).join(", ") || addr.formatted_address || "Manzil ko‘rsatilmagan")}
               </p>
+              {addr.branch_code ? (
+                <div style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid var(--line, #e2e8f0)", fontSize: 12, color: "var(--ink, #334155)" }}>
+                  📦 **Manzil kodi:** <b>{addr.branch_code}</b>
+                </div>
+              ) : null}
             </div>
 
-            {/* Manzilning alohida qatorlari (Row Grid) */}
+            {/* BTS filial uchun bitta umumiy manzil va filial kodi yetarli. */} 
+            {addr.delivery_provider !== "BTS" ? (
             <div className="addressRowGrid">
               <div className="addressRowCard">
                 <span className="addrLabel">🗺️ Viloyat / Shahar:</span>
@@ -3091,73 +3094,7 @@ function OrderDrawer({
               </div>
             </div>
 
-            {/* Geolokatsiya & Xaritalar */}
-            {addr.latitude && addr.longitude ? (
-              <div style={{ marginTop: 12, display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <a
-                  href={`https://www.google.com/maps?q=${addr.latitude},${addr.longitude}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 5,
-                    fontSize: 12,
-                    color: "#2563eb",
-                    textDecoration: "none",
-                    background: "#eff6ff",
-                    padding: "6px 12px",
-                    borderRadius: 8,
-                    fontWeight: 700,
-                    border: "1px solid #bfdbfe",
-                  }}
-                >
-                  🗺️ Google Maps ({Number(addr.latitude).toFixed(4)}, {Number(addr.longitude).toFixed(4)}) ↗
-                </a>
-                <a
-                  href={`https://yandex.com/maps/?pt=${addr.longitude},${addr.latitude}&z=16&l=map`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 5,
-                    fontSize: 12,
-                    color: "#dc2626",
-                    textDecoration: "none",
-                    background: "#fef2f2",
-                    padding: "6px 12px",
-                    borderRadius: 8,
-                    fontWeight: 700,
-                    border: "1px solid #fecaca",
-                  }}
-                >
-                  📍 Yandex Maps ↗
-                </a>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await copyToClipboard(`${addr.latitude}, ${addr.longitude}`);
-                    setCopiedCoords(true);
-                    setTimeout(() => setCopiedCoords(false), 2000);
-                  }}
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 4,
-                    fontSize: 12,
-                    color: copiedCoords ? "#166534" : "var(--muted, #475569)",
-                    background: copiedCoords ? "#dcfce7" : "var(--bg-card, #ffffff)",
-                    padding: "6px 10px",
-                    borderRadius: 8,
-                    fontWeight: 600,
-                    border: "1px solid var(--line, #cbd5e1)",
-                    cursor: "pointer",
-                  }}
-                >
-                  {copiedCoords ? "✓ Koordinata olindi" : "🌐 Nusxa"}
-                </button>
-              </div>
+            </div>
             ) : null}
           </div>
         </div>
