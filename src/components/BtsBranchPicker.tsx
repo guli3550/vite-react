@@ -185,6 +185,7 @@ export const BtsBranchPicker: React.FC<BtsBranchPickerProps> = ({
           </p>
         </div>
       ) : (
+      <>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, margin: "14px 0 8px" }}>
         <b style={{ fontSize: 12, color: "var(--text-main)" }}>
           {selectedBranch
@@ -269,7 +270,7 @@ export const BtsBranchPicker: React.FC<BtsBranchPickerProps> = ({
               : `Yana ${Math.min(20, otherResults.length - visibleCount)} ta filialni ko‘rsatish`}
         </button>
       )}
-
+      </>
       )}
       <p style={{ margin: "12px 0 0", fontSize: 10.5, lineHeight: 1.45, color: "var(--text-muted)" }}>
         {label("Ma’lumotlar BTS filiallari ro‘yxatidagi asl manzil, kod va ish vaqtlari asosida. Aloqa markazi:", "Данные взяты из исходного списка отделений BTS. Контакт-центр:", "Branch codes, addresses and hours are taken from the supplied BTS directory. Contact center:")} <b>1230</b>
