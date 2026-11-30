@@ -56,6 +56,13 @@ export const BtsBranchPicker: React.FC<BtsBranchPickerProps> = ({
     });
   }, [query, region, district]);
 
+  const otherResults = useMemo(
+    () => selectedBranch
+      ? results.filter((item) => item.code !== selectedBranch.code)
+      : results,
+    [results, selectedBranch],
+  );
+
   const label = (uz: string, ru: string, en: string) => isRu ? ru : isEn ? en : uz;
   const fieldStyle: React.CSSProperties = {
     width: "100%",
@@ -163,16 +170,26 @@ export const BtsBranchPicker: React.FC<BtsBranchPickerProps> = ({
 
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, margin: "14px 0 8px" }}>
         <b style={{ fontSize: 12, color: "var(--text-main)" }}>{label("Filiallar", "Отделения", "Branches")}</b>
-        <span style={{ fontSize: 11, color: "var(--text-muted)", whiteSpace: "nowrap" }}>{results.length} / {BRANCHES.length}</span>
+        <span style={{ fontSize: 11, color: "var(--text-muted)", whiteSpace: "nowrap" }}>
+          {isRu
+            ? `Найдено: ${results.length} из ${BRANCHES.length}`
+            : isEn
+              ? `Found: ${results.length} of ${BRANCHES.length}`
+              : `Topildi: ${results.length} / jami ${BRANCHES.length}`}
+        </span>
       </div>
 
       {results.length === 0 ? (
         <div style={{ ...cardStyle, textAlign: "center", color: "var(--text-muted)", fontSize: 12 }}>
           {label("Filial topilmadi. Qidiruv yoki hududni o‘zgartiring.", "Отделения не найдены. Измените поиск или регион.", "No branches found. Change your search or region.")}
         </div>
+      ) : otherResults.length === 0 ? (
+        <div style={{ ...cardStyle, textAlign: "center", color: "var(--text-muted)", fontSize: 12 }}>
+          {label("Ushbu qidiruvda faqat tanlangan filial mos keldi.", "По этому запросу подходит только выбранное отделение.", "The selected branch is the only match for this search.")}
+        </div>
       ) : (
         <div style={{ display: "grid", gap: 8 }}>
-          {results.slice(0, visibleCount).map((item) => {
+          {otherResults.slice(0, visibleCount).map((item) => {
             const isSelected = selectedBranch?.code === item.code;
             return (
               <article key={item.code} style={{ ...cardStyle, borderColor: isSelected ? "var(--primary)" : "var(--border-color)" }}>
@@ -218,13 +235,17 @@ export const BtsBranchPicker: React.FC<BtsBranchPickerProps> = ({
         </div>
       )}
 
-      {results.length > visibleCount && (
+      {otherResults.length > visibleCount && (
         <button
           type="button"
           onClick={() => setVisibleCount((count) => count + 20)}
           style={{ width: "100%", marginTop: 10, padding: 10, borderRadius: 11, border: "1px solid var(--border-color)", background: "var(--bg-card-sub)", color: "var(--text-main)", fontSize: 12, fontWeight: 750, cursor: "pointer" }}
         >
-          {label("Yana 20 ta filialni ko‘rsatish", "Показать ещё 20 отделений", "Show 20 more branches")}
+          {isRu
+            ? `Показать ещё ${Math.min(20, otherResults.length - visibleCount)} отделений`
+            : isEn
+              ? `Show ${Math.min(20, otherResults.length - visibleCount)} more branches`
+              : `Yana ${Math.min(20, otherResults.length - visibleCount)} ta filialni ko‘rsatish`}
         </button>
       )}
 
