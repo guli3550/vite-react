@@ -363,7 +363,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
             {selectedBtsBranch ? "✓" : "2"}
           </span>
           <span style={{ fontSize: "12px", fontWeight: "750", color: "var(--text-main)" }}>
-            {isRu ? "Адрес" : isEn ? "Address" : "Manzil"}
+            {isRu ? "Отделение BTS" : isEn ? "BTS Branch" : "BTS Pochta"}
           </span>
         </div>
 
