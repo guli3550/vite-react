@@ -126,7 +126,7 @@ async function orders(req,res){
       if (row.payment_receipt_path) {
         try {
           const path = String(row.payment_receipt_path).replace(/^[/]+/, '');
-          receipt_url = await getReceiptR2SignedUrl(path, 86400);
+          receipt_url = await getReceiptR2SignedUrl(path, 3600);
           if (!receipt_url) {
             const { data: signed } = await db.storage
               .from('payment-receipts')
