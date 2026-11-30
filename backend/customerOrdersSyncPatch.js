@@ -147,7 +147,7 @@ async function listOrders(req, res) {
       if (row.payment_receipt_path) {
         const receiptPath = String(row.payment_receipt_path).replace(/^[/]+/, '');
         try {
-          receiptUrl = await getReceiptR2SignedUrl(receiptPath, 86400);
+          receiptUrl = await getReceiptR2SignedUrl(receiptPath, 3600);
         } catch (r2Error) {
           console.warn('[Customer orders] R2 receipt signing failed:', r2Error?.message || r2Error);
         }
