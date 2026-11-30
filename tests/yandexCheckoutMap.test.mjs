@@ -126,10 +126,12 @@ test("BTS branch cancel clears only the selected branch through the React callba
 
 test("legacy checkout enhancer no longer reparents or removes React-owned checkout nodes", () => {
   const enhancer = fs.readFileSync(path.resolve("public/order-ui-consistency-fix.js"), "utf8");
-  assert.doesNotMatch(enhancer, /\.checkoutPage|\.checkoutTotal|\.paymentOptionVibrant|insertBefore|button\.remove\(/);
+  const executable = enhancer.replace(/\/\/.*$/gm, "");
+  assert.doesNotMatch(executable, /\.checkoutPage|\.checkoutTotal|\.paymentOptionVibrant|insertBefore|button\.remove\(/);
 });
 
 test("legacy payment text enhancer never rewrites React-managed text nodes", () => {
   const enhancer = fs.readFileSync(path.resolve("public/payment-workflow-guard.js"), "utf8");
-  assert.doesNotMatch(enhancer, /MutationObserver|textContent\s*=/);
+  const executable = enhancer.replace(/\/\/.*$/gm, "");
+  assert.doesNotMatch(executable, /MutationObserver|textContent\s*=/);
 });
