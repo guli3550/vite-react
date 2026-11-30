@@ -2986,7 +2986,7 @@ export default function App() {
         });
       }
 
-      if (telegramUser?.id && address.latitude)
+      if (telegramUser?.id && address.latitude && address.street?.trim())
         fetch(`${API_URL}/api/save-address`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
