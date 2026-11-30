@@ -62,12 +62,11 @@ import {
 import { SocialLinksModal } from "./components/SocialLinksModal";
 import { SavedAddressesManager } from "./components/SavedAddressesManager";
 import { CheckoutView } from "./components/CheckoutView";
-import type { BtsBranch } from "./types";
+import type { Address, BtsBranch } from "./types";
 import { YandexCheckoutMap } from "./components/YandexCheckoutMap";
 import {
   UZBEKISTAN_REGIONS_DATA,
   reverseGeocodeCoordinates,
-  type AddressSearchCandidate,
 } from "./utils/uzbekistanGeocoding";
 import { OrderConfirmedModal } from "./components/OrderConfirmedModal";
 import { GULI_LOGO_BASE64 } from "./utils/guliLogoBase64";
@@ -152,23 +151,6 @@ type CartItem = {
   size: string;
   color: string;
   quantity: number;
-};
-type Address = {
-  latitude?: number;
-  longitude?: number;
-  region?: string;
-  district?: string;
-  street?: string;
-  house?: string;
-  apartment?: string;
-  landmark?: string;
-  formatted_address?: string;
-  delivery_provider?: string;
-  delivery_type?: string;
-  branch_code?: string;
-  branch_name?: string;
-  branch_phone?: string;
-  branch_hours?: BtsBranch["hours"];
 };
 export type Order = {
   id: string;
@@ -641,7 +623,6 @@ export default function App() {
     readStorage("guli_bts_branch", null as BtsBranch | null),
   );
   const [locationLoading, setLocationLoading] = useState(false);
-  const [locationResolving, setLocationResolving] = useState(false);
   const geocodeAbortRef = useRef<AbortController | null>(null);
   const [promo, setPromo] = useState("");
   const [promoApplied, setPromoApplied] = useState(false);
@@ -2715,7 +2696,6 @@ export default function App() {
     } catch {}
     const controller = new AbortController();
     geocodeAbortRef.current = controller;
-    setLocationResolving(true);
 
     try {
       const resolved = await reverseGeocodeCoordinates(lat, lon, controller.signal);
@@ -2740,36 +2720,7 @@ export default function App() {
       if ((e as Error)?.name !== "AbortError") {
         console.warn("Reverse geocode error:", e);
       }
-    } finally {
-      if (geocodeAbortRef.current === controller) {
-        setLocationResolving(false);
-      }
     }
-  };
-
-  const handleSelectAddressCandidate = (candidate: AddressSearchCandidate) => {
-    try {
-      geocodeAbortRef.current?.abort();
-    } catch {}
-    setLocationResolving(false);
-    setAddress((a) => ({
-      ...a,
-      latitude: candidate.latitude,
-      longitude: candidate.longitude,
-      region: candidate.region,
-      district: candidate.district,
-      street: candidate.street,
-      house: candidate.house,
-    }));
-    const fullText = [
-      candidate.region,
-      candidate.district,
-      candidate.street,
-      candidate.house ? `${candidate.house}-uy` : "",
-    ]
-      .filter(Boolean)
-      .join(", ");
-    showToast(`📍 ${fullText}`);
   };
 
   const updateMapPosition = (lat: number, lon: number) => {
@@ -2872,8 +2823,6 @@ export default function App() {
       showToast("Telegram raqamini olish imkoni bo‘lmadi. Raqamni qo‘lda kiriting.");
     }
   };
-  const setAddressField = (key: keyof Address, value: string) =>
-    setAddress((a) => ({ ...a, [key]: value }));
   const submitOrderWithCard = async () => {
     if (!selectedBtsBranch?.code) {
       showToast("Iltimos, BTS Pochta filialini tanlang");
