@@ -1,14 +1,21 @@
 import type { Product } from "./components/ProductImageGallery";
 
 export interface Address {
-  latitude: number;
-  longitude: number;
+  latitude?: number;
+  longitude?: number;
   region?: string;
   district?: string;
   street?: string;
   house?: string;
   apartment?: string;
   landmark?: string;
+  formatted_address?: string;
+  delivery_provider?: string;
+  delivery_type?: string;
+  branch_code?: string;
+  branch_name?: string;
+  branch_phone?: string;
+  branch_hours?: BtsBranch["hours"];
 }
 
 export interface CartItem {
