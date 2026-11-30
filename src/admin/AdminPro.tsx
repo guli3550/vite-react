@@ -84,13 +84,13 @@ type Order = {
 };
 
 function parseOrderAddress(raw: any) {
-  if (!raw) return { region: "", district: "", street: "", house: "", apartment: "", landmark: "", latitude: undefined, longitude: undefined, formatted_address: "" };
+  if (!raw) return { region: "", district: "", street: "", house: "", apartment: "", landmark: "", latitude: undefined, longitude: undefined, formatted_address: "", branch_code: "", branch_name: "", delivery_provider: "" };
   let obj = raw;
   if (typeof raw === "string") {
     try {
       obj = JSON.parse(raw);
     } catch {
-      return { region: "", district: "", street: raw, house: "", apartment: "", landmark: "", formatted_address: raw };
+      return { region: "", district: "", street: raw, house: "", apartment: "", landmark: "", formatted_address: raw, branch_code: "", branch_name: "", delivery_provider: "" };
     }
   }
   return {
@@ -103,6 +103,9 @@ function parseOrderAddress(raw: any) {
     latitude: obj.latitude || obj.lat,
     longitude: obj.longitude || obj.lng || obj.lon,
     formatted_address: String(obj.formatted_address || obj.address || obj.full_address || "").trim(),
+    branch_code: String(obj.branch_code || "").trim(),
+    branch_name: String(obj.branch_name || "").trim(),
+    delivery_provider: String(obj.delivery_provider || "").trim(),
   };
 }
 
@@ -2976,12 +2979,13 @@ function OrderDrawer({
           <div className="orderDetailCard">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, flexWrap: "wrap", gap: 8 }}>
               <h3 style={{ margin: 0, fontSize: 13.5, fontWeight: 750, display: "flex", alignItems: "center", gap: 6 }}>
-                📍 To‘liq yetkazib berish manzili
+                {addr.delivery_provider === "BTS" && addr.branch_code ? `📦 BTS Pochta filiali № ${addr.branch_code}` : "📍 To‘liq yetkazib berish manzili"}
               </h3>
               <button
                 type="button"
                 onClick={async () => {
                   const fullText = [
+                    addr.delivery_provider === "BTS" && addr.branch_code && `BTS filiali: № ${addr.branch_code} ${addr.branch_name || ""}`,
                     addr.region && `Viloyat: ${addr.region}`,
                     addr.district && `Tuman: ${addr.district}`,
                     addr.street && `Ko'cha/Manzil: ${addr.street}`,
