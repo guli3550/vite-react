@@ -156,8 +156,7 @@ export const BtsBranchPicker: React.FC<BtsBranchPickerProps> = ({
         </div>
       </div>
 
-      {selectedBranch && (
-        <div style={{ ...cardStyle, marginTop: 12, borderColor: "var(--primary)", background: "var(--bg-card-sub)" }}>
+      <div style={{ display: selectedBranch ? "block" : "none", ...cardStyle, marginTop: 12, borderColor: "var(--primary)", background: "var(--bg-card-sub)" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
             <b style={{ fontSize: 12, color: "var(--success-badge-color, #059669)" }}>
               {label("✓ Tanlangan filial", "✓ Выбранное отделение", "✓ Selected branch")}
@@ -167,13 +166,13 @@ export const BtsBranchPicker: React.FC<BtsBranchPickerProps> = ({
             </button>
           </div>
           <div style={{ fontWeight: 850, fontSize: 14, marginTop: 7, color: "var(--text-main)" }}>
-            {selectedBranch.name} <span style={{ color: "var(--text-muted)", fontWeight: 700 }}>№ {selectedBranch.code}</span>
+            {selectedBranch?.name ?? ""} <span style={{ color: "var(--text-muted)", fontWeight: 700 }}>№ {selectedBranch?.code ?? ""}</span>
           </div>
-          <div style={{ fontSize: 12, lineHeight: 1.45, marginTop: 4, color: "var(--text-main)" }}>{selectedBranch.address}</div>
-          {selectedBranch.landmark ? <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 3 }}>📍 {selectedBranch.landmark}</div> : null}
+          <div style={{ fontSize: 12, lineHeight: 1.45, marginTop: 4, color: "var(--text-main)" }}>{selectedBranch?.address ?? ""}</div>
+          {selectedBranch?.landmark ? <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 3 }}>📍 {selectedBranch.landmark}</div> : null}
         </div>
-      )}
 
+      <div style={{ display: selectedBranch ? "none" : "block" }}>
       {!shouldShowResults ? (
         <div style={{ ...cardStyle, marginTop: 12, textAlign: "center", padding: "16px 12px" }}>
           <div style={{ fontSize: 20, marginBottom: 6 }}>📍</div>
@@ -276,6 +275,7 @@ export const BtsBranchPicker: React.FC<BtsBranchPickerProps> = ({
       )}
       </>
       )}
+      </div>
       <p style={{ margin: "12px 0 0", fontSize: 10.5, lineHeight: 1.45, color: "var(--text-muted)" }}>
         {label("Ma’lumotlar BTS filiallari ro‘yxatidagi asl manzil, kod va ish vaqtlari asosida. Aloqa markazi:", "Данные взяты из исходного списка отделений BTS. Контакт-центр:", "Branch codes, addresses and hours are taken from the supplied BTS directory. Contact center:")} <b>1230</b>
       </p>
