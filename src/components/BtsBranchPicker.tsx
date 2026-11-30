@@ -169,13 +169,17 @@ export const BtsBranchPicker: React.FC<BtsBranchPickerProps> = ({
       )}
 
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, margin: "14px 0 8px" }}>
-        <b style={{ fontSize: 12, color: "var(--text-main)" }}>{label("Filiallar", "Отделения", "Branches")}</b>
+        <b style={{ fontSize: 12, color: "var(--text-main)" }}>
+          {selectedBranch
+            ? label("Boshqa filiallar", "Другие отделения", "Other branches")
+            : label("Filiallar", "Отделения", "Branches")}
+        </b>
         <span style={{ fontSize: 11, color: "var(--text-muted)", whiteSpace: "nowrap" }}>
           {isRu
             ? `Найдено: ${results.length} из ${BRANCHES.length}`
             : isEn
-              ? `Found: ${results.length} of ${BRANCHES.length}`
-              : `Topildi: ${results.length} / jami ${BRANCHES.length}`}
+              ? `${results.length} found (of ${BRANCHES.length})`
+              : `${results.length} ta topildi (jami ${BRANCHES.length} ta)`}
         </span>
       </div>
 
