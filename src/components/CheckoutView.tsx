@@ -84,7 +84,6 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   const [promoInput, setPromoInput] = useState(promo || "");
   const [promoSource, setPromoSource] = useState<"manual" | "qr">("manual");
   const prevPromoRef = useRef(promo);
-  const [isMapOpen, setIsMapOpen] = useState(false);
 
   // Keep promoInput in sync with external promo updates (including reset after order)
   useEffect(() => {
