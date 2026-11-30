@@ -250,7 +250,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   const deliveryEst = { badge: isRu ? "Доставка в отделение BTS" : isEn ? "Delivery to BTS branch" : "BTS filialiga yetkaziladi" };
 
   return (
-    <main className="page checkoutPage modernCheckoutContainer">
+    <main className="page checkoutPage modernCheckoutContainer notranslate" translate="no">
       {/* Top Bar with Back Button */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
         <button
