@@ -107,3 +107,19 @@ test("CheckoutView uses BTS branch selection instead of the retired home-address
   // The retired GPS map is not rendered in the BTS-only checkout.
   assert.doesNotMatch(checkoutSource, /checkout-location-btn|isMapOpen|3D Aniq Joylashuv Xaritasi|GPS Faol/);
 });
+
+test("the app shell prevents browser translation from mutating React-managed checkout DOM", () => {
+  const html = fs.readFileSync(path.resolve("index.html"), "utf8");
+  assert.match(html, /<html[^>]*class="notranslate"[^>]*translate="no"/);
+  assert.match(html, /<body[^>]*class="notranslate"[^>]*translate="no"/);
+  assert.match(html, /<div id="root" class="notranslate" translate="no"><\/div>/);
+});
+
+test("BTS branch cancel clears only the selected branch through the React callback", () => {
+  const pickerSource = fs.readFileSync(
+    path.resolve("src/components/BtsBranchPicker.tsx"),
+    "utf8",
+  );
+  assert.match(pickerSource, /onClick=\{\(\) => onSelect\(null\)\}/);
+  assert.match(pickerSource, /Bekor qilish/);
+});
