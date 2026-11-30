@@ -4168,15 +4168,16 @@ export default function App() {
                           ) : null}
                           {/* To'lov cheki bo'limi va aynan ushbu buyurtma uchun qayta yuklash knopkasi */}
                           {(() => {
-                            const receiptCheck = checkReceiptDelayed(o.createdAt, o.status, o.receipt_url);
+                            const hasReceipt = Boolean(o.receipt_url || o.payment_receipt_path || o.payment_status === "receipt_uploaded");
+                            const receiptCheck = checkReceiptDelayed(o.createdAt, o.status, hasReceipt ? (o.receipt_url || o.payment_receipt_path || "saved") : undefined);
                             return (
                               <div className="orderReceiptUserView" style={{ marginTop: "12px", padding: "12px", background: "rgba(0,0,0,0.025)", borderRadius: "12px", border: "1px solid var(--border-color)" }}>
                                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px", flexWrap: "wrap", gap: "6px" }}>
                                   <small style={{ fontWeight: 700, fontSize: "12px", color: "var(--text-color)" }}>
                                     🧾 To‘lov cheki (Kvitansiya):
                                   </small>
-                                  <span style={{ fontSize: "11px", fontWeight: 700, color: o.receipt_url ? "#059669" : "#d97706", background: o.receipt_url ? "#ecfdf5" : "#fef3c7", padding: "2px 8px", borderRadius: "6px" }}>
-                                    {o.receipt_url ? "Chek yuklangan ✓" : "Chek yuklanmagan"}
+                                  <span style={{ fontSize: "11px", fontWeight: 700, color: hasReceipt ? "#059669" : "#d97706", background: hasReceipt ? "#ecfdf5" : "#fef3c7", padding: "2px 8px", borderRadius: "6px" }}>
+                                    {hasReceipt ? "Chek yuklangan ✓" : "Chek yuklanmagan"}
                                   </span>
                                 </div>
 
@@ -4205,28 +4206,33 @@ export default function App() {
                                   </div>
                                 )}
 
-                            {o.receipt_url ? (
-                              <div style={{ display: "flex", gap: "12px", alignItems: "center", marginBottom: "10px", flexWrap: "wrap" }}>
-                                <img
-                                  src={o.receipt_url}
-                                  alt="To‘lov cheki"
-                                  className="userReceiptThumb"
-                                  onClick={() => window.open(o.receipt_url, '_blank')}
-                                  style={{ width: "80px", height: "80px", borderRadius: "8px", border: "1px solid var(--border-color)", cursor: "pointer", objectFit: "cover", boxShadow: "0 2px 6px rgba(0,0,0,0.06)" }}
-                                  title="To‘liq o‘lchamda ochish"
-                                />
-                                <div style={{ flex: 1, minWidth: "140px" }}>
-                                  <div style={{ fontSize: "11.5px", color: "var(--muted-color)", marginBottom: "4px" }}>
-                                    To‘lov cheki muvaffaqiyatli saqlangan. Agar yangilamoqchi bo‘lsangiz, quyidagi tugma orqali qayta yuklashingiz mumkin.
+                            {hasReceipt ? (
+                              o.receipt_url ? (
+                                <div style={{ display: "flex", gap: "12px", alignItems: "center", marginBottom: "10px", flexWrap: "wrap" }}>
+                                  <img
+                                    src={o.receipt_url}
+                                    alt="To‘lov cheki"
+                                    className="userReceiptThumb"
+                                    onClick={() => window.open(o.receipt_url, '_blank')}
+                                    style={{ width: "80px", height: "80px", borderRadius: "8px", border: "1px solid var(--border-color)", cursor: "pointer", objectFit: "cover", boxShadow: "0 2px 6px rgba(0,0,0,0.06)" }}
+                                    title="To‘liq o‘lchamda ochish"
+                                  />
+                                  <div style={{ flex: 1, minWidth: "140px", fontSize: "11.5px", color: "var(--muted-color)" }}>
+                                    To‘lov cheki serverda saqlangan.
                                   </div>
                                 </div>
-                              </div>
+                              ) : (
+                                <div style={{ fontSize: "11.5px", color: "var(--muted-color)", marginBottom: "8px" }}>
+                                  Chek serverda saqlangan. Rasm havolasi vaqtincha olinmadi.
+                                </div>
+                              )
                             ) : (
                               <div style={{ fontSize: "11.5px", color: "var(--muted-color)", marginBottom: "8px" }}>
                                 To‘lovni tasdiqlash uchun to‘lov cheki (skrinshot yoki kvitansiya) rasmini yuklang.
                               </div>
                             )}
 
+                            {!hasReceipt ? (
                             <div>
                               <label
                                 htmlFor={`order-receipt-upload-${o.id}`}
@@ -4271,6 +4277,7 @@ export default function App() {
                                 />
                               </label>
                             </div>
+                            ) : null}
                           </div>
                         );
                       })()}
