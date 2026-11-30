@@ -62,6 +62,7 @@ import {
 import { SocialLinksModal } from "./components/SocialLinksModal";
 import { SavedAddressesManager } from "./components/SavedAddressesManager";
 import { CheckoutView } from "./components/CheckoutView";
+import type { BtsBranch } from "./types";
 import { YandexCheckoutMap } from "./components/YandexCheckoutMap";
 import {
   UZBEKISTAN_REGIONS_DATA,
@@ -153,14 +154,21 @@ type CartItem = {
   quantity: number;
 };
 type Address = {
-  latitude: number;
-  longitude: number;
+  latitude?: number;
+  longitude?: number;
   region?: string;
   district?: string;
   street?: string;
   house?: string;
   apartment?: string;
   landmark?: string;
+  formatted_address?: string;
+  delivery_provider?: string;
+  delivery_type?: string;
+  branch_code?: string;
+  branch_name?: string;
+  branch_phone?: string;
+  branch_hours?: BtsBranch["hours"];
 };
 export type Order = {
   id: string;
@@ -628,6 +636,9 @@ export default function App() {
       apartment: "",
       landmark: "",
     }),
+  );
+  const [selectedBtsBranch, setSelectedBtsBranch] = useState<BtsBranch | null>(() =>
+    readStorage("guli_bts_branch", null as BtsBranch | null),
   );
   const [locationLoading, setLocationLoading] = useState(false);
   const [locationResolving, setLocationResolving] = useState(false);
@@ -1487,6 +1498,14 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem("guli_address", JSON.stringify(address));
   }, [address]);
+
+  // BTS branch choice is stored separately; it must never overwrite the customer's saved home address.
+  useEffect(() => {
+    try {
+      if (selectedBtsBranch) localStorage.setItem("guli_bts_branch", JSON.stringify(selectedBtsBranch));
+      else localStorage.removeItem("guli_bts_branch");
+    } catch {}
+  }, [selectedBtsBranch]);
 
   useEffect(() => {
     let interval: any = null;
@@ -2856,6 +2875,10 @@ export default function App() {
   const setAddressField = (key: keyof Address, value: string) =>
     setAddress((a) => ({ ...a, [key]: value }));
   const submitOrderWithCard = async () => {
+    if (!selectedBtsBranch?.code) {
+      showToast("Iltimos, BTS Pochta filialini tanlang");
+      return;
+    }
     if (!firstName.trim()) {
       showToast("Iltimos ismingizni kiriting");
       return;
@@ -2894,6 +2917,22 @@ export default function App() {
     if (token) headers["Authorization"] = `Bearer ${token}`;
     if (tgData) headers["X-Telegram-Init-Data"] = tgData;
 
+    // The order uses the BTS branch as its delivery destination. The customer's
+    // personal/home address remains in the separate "guli_address" store below.
+    const orderDeliveryAddress: Address = {
+      region: selectedBtsBranch.region,
+      district: selectedBtsBranch.district,
+      street: selectedBtsBranch.address,
+      landmark: selectedBtsBranch.landmark || "",
+      formatted_address: selectedBtsBranch.address,
+      delivery_provider: "BTS",
+      delivery_type: "bts_branch",
+      branch_code: selectedBtsBranch.code,
+      branch_name: selectedBtsBranch.name,
+      branch_phone: selectedBtsBranch.phone,
+      branch_hours: selectedBtsBranch.hours,
+    };
+
     const payload = {
       order_number: id,
       telegram_id: telegramUser?.id || undefined,
@@ -2912,7 +2951,7 @@ export default function App() {
       cashback_used: appliedCashback,
       cashback_earned: Math.round(total * 0.02),
       total,
-      address,
+      address: orderDeliveryAddress,
       payment: "card_manual",
       status: "⏳ To'lovni tasdiqlash kutilmoqda",
       receipt_url: uploadedReceipt,
@@ -2975,7 +3014,7 @@ export default function App() {
         cashback_used: appliedCashback,
         cashback_earned: Math.round(total * 0.02),
         total,
-        address,
+        address: orderDeliveryAddress,
         phone: phone.trim(),
         payment: "card_manual",
         status: "⏳ To'lovni tasdiqlash kutilmoqda",
@@ -5120,12 +5159,8 @@ export default function App() {
             setPhone={setPhone}
             phoneLoading={phoneLoading}
             requestTelegramPhone={requestTelegramPhone}
-            address={address}
-            setAddressField={setAddressField}
-            requestLocation={requestLocation}
-            locationLoading={locationLoading}
-            updateMapPosition={updateMapPosition}
-            uzbekistanRegionsData={uzbekistanRegionsData}
+            selectedBtsBranch={selectedBtsBranch}
+            onSelectBtsBranch={setSelectedBtsBranch}
             cart={cart}
             total={total}
             subtotal={subtotal}
@@ -5137,9 +5172,6 @@ export default function App() {
             useCashback={useCashback}
             onToggleCashback={setUseCashback}
             cashbackDiscount={appliedCashback}
-            LocationPicker={LocationPicker}
-            isResolvingAddress={locationResolving}
-            onSelectSearchCandidate={handleSelectAddressCandidate}
             promo={promo}
             setPromo={setPromo}
             promoApplied={promoApplied}
