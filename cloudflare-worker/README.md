@@ -138,3 +138,30 @@ only the backend service role can read or write subscription key material.
    customer browser tab is closed.
 
 Do not merge/deploy the Worker queue consumer before steps 1–3 are complete.
+
+
+### Isolated Worker Previews
+
+Worker Previews are intentionally isolated from Production:
+
+- Production keeps the `guli-web-push` producer and its Queue consumer.
+- Preview builds use only the dedicated `guli-web-push-preview` producer queue.
+- Cloudflare does not support Queue consumers on Preview deployments, so Preview
+  queue messages are not dispatched. Use Preview only for endpoint/auth/config
+  smoke tests; do not treat a Preview enqueue as an end-to-end delivery test.
+- Preview API proxying and scheduled backend warm-up are disabled in code to
+  prevent a Preview URL from reading or writing the live Render API.
+- Configure `WEB_PUSH_INTERNAL_SECRET` in the Cloudflare **Previews Base**
+  runtime secrets before creating a Preview. Do not copy the secret into Git.
+
+Create the isolated Preview queue once:
+
+```bash
+npx wrangler queues create guli-web-push-preview
+```
+
+Before switching an existing Workers Builds project to Worker Previews, verify
+that the repository configuration contains the `[previews]` block and the
+Preview queue exists. Cloudflare's one-time switch cannot be reversed. After
+switching, branch builds use `npx wrangler preview`; Production continues to
+use `npx wrangler deploy`.
