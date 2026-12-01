@@ -8,6 +8,7 @@ import {
   minCardsForWidth,
   resolveRowSetting,
 } from "../../lib/socialPromoMotion";
+import "./socialPromoPerf.css";
 
 interface SocialPromoMarqueeRowProps {
   rowNumber: 1 | 2 | 3;
@@ -41,6 +42,39 @@ function useViewportWidth(): number {
   return width;
 }
 
+/**
+ * True only while the row is actually on screen and the tab/app is visible.
+ * Off-screen or backgrounded marquees must not keep animating.
+ */
+function useIsActive(el: HTMLElement | null): boolean {
+  const [inView, setInView] = useState<boolean>(true);
+  const [pageVisible, setPageVisible] = useState<boolean>(
+    () => typeof document === "undefined" || !document.hidden
+  );
+
+  useEffect(() => {
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const last = entries[entries.length - 1];
+        if (last) setInView(last.isIntersecting);
+      },
+      { threshold: 0 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [el]);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const onVisibility = () => setPageVisible(!document.hidden);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
+
+  return inView && pageVisible;
+}
+
 export const SocialPromoMarqueeRow: React.FC<SocialPromoMarqueeRowProps> = ({
   rowNumber,
   items,
@@ -50,6 +84,8 @@ export const SocialPromoMarqueeRow: React.FC<SocialPromoMarqueeRowProps> = ({
   variant = "pill",
 }) => {
   const [isPaused, setIsPaused] = useState(false);
+  const [containerEl, setContainerEl] = useState<HTMLDivElement | null>(null);
+  const isActive = useIsActive(containerEl);
   const viewportWidth = useViewportWidth();
 
   // Admin value (seconds) -> safe 5-180 range; DB value always beats the code default.
@@ -63,7 +99,7 @@ export const SocialPromoMarqueeRow: React.FC<SocialPromoMarqueeRowProps> = ({
 
   if (!items?.length || !resolved.isEnabled) return null;
 
-  const isRunning = !paused && !isPaused;
+  const isRunning = !paused && !isPaused && isActive;
   const itemGap = variant === "highlight" ? "14px" : "12px";
 
   const renderCards = (suffix: string) =>
@@ -95,6 +131,7 @@ export const SocialPromoMarqueeRow: React.FC<SocialPromoMarqueeRowProps> = ({
 
   return (
     <div
+      ref={setContainerEl}
       className="guli-social-marquee-container"
       onPointerEnter={onPointerEnter}
       onPointerLeave={onPointerLeave}
@@ -106,8 +143,9 @@ export const SocialPromoMarqueeRow: React.FC<SocialPromoMarqueeRowProps> = ({
         position: "relative",
         padding: variant === "highlight" ? "2px 0" : "4px 0",
         touchAction: "pan-y",
-        WebkitMaskImage: "linear-gradient(90deg, transparent 0%, black 4%, black 96%, transparent 100%)",
-        maskImage: "linear-gradient(90deg, transparent 0%, black 4%, black 96%, transparent 100%)",
+        // No mask-image here: masking a container whose child animates forces a
+        // full re-composite on every frame on low-end Android WebViews.
+        contain: "layout paint",
       }}
     >
       <style>{`
@@ -142,7 +180,6 @@ export const SocialPromoMarqueeRow: React.FC<SocialPromoMarqueeRowProps> = ({
           gap: 0,
           width: "max-content",
           minWidth: "max-content",
-          willChange: isRunning ? "transform" : "auto",
           animation: marqueeAnimationValue(rowNumber, resolved.direction, resolved.durationSeconds),
           animationPlayState: isRunning ? "running" : "paused",
         }}

@@ -1,0 +1,38 @@
+/*
+ * Performance guards for the profile social marquee and full-screen overlays.
+ * Low-end Android WebViews re-composite an animated layer under a blurred
+ * overlay on every frame, which shows up as freezing on the profile page and
+ * while opening Settings sub-pages.
+ */
+
+/* 1. Stop every marquee while any overlay / settings page is on top of it. */
+body:has(.profileSettingsPage) .guli-social-marquee-track,
+body:has(.guliProfileModalOverlay) .guli-social-marquee-track,
+body:has(.gsModalOverlay) .guli-social-marquee-track,
+body:has(.guli-promo-modal-backdrop) .guli-social-marquee-track {
+  animation-play-state: paused !important;
+}
+
+/* 2. Replace backdrop blur with a flat scrim (same darkness, no per-frame blur). */
+.guliProfileModalOverlay,
+.gsModalOverlay:not(.is-fullscreen),
+.guli-promo-modal-backdrop {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html body .guliProfileModalOverlay {
+  background: rgba(15, 23, 42, 0.74);
+}
+
+html[data-theme="dark"] body .guliProfileModalOverlay {
+  background: rgba(5, 2, 4, 0.86);
+}
+
+html body .gsModalOverlay:not(.is-fullscreen) {
+  background: rgba(15, 8, 12, 0.72);
+}
+
+html[data-theme="dark"] body .gsModalOverlay:not(.is-fullscreen) {
+  background: rgba(5, 2, 4, 0.86);
+}
