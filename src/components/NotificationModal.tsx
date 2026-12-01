@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
-import { enableGuliWebPush, isWebPushSupported } from "../utils/webPush";
+import { enableGuliWebPush, isWebPushSupported, syncExistingGuliWebPush } from "../utils/webPush";
 import { type Language, getTranslation } from "../utils/translations";
 import {
   type ChatMessage,
@@ -66,6 +66,13 @@ export function NotificationModal({
     typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted",
   );
   const [pushError, setPushError] = useState("");
+
+  useEffect(() => {
+    if (!isWebPushSupported() || Notification.permission !== "granted") return;
+    syncExistingGuliWebPush().catch((error) => {
+      console.warn("[GULI Web Push] Existing subscription sync failed:", error);
+    });
+  }, []);
 
   const handleEnablePush = useCallback(async () => {
     if (pushBusy || pushEnabled) return;
