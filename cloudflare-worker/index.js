@@ -91,7 +91,7 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === "/_internal/web-push/enqueue" && request.method === "POST") {
       const expected = String(env.WEB_PUSH_INTERNAL_SECRET || "");
-      const supplied = String(request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+      const supplied = String(request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
       if (!expected || supplied !== expected) {
         return new Response(JSON.stringify({ success: false, message: "Unauthorized" }), {
           status: 401,
