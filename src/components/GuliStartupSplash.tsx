@@ -32,7 +32,10 @@ export function GuliStartupSplash() {
       if (finished) return;
       finished = true;
       setLeaving(true);
-      unmountTimer = window.setTimeout(() => setMounted(false), 380);
+      unmountTimer = window.setTimeout(() => {
+        window.dispatchEvent(new Event("guli_splash_finished"));
+        setMounted(false);
+      }, 380);
     };
 
     const syncFromState = (nextProgress?: number) => {
@@ -81,6 +84,7 @@ export function GuliStartupSplash() {
       setLeaving(true);
     }, leaveDelay);
     const unmountTimer = window.setTimeout(() => {
+      window.dispatchEvent(new Event("guli_splash_finished"));
       setMounted(false);
     }, leaveDelay + 380);
 
@@ -89,10 +93,6 @@ export function GuliStartupSplash() {
       window.clearTimeout(unmountTimer);
     };
   }, [targetProgress, progress, mountedAt]);
-
-  const requestMusicToggle = () => {
-    window.dispatchEvent(new Event("guli_new_year_music_toggle"));
-  };
 
   if (!mounted) return null;
 
@@ -121,15 +121,7 @@ export function GuliStartupSplash() {
         <div className="guliSplashTagline">Go‘zallik har doim siz bilan</div>
         <div className="guliSplashHeart" aria-hidden="true">♥</div>
 
-        <button
-          type="button"
-          className="guliSplashMusicToggle"
-          onClick={requestMusicToggle}
-          aria-label="Yangi yil musiqasini yoqish yoki o‘chirish"
-        >
-          <span aria-hidden="true">♫</span>
-          <span>Yangi yil musiqasini tinglash</span>
-        </button>
+
 
         <div className="guliSplashBenefits">
           {BENEFITS.map(({ Icon, label }) => (
