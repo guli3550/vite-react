@@ -23,6 +23,10 @@ function enc(v) { return Buffer.from(v).toString("base64url"); }
 function hkdf(ikm,salt,info,len) { return Buffer.from(crypto.hkdfSync("sha256",ikm,salt,info,len)); }
 function privateKey() {
   const raw=dec(PRIV); if(raw.length!==32) throw Error("VAPID private key must be 32 bytes");
+  const ecdh=crypto.createECDH("prime256v1");
+  ecdh.setPrivateKey(raw);
+  const publicBytes=dec(PUB);
+  if(publicBytes.length!==65 || !ecdh.getPublicKey().equals(publicBytes)) throw Error("VAPID public/private keys do not match");
   const der=Buffer.concat([Buffer.from("3041020100301306072a8648ce3d020106082a8648ce3d030107042730250201010420","hex"),raw]);
   return crypto.createPrivateKey({key:der,format:"der",type:"pkcs8"});
 }
@@ -90,8 +94,17 @@ install("post","/api/web-push/subscribe",async(req,res)=>{
   if(!who) return res.status(401).json({success:false,message:"Mijoz sessiyasi tasdiqlanmadi."});
   if(!valid(s)) return res.status(400).json({success:false,message:"Push obunasi noto‘g‘ri."});
   try {
+    const endpoint=new URL(s.endpoint).href;
+    const existing=await db().from("web_push_subscriptions").select("id,subscriber_id").eq("endpoint",endpoint).maybeSingle();
+    if(existing.error) throw existing.error;
+    if(existing.data && String(existing.data.subscriber_id)!==who.id) return res.status(409).json({success:false,message:"Bu brauzer obunasi boshqa mijoz akkauntiga bog‘langan."});
+    if(!existing.data) {
+      const {data:owned,error:countError}=await db().from("web_push_subscriptions").select("id").eq("subscriber_id",who.id).limit(20);
+      if(countError) throw countError;
+      if((owned||[]).length>=20) return res.status(429).json({success:false,message:"Bitta akkaunt uchun 20 ta qurilma limiti mavjud."});
+    }
     const {error}=await db().from("web_push_subscriptions").upsert({
-      subscriber_id:who.id,auth_type:who.type,endpoint:new URL(s.endpoint).href,
+      subscriber_id:who.id,auth_type:who.type,endpoint,
       p256dh:s.keys.p256dh,auth:s.keys.auth,expiration_time:s.expirationTime?new Date(s.expirationTime).toISOString():null,
       user_agent:String(req.headers["user-agent"]||"").slice(0,500),updated_at:new Date().toISOString(),last_seen_at:new Date().toISOString()
     },{onConflict:"endpoint"});
