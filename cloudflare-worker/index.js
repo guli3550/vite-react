@@ -135,6 +135,19 @@ export default {
       }
     }
 
+    // Preview requests must never proxy to the live Render API. Preview Queue
+    // producer bindings target a dedicated test queue and have no consumer.
+    if (env.GULI_ENVIRONMENT === "preview") {
+      return new Response(JSON.stringify({
+        success: false,
+        code: "PREVIEW_PROXY_DISABLED",
+        message: "Preview muhitida production API proxy o‘chirilgan.",
+      }), {
+        status: 503,
+        headers: { "Content-Type": "application/json; charset=utf-8", ...corsHeaders(origin), "Cache-Control": "no-store" },
+      });
+    }
+
     try {
       return await proxy(request, env);
     } catch (error) {
@@ -184,6 +197,7 @@ export default {
   },
 
   async scheduled(controller, env, ctx) {
+    if (env.GULI_ENVIRONMENT === "preview") return;
     ctx.waitUntil(keepBackendWarm(env, controller));
   },
 };
