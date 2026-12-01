@@ -9,10 +9,13 @@ export function GlobalNewYearMusic() {
   const [playing, setPlaying] = useState(false);
   const [volume, setVolume] = useState(0.45);
   const [needsTap, setNeedsTap] = useState(false);
+  const pauseReasonsRef = useRef<Set<string>>(new Set());
+  const resumeAfterPauseRef = useRef(false);
 
   const play = useCallback(async () => {
     const audio = audioRef.current;
     if (!audio) return;
+    if (pauseReasonsRef.current.size > 0) return;
     audio.volume = volume;
     try {
       await audio.play();
@@ -43,6 +46,26 @@ export function GlobalNewYearMusic() {
     audio.loop = true;
     audio.preload = "auto";
 
+    const onPauseReason = (event: Event) => {
+      const detail = (event as CustomEvent<{ reason?: string; paused?: boolean }>).detail;
+      const reason = detail?.reason;
+      if (!reason) return;
+      if (detail.paused) {
+        if (pauseReasonsRef.current.size === 0) {
+          resumeAfterPauseRef.current = !audio.paused;
+        }
+        pauseReasonsRef.current.add(reason);
+        if (!audio.paused) audio.pause();
+      } else {
+        pauseReasonsRef.current.delete(reason);
+        if (pauseReasonsRef.current.size === 0 && resumeAfterPauseRef.current) {
+          resumeAfterPauseRef.current = false;
+          audio.volume = volume;
+          void audio.play().catch(() => setNeedsTap(true));
+        }
+      }
+    };
+
     const onPlay = () => { setPlaying(true); setNeedsTap(false); };
     const onPause = () => setPlaying(false);
     const onError = () => { setPlaying(false); setNeedsTap(true); };
@@ -66,6 +89,7 @@ export function GlobalNewYearMusic() {
     audio.addEventListener("pause", onPause);
     audio.addEventListener("error", onError);
     window.addEventListener(TOGGLE_EVENT, onToggle);
+    window.addEventListener("guli_music_pause_reason", onPauseReason);
 
     // Start only after the startup overlay is gone, so music belongs to the
     // storefront rather than the loading screen. Browser autoplay may be blocked.
@@ -77,6 +101,7 @@ export function GlobalNewYearMusic() {
       audio.removeEventListener("pause", onPause);
       audio.removeEventListener("error", onError);
       window.removeEventListener(TOGGLE_EVENT, onToggle);
+      window.removeEventListener("guli_music_pause_reason", onPauseReason);
       window.removeEventListener("guli_splash_finished", onSplashFinished);
       // Do not pause here: this player is mounted at the storefront root and
       // intentionally survives the startup splash overlay disappearing.
