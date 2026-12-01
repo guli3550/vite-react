@@ -4,6 +4,7 @@ import { StrictMode, Suspense, lazy, Component, type ErrorInfo, type ReactNode }
 import { createRoot } from 'react-dom/client'
 import App from './App.tsx'
 import { GuliStartupSplash } from './components/GuliStartupSplash.tsx'
+import { GlobalNewYearMusic } from './components/GlobalNewYearMusic.tsx'
 import './index.css'
 import './heroBannerSkeleton.css'
 import './admin/AdminNaming.css'
@@ -284,6 +285,7 @@ createRoot(document.getElementById('root')!).render(
         {/* Non-blocking branded startup overlay. App mounts and initializes
             immediately underneath; this only controls how long the visual
             splash stays on top before fading out (see component for timing). */}
+        <GlobalNewYearMusic />
         <GuliStartupSplash />
         <App />
       </StorefrontErrorBoundary>
