@@ -596,9 +596,9 @@ export const DeliveryTermsModal: FC<{
   const isEn = language === "en";
 
   return (
-    <div className="modalBackdrop" onMouseDown={onClose}>
+    <div className="modalBackdrop profileFullScreenPage" onMouseDown={onClose}>
       <div
-        className="modalCard profileExtraModal"
+        className="modalCard profileExtraModal profileFullScreenCard"
         role="dialog"
         aria-modal="true"
         onMouseDown={e => e.stopPropagation()}
@@ -612,8 +612,8 @@ export const DeliveryTermsModal: FC<{
               {isRu ? "Доставка и Оплата" : isEn ? "Delivery and Payment" : "Yetkazib berish va To‘lov"}
             </h2>
           </div>
-          <button className="modalCloseBtn" onClick={onClose} aria-label="Yopish">
-            ×
+          <button className="modalCloseBtn" onClick={onClose} aria-label="Ortga qaytish">
+            ←
           </button>
         </div>
 
@@ -736,9 +736,9 @@ export const SizeGuideModal: FC<{
   const isEn = language === "en";
 
   return (
-    <div className="modalBackdrop" onMouseDown={onClose}>
+    <div className="modalBackdrop profileFullScreenPage" onMouseDown={onClose}>
       <div
-        className="modalCard profileExtraModal"
+        className="modalCard profileExtraModal profileFullScreenCard"
         role="dialog"
         aria-modal="true"
         onMouseDown={e => e.stopPropagation()}
@@ -752,8 +752,8 @@ export const SizeGuideModal: FC<{
               {isRu ? "Таблица размеров" : isEn ? "Size Guide" : "O‘lchamlar jadvali (Size Guide)"}
             </h2>
           </div>
-          <button className="modalCloseBtn" onClick={onClose} aria-label="Yopish">
-            ×
+          <button className="modalCloseBtn" onClick={onClose} aria-label="Ortga qaytish">
+            ←
           </button>
         </div>
 
@@ -896,9 +896,9 @@ export const AboutBrandModal: FC<{
   const isEn = language === "en";
 
   return (
-    <div className="modalBackdrop" onMouseDown={onClose}>
+    <div className="modalBackdrop profileFullScreenPage" onMouseDown={onClose}>
       <div
-        className="modalCard profileExtraModal"
+        className="modalCard profileExtraModal profileFullScreenCard"
         role="dialog"
         aria-modal="true"
         onMouseDown={e => e.stopPropagation()}
@@ -910,8 +910,8 @@ export const AboutBrandModal: FC<{
             </span>
             <h2>GULI Lingerie Premium</h2>
           </div>
-          <button className="modalCloseBtn" onClick={onClose} aria-label="Yopish">
-            ×
+          <button className="modalCloseBtn" onClick={onClose} aria-label="Ortga qaytish">
+            ←
           </button>
         </div>
 
