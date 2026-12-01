@@ -11,12 +11,14 @@ import {
   clampVolume,
   computeExpandedDockTop,
   computeVerticalSliderValue,
+  isTrustedUnlockEvent,
   nextToggleState,
   readEntryMusicPrefs,
   readSavedMusicPrefs,
   readSavedStickerPos,
   saveMusicPrefs,
   saveStickerPos,
+  shouldAutoRecoverPlayback,
   shouldBackgroundMusicPlay,
   snapStickerToEdge,
 } from "../src/utils/musicPlayerLogic.ts";
@@ -159,6 +161,58 @@ describe("musicPlayerLogic playback state & user toggle", () => {
       enabled: true,
       volume: DEFAULT_BGM_VOLUME,
     });
+  });
+
+  it("filters out untrusted touchstart/wheel races and permits valid activation gestures", () => {
+    assert.equal(isTrustedUnlockEvent("touchstart"), false);
+    assert.equal(isTrustedUnlockEvent("wheel"), false);
+    assert.equal(isTrustedUnlockEvent("pointerdown", "touch"), false);
+    assert.equal(isTrustedUnlockEvent("pointerdown", "mouse"), true);
+    assert.equal(isTrustedUnlockEvent("touchend"), true);
+    assert.equal(isTrustedUnlockEvent("pointerup", "touch"), true);
+    assert.equal(isTrustedUnlockEvent("click"), true);
+    assert.equal(isTrustedUnlockEvent("keydown"), true);
+  });
+
+  it("auto-recovers unexpected pauses only when previously unlocked and not manually paused", () => {
+    assert.equal(
+      shouldAutoRecoverPlayback({
+        splashFinished: true,
+        userEnabled: true,
+        pauseReasonsCount: 0,
+        pageHidden: false,
+        volume: 0.45,
+        userExplicitlyPaused: false,
+        wasUnlocked: true,
+      }),
+      true
+    );
+
+    // Never auto-recovers if user manually turned music off or a Video Ad/Reels paused it
+    assert.equal(
+      shouldAutoRecoverPlayback({
+        splashFinished: true,
+        userEnabled: true,
+        pauseReasonsCount: 0,
+        pageHidden: false,
+        volume: 0.45,
+        userExplicitlyPaused: true,
+        wasUnlocked: true,
+      }),
+      false
+    );
+    assert.equal(
+      shouldAutoRecoverPlayback({
+        splashFinished: true,
+        userEnabled: true,
+        pauseReasonsCount: 1,
+        pageHidden: false,
+        volume: 0.45,
+        userExplicitlyPaused: false,
+        wasUnlocked: true,
+      }),
+      false
+    );
   });
 });
 

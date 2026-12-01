@@ -115,6 +115,31 @@ export function shouldBackgroundMusicPlay(ctx: MusicPlaybackContext): boolean {
   return true;
 }
 
+/**
+ * Filters out non-activation touch events (touchstart, touch pointerdown, wheel)
+ * so unprivileged calls never race ahead of trusted activation events (touchend, click).
+ */
+export function isTrustedUnlockEvent(eventType: string, pointerType?: string): boolean {
+  if (eventType === "touchstart" || eventType === "wheel") return false;
+  if (eventType === "pointerdown" && pointerType === "touch") return false;
+  return (
+    eventType === "touchend" ||
+    eventType === "pointerup" ||
+    eventType === "mouseup" ||
+    eventType === "click" ||
+    eventType === "keydown" ||
+    eventType === "mousedown" ||
+    eventType === "pointerdown"
+  );
+}
+
+export function shouldAutoRecoverPlayback(
+  ctx: MusicPlaybackContext & { userExplicitlyPaused: boolean; wasUnlocked: boolean }
+): boolean {
+  if (!ctx.wasUnlocked || ctx.userExplicitlyPaused) return false;
+  return shouldBackgroundMusicPlay(ctx);
+}
+
 export function nextToggleState(current: {
   userEnabled: boolean;
   volume: number;

@@ -11,11 +11,13 @@ import {
   clampVolume,
   computeExpandedDockTop,
   computeVerticalSliderValue,
+  isTrustedUnlockEvent,
   nextToggleState,
   readEntryMusicPrefs,
   readSavedStickerPos,
   saveMusicPrefs,
   saveStickerPos,
+  shouldAutoRecoverPlayback,
   shouldBackgroundMusicPlay,
   snapStickerToEdge,
   type StickerPosition,
@@ -96,6 +98,9 @@ export function GlobalNewYearMusic() {
   const pauseReasonsRef = useRef<Set<string>>(new Set());
   const autoplayUnlockedRef = useRef(false);
   const userExplicitlyPausedRef = useRef(!savedPrefs.enabled);
+  const playInFlightRef = useRef(false);
+  const recoveryTimerRef = useRef<number | null>(null);
+  const recoveryAttemptsRef = useRef(0);
   const draggingSliderRef = useRef(false);
   const triggerDragRef = useRef<{
     pointerId: number;
@@ -123,40 +128,74 @@ export function GlobalNewYearMusic() {
     splashFinishedRef.current = splashFinished;
   }, [splashFinished]);
 
-  const syncPlayback = useCallback(async () => {
-    const audio = audioRef.current;
-    if (!audio) return;
-
-    const allowPlay = shouldBackgroundMusicPlay({
-      splashFinished: splashFinishedRef.current,
-      userEnabled: userEnabledRef.current,
-      pauseReasonsCount: pauseReasonsRef.current.size,
-      pageHidden: typeof document !== "undefined" ? document.hidden : false,
-      volume: volumeRef.current,
-    });
-
-    if (!allowPlay) {
-      if (!audio.paused) audio.pause();
-      setPlaying(false);
-      return;
-    }
-
-    audio.muted = false;
-    audio.volume = clampVolume(volumeRef.current);
-    try {
-      if (audio.paused || !autoplayUnlockedRef.current) {
-        await audio.play();
-      }
-      if (!audio.paused && !audio.muted) {
-        autoplayUnlockedRef.current = true;
-        setPlaying(true);
-      } else {
-        setPlaying(false);
-      }
-    } catch {
-      setPlaying(false);
+  const clearRecoveryTimer = useCallback(() => {
+    if (recoveryTimerRef.current !== null) {
+      window.clearTimeout(recoveryTimerRef.current);
+      recoveryTimerRef.current = null;
     }
   }, []);
+
+  const syncPlayback = useCallback(
+    async (fromUserGesture = false) => {
+      const audio = audioRef.current;
+      if (!audio) return;
+
+      const allowPlay = shouldBackgroundMusicPlay({
+        splashFinished: splashFinishedRef.current,
+        userEnabled: userEnabledRef.current,
+        pauseReasonsCount: pauseReasonsRef.current.size,
+        pageHidden: typeof document !== "undefined" ? document.hidden : false,
+        volume: volumeRef.current,
+      });
+
+      if (!allowPlay) {
+        clearRecoveryTimer();
+        if (!audio.paused) audio.pause();
+        setPlaying(false);
+        return;
+      }
+
+      audio.muted = false;
+      audio.volume = clampVolume(volumeRef.current);
+
+      if (!audio.paused && autoplayUnlockedRef.current && !audio.ended) {
+        setPlaying(true);
+        return;
+      }
+
+      if (!fromUserGesture && playInFlightRef.current) {
+        return;
+      }
+
+      playInFlightRef.current = true;
+      try {
+        if (audio.ended) {
+          audio.currentTime = 0;
+        }
+        await audio.play();
+        if (!audio.paused && !audio.muted) {
+          autoplayUnlockedRef.current = true;
+          recoveryAttemptsRef.current = 0;
+          clearRecoveryTimer();
+          setPlaying(true);
+        } else {
+          setPlaying(false);
+        }
+      } catch (err: unknown) {
+        const errName =
+          err && typeof err === "object" && "name" in err
+            ? String((err as { name?: unknown }).name)
+            : "";
+        if (errName === "NotAllowedError") {
+          autoplayUnlockedRef.current = false;
+        }
+        setPlaying(false);
+      } finally {
+        playInFlightRef.current = false;
+      }
+    },
+    [clearRecoveryTimer]
+  );
 
   const handleToggleSound = useCallback(() => {
     const { nextEnabled, nextVolume } = nextToggleState({
@@ -178,14 +217,16 @@ export function GlobalNewYearMusic() {
     if (!audio) return;
 
     if (!nextEnabled) {
+      clearRecoveryTimer();
       audio.pause();
       setPlaying(false);
       return;
     }
 
     autoplayUnlockedRef.current = true;
-    void syncPlayback();
-  }, [syncPlayback]);
+    recoveryAttemptsRef.current = 0;
+    void syncPlayback(true);
+  }, [clearRecoveryTimer, syncPlayback]);
 
   const applySliderVolume = useCallback(
     (nextVol: number) => {
@@ -216,15 +257,17 @@ export function GlobalNewYearMusic() {
         audio.muted = false;
         audio.volume = clamped;
         if (clamped === 0) {
+          clearRecoveryTimer();
           audio.pause();
           setPlaying(false);
-        } else if (userEnabledRef.current && audio.paused) {
+        } else if (userEnabledRef.current && (audio.paused || !autoplayUnlockedRef.current)) {
           autoplayUnlockedRef.current = true;
-          void syncPlayback();
+          recoveryAttemptsRef.current = 0;
+          void syncPlayback(true);
         }
       }
     },
-    [syncPlayback]
+    [clearRecoveryTimer, syncPlayback]
   );
 
   // Sync audio element listeners, splash readiness, contextual pause reasons, and visibility
@@ -238,23 +281,83 @@ export function GlobalNewYearMusic() {
     audio.muted = false;
     audio.volume = clampVolume(volumeRef.current);
 
+    const scheduleRecovery = (delayMs: number) => {
+      clearRecoveryTimer();
+      if (recoveryAttemptsRef.current >= 2) {
+        autoplayUnlockedRef.current = false;
+        return;
+      }
+      recoveryTimerRef.current = window.setTimeout(() => {
+        recoveryTimerRef.current = null;
+        if (
+          shouldAutoRecoverPlayback({
+            splashFinished: splashFinishedRef.current,
+            userEnabled: userEnabledRef.current,
+            pauseReasonsCount: pauseReasonsRef.current.size,
+            pageHidden: document.hidden,
+            volume: volumeRef.current,
+            userExplicitlyPaused: userExplicitlyPausedRef.current,
+            wasUnlocked: autoplayUnlockedRef.current,
+          }) &&
+          audio.paused
+        ) {
+          recoveryAttemptsRef.current += 1;
+          void syncPlayback(false);
+        }
+      }, delayMs);
+    };
+
     const onPlay = () => {
       if (!audio.muted && userEnabledRef.current) {
         autoplayUnlockedRef.current = true;
+        recoveryAttemptsRef.current = 0;
+        clearRecoveryTimer();
         setPlaying(true);
       }
     };
+
     const onPause = () => {
       setPlaying(false);
+      if (
+        shouldAutoRecoverPlayback({
+          splashFinished: splashFinishedRef.current,
+          userEnabled: userEnabledRef.current,
+          pauseReasonsCount: pauseReasonsRef.current.size,
+          pageHidden: document.hidden,
+          volume: volumeRef.current,
+          userExplicitlyPaused: userExplicitlyPausedRef.current,
+          wasUnlocked: autoplayUnlockedRef.current,
+        })
+      ) {
+        // Recover cleanly from mobile WebView audio-session hiccups or inline video interference
+        scheduleRecovery(recoveryAttemptsRef.current === 0 ? 180 : 720);
+      }
+    };
+
+    const onEnded = () => {
       if (
         !userExplicitlyPausedRef.current &&
         userEnabledRef.current &&
         pauseReasonsRef.current.size === 0 &&
         !document.hidden
       ) {
-        autoplayUnlockedRef.current = false;
+        audio.currentTime = 0;
+        void syncPlayback(false);
       }
     };
+
+    const onStalled = () => {
+      if (
+        !userExplicitlyPausedRef.current &&
+        userEnabledRef.current &&
+        pauseReasonsRef.current.size === 0 &&
+        !document.hidden &&
+        audio.paused
+      ) {
+        scheduleRecovery(350);
+      }
+    };
+
     const onError = () => setPlaying(false);
 
     const onCanPlay = () => {
@@ -265,15 +368,15 @@ export function GlobalNewYearMusic() {
         pauseReasonsRef.current.size === 0 &&
         !document.hidden
       ) {
-        void syncPlayback();
+        void syncPlayback(false);
       }
     };
 
     const onSplashFinished = () => {
       splashFinishedRef.current = true;
       setSplashFinished(true);
-      if (audio.paused) {
-        void syncPlayback();
+      if (audio.paused && !userExplicitlyPausedRef.current && userEnabledRef.current) {
+        void syncPlayback(false);
       }
     };
 
@@ -287,38 +390,51 @@ export function GlobalNewYearMusic() {
         pauseReasonsRef.current.delete(reason);
       }
       setPauseReasonCount(pauseReasonsRef.current.size);
-      void syncPlayback();
+      recoveryAttemptsRef.current = 0;
+      void syncPlayback(false);
+      if (
+        !detail.paused &&
+        pauseReasonsRef.current.size === 0 &&
+        autoplayUnlockedRef.current &&
+        !userExplicitlyPausedRef.current
+      ) {
+        scheduleRecovery(220);
+      }
     };
 
     const onVisibility = () => {
       setPageHidden(document.hidden);
-      void syncPlayback();
+      if (!document.hidden) {
+        recoveryAttemptsRef.current = 0;
+      }
+      void syncPlayback(false);
     };
 
     const onToggleEvent = () => {
       handleToggleSound();
     };
 
-    // Browser autoplay unlock: ONLY runs if unmuted autoplay has not yet succeeded
-    // and the user has NOT manually turned the music off.
+    // Browser autoplay unlock: ONLY runs on genuine user-activation events when unmuted
+    // playback is not yet active and the user has NOT manually turned the music off.
     const onFirstUnlockGesture = (event: Event) => {
-      if (
-        autoplayUnlockedRef.current ||
-        userExplicitlyPausedRef.current ||
-        !userEnabledRef.current
-      ) {
-        return;
-      }
+      if (userExplicitlyPausedRef.current || !userEnabledRef.current) return;
+      if (autoplayUnlockedRef.current && !audio.paused) return;
+      const pointerType = "pointerType" in event ? String((event as PointerEvent).pointerType) : undefined;
+      if (!isTrustedUnlockEvent(event.type, pointerType)) return;
       if (event.target instanceof Node && panelRef.current?.contains(event.target)) return;
       if (pauseReasonsRef.current.size > 0 || document.hidden) return;
-      void syncPlayback();
+      recoveryAttemptsRef.current = 0;
+      void syncPlayback(true);
     };
 
     audio.addEventListener("play", onPlay);
     audio.addEventListener("playing", onPlay);
     audio.addEventListener("loadeddata", onCanPlay);
     audio.addEventListener("canplay", onCanPlay);
+    audio.addEventListener("canplaythrough", onCanPlay);
     audio.addEventListener("pause", onPause);
+    audio.addEventListener("ended", onEnded);
+    audio.addEventListener("stalled", onStalled);
     audio.addEventListener("error", onError);
     window.addEventListener(SPLASH_EVENT, onSplashFinished);
     window.addEventListener("guli_music_pause_reason", onPauseReason);
@@ -329,14 +445,13 @@ export function GlobalNewYearMusic() {
     document.addEventListener("pointerdown", onFirstUnlockGesture, true);
     document.addEventListener("pointerup", onFirstUnlockGesture, true);
     document.addEventListener("mousedown", onFirstUnlockGesture, true);
-    document.addEventListener("touchstart", onFirstUnlockGesture, true);
+    document.addEventListener("mouseup", onFirstUnlockGesture, true);
     document.addEventListener("touchend", onFirstUnlockGesture, true);
     document.addEventListener("click", onFirstUnlockGesture, true);
     document.addEventListener("keydown", onFirstUnlockGesture, true);
-    document.addEventListener("wheel", onFirstUnlockGesture, { capture: true, passive: true });
 
     // Attempt immediate audible autoplay on entry
-    void syncPlayback();
+    void syncPlayback(false);
 
     const splashSafetyTimer = window.setTimeout(() => {
       if (!splashFinishedRef.current && !document.querySelector(".guliSplash")) {
@@ -345,12 +460,16 @@ export function GlobalNewYearMusic() {
     }, 6000);
 
     return () => {
+      clearRecoveryTimer();
       window.clearTimeout(splashSafetyTimer);
       audio.removeEventListener("play", onPlay);
       audio.removeEventListener("playing", onPlay);
       audio.removeEventListener("loadeddata", onCanPlay);
       audio.removeEventListener("canplay", onCanPlay);
+      audio.removeEventListener("canplaythrough", onCanPlay);
       audio.removeEventListener("pause", onPause);
+      audio.removeEventListener("ended", onEnded);
+      audio.removeEventListener("stalled", onStalled);
       audio.removeEventListener("error", onError);
       window.removeEventListener(SPLASH_EVENT, onSplashFinished);
       window.removeEventListener("guli_music_pause_reason", onPauseReason);
@@ -361,13 +480,12 @@ export function GlobalNewYearMusic() {
       document.removeEventListener("pointerdown", onFirstUnlockGesture, true);
       document.removeEventListener("pointerup", onFirstUnlockGesture, true);
       document.removeEventListener("mousedown", onFirstUnlockGesture, true);
-      document.removeEventListener("touchstart", onFirstUnlockGesture, true);
+      document.removeEventListener("mouseup", onFirstUnlockGesture, true);
       document.removeEventListener("touchend", onFirstUnlockGesture, true);
       document.removeEventListener("click", onFirstUnlockGesture, true);
       document.removeEventListener("keydown", onFirstUnlockGesture, true);
-      document.removeEventListener("wheel", onFirstUnlockGesture, true);
     };
-  }, [handleToggleSound, syncPlayback]);
+  }, [clearRecoveryTimer, handleToggleSound, syncPlayback]);
 
   // Close expanded top-right capsule on outside tap or Escape
   useEffect(() => {
@@ -447,8 +565,13 @@ export function GlobalNewYearMusic() {
     if (event.button !== 0 && event.pointerType === "mouse") return;
     event.stopPropagation();
 
-    if (userEnabledRef.current && !userExplicitlyPausedRef.current && audioRef.current?.paused) {
-      void syncPlayback();
+    if (
+      event.pointerType !== "touch" &&
+      userEnabledRef.current &&
+      !userExplicitlyPausedRef.current &&
+      (audioRef.current?.paused || !autoplayUnlockedRef.current)
+    ) {
+      void syncPlayback(true);
     }
 
     if (snapTimerRef.current !== null) {
@@ -514,7 +637,7 @@ export function GlobalNewYearMusic() {
       !userExplicitlyPausedRef.current &&
       (audioRef.current?.paused || !autoplayUnlockedRef.current)
     ) {
-      void syncPlayback();
+      void syncPlayback(true);
     }
 
     const drag = triggerDragRef.current;
@@ -697,7 +820,7 @@ export function GlobalNewYearMusic() {
                 !userExplicitlyPausedRef.current &&
                 (audioRef.current?.paused || !autoplayUnlockedRef.current)
               ) {
-                void syncPlayback();
+                void syncPlayback(true);
               }
               setExpanded(true);
             }}
