@@ -410,6 +410,17 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
   const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
   const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
   const [activePromoModal, setActivePromoModal] = useState<PromoModalType>(null);
+  const [isProfileSettingsPageOpen, setIsProfileSettingsPageOpen] = useState(false);
+
+  // Close the dedicated profile settings page with Escape.
+  useEffect(() => {
+    if (!isProfileSettingsPageOpen) return;
+    const handleSettingsEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsProfileSettingsPageOpen(false);
+    };
+    window.addEventListener("keydown", handleSettingsEscape);
+    return () => window.removeEventListener("keydown", handleSettingsEscape);
+  }, [isProfileSettingsPageOpen]);
 
   // Close promo modal on Escape key press
   useEffect(() => {
@@ -730,6 +741,188 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
 
   return (
     <main className="page modernProfilePage" style={{ paddingBottom: "110px", maxWidth: "680px", margin: "0 auto" }}>
+      <button type="button" className="profileSettingsLaunch" onClick={() => setIsProfileSettingsPageOpen(true)} aria-label="Sozlamalar sahifasini ochish">
+        <span aria-hidden="true">⚙️</span>
+        <span>{language === "ru" ? "Настройки" : language === "en" ? "Settings" : "Sozlamalar"}</span>
+        <span aria-hidden="true">›</span>
+      </button>
+      {isProfileSettingsPageOpen && createPortal(
+        <div className="profileSettingsPage" role="dialog" aria-modal="true" aria-label="Sozlamalar">
+          <header className="profileSettingsPageHeader">
+            <button type="button" onClick={() => setIsProfileSettingsPageOpen(false)} aria-label="Ortga qaytish">←</button>
+            <div>
+              <span>GULI MARKET</span>
+              <h1>{language === "ru" ? "Настройки" : language === "en" ? "Settings" : "Sozlamalar"}</h1>
+            </div>
+            <span className="profileSettingsHeaderIcon">⚙️</span>
+          </header>
+          <div className="profileSettingsPageBody">
+                  {/* 5. Mijozlarga Xizmat Ko'rsatish (Customer Care) */}
+                  <section className="profileSection" style={{ marginBottom: "16px" }}>
+                    <h2>💬 {t("service_and_contact")}</h2>
+            
+                    {/* Faqat ro'yxatdan o'tgan foydalanuvchilarga ko'rinadi */}
+                    {isAuthenticated && (
+                      <>
+                        <button
+                          className="menuRow"
+                          id="profile-chat-btn"
+                          onClick={() => onNavigate("chat")}
+                        >
+                          <span className="profileSticker3D">💬</span>
+                          <div>
+                            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                              <b>GULI Chat</b>
+                            </div>
+                            {unreadChatCount > 0 ? (
+                              <span className="badgePill" style={{ backgroundColor: "#ef4444" }}>{unreadChatCount} yangi</span>
+                            ) : null}
+                            <small>{t("guli_chat_sub")}</small>
+                          </div>
+                          <i>›</i>
+                        </button>
+            
+                        <button
+                          className="menuRow"
+                          id="profile-help-btn"
+                          onClick={onOpenHelp}
+                        >
+                          <span className="profileSticker3D">📞</span>
+                          <div>
+                            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                              <b>{t("help_support")}</b>
+                            </div>
+                            <small>{t("help_support_sub")}</small>
+                          </div>
+                          <i>›</i>
+                        </button>
+                      </>
+                    )}
+            
+                    <button
+                      className="menuRow"
+                      id="profile-size-guide-btn"
+                      onClick={onOpenSizeGuide}
+                    >
+                      <span className="profileSticker3D">📏</span>
+                      <div>
+                        <b>{t("size_guide")}</b>
+                        <small>{t("size_guide_sub")}</small>
+                      </div>
+                      <i>›</i>
+                    </button>
+            
+                    <button
+                      className="menuRow"
+                      id="profile-delivery-terms-btn"
+                      onClick={onOpenDeliveryTerms}
+                    >
+                      <span className="profileSticker3D">🚚</span>
+                      <div>
+                        <b>{t("delivery_and_returns")}</b>
+                        <small>{t("delivery_and_returns_sub")}</small>
+                      </div>
+                      <i>›</i>
+                    </button>
+            
+                    <button
+                      className="menuRow"
+                      id="profile-about-brand-btn"
+                      onClick={onOpenAboutBrand}
+                    >
+                      <span className="profileSticker3D">👑</span>
+                      <div>
+                        <b>{t("about_guli")}</b>
+                        <small>{t("about_guli_sub")}</small>
+                      </div>
+                      <i>›</i>
+                    </button>
+            
+                    <button
+                      className="menuRow"
+                      id="profile-social-btn"
+                      onClick={onOpenSocial}
+                    >
+                      <span className="profileSticker3D">🌐</span>
+                      <div>
+                        <b>{t("social_media")}</b>
+                        <small>{t("social_media_sub")}</small>
+                      </div>
+                      <i>›</i>
+                    </button>
+                  </section>
+            
+            
+                  {/* 6. Sozlamalar va Xavfsizlik */}
+                  <section className="profileSection" style={{ marginBottom: "20px" }}>
+                    <h2>⚙️ {t("settings_and_account")}</h2>
+            
+                    <button
+                      className="menuRow"
+                      id="profile-settings-btn"
+                      onClick={onOpenSettings}
+                    >
+                      <span>⚙️</span>
+                      <div>
+                        <b>{t("settings")}</b>
+                        <small>
+                          {theme === "dark" ? t("theme_dark") : t("theme_light")} · {currency} · {language.toUpperCase()}
+                        </small>
+                      </div>
+                      <i>›</i>
+                    </button>
+            
+                    <button
+                      className="menuRow"
+                      id="profile-share-btn"
+                      onClick={onShare}
+                    >
+                      <span>↗</span>
+                      <div>
+                        <b>{t("share_guli")}</b>
+                        <small>{t("share_guli_sub")}</small>
+                      </div>
+                      <i>›</i>
+                    </button>
+            
+                    <button
+                      className="menuRow"
+                      id="profile-clear-cache-btn"
+                      onClick={onClearCache}
+                    >
+                      <span>🗑️</span>
+                      <div>
+                        <b>{t("clear_cache")}</b>
+                        <small>{t("clear_cache_sub")}</small>
+                      </div>
+                      <i>›</i>
+                    </button>
+            
+                    {/* Safe Logout Button - Only for authenticated users */}
+                    {authUser && (
+                      <button
+                        className="menuRow"
+                        id="profile-logout-btn"
+                        onClick={() => setIsLogoutConfirmOpen(true)}
+                        style={{
+                          borderLeft: "4px solid #ef4444",
+                          backgroundColor: "rgba(239, 68, 68, 0.04)",
+                        }}
+                      >
+                        <span style={{ fontSize: "20px" }}>🚪</span>
+                        <div>
+                          <b style={{ color: "#ef4444" }}>{t("logout_btn")}</b>
+                          <small>{t("logout_btn_sub")}</small>
+                        </div>
+                        <i style={{ color: "#ef4444" }}>›</i>
+                      </button>
+                    )}
+                  </section>
+          </div>
+        </div>,
+        document.body
+      )}
+
       {!isAuthenticated ? (
         /* Bright, Radiant, Beautiful Guest Card */
         <section
@@ -2063,168 +2256,6 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
       </section>
       </>
       )}
-
-      {/* 5. Mijozlarga Xizmat Ko'rsatish (Customer Care) */}
-      <section className="profileSection" style={{ marginBottom: "16px" }}>
-        <h2>💬 {t("service_and_contact")}</h2>
-
-        {/* Faqat ro'yxatdan o'tgan foydalanuvchilarga ko'rinadi */}
-        {isAuthenticated && (
-          <>
-            <button
-              className="menuRow"
-              id="profile-chat-btn"
-              onClick={() => onNavigate("chat")}
-            >
-              <span className="profileSticker3D">💬</span>
-              <div>
-                <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                  <b>GULI Chat</b>
-                </div>
-                {unreadChatCount > 0 ? (
-                  <span className="badgePill" style={{ backgroundColor: "#ef4444" }}>{unreadChatCount} yangi</span>
-                ) : null}
-                <small>{t("guli_chat_sub")}</small>
-              </div>
-              <i>›</i>
-            </button>
-
-            <button
-              className="menuRow"
-              id="profile-help-btn"
-              onClick={onOpenHelp}
-            >
-              <span className="profileSticker3D">📞</span>
-              <div>
-                <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                  <b>{t("help_support")}</b>
-                </div>
-                <small>{t("help_support_sub")}</small>
-              </div>
-              <i>›</i>
-            </button>
-          </>
-        )}
-
-        <button
-          className="menuRow"
-          id="profile-size-guide-btn"
-          onClick={onOpenSizeGuide}
-        >
-          <span className="profileSticker3D">📏</span>
-          <div>
-            <b>{t("size_guide")}</b>
-            <small>{t("size_guide_sub")}</small>
-          </div>
-          <i>›</i>
-        </button>
-
-        <button
-          className="menuRow"
-          id="profile-delivery-terms-btn"
-          onClick={onOpenDeliveryTerms}
-        >
-          <span className="profileSticker3D">🚚</span>
-          <div>
-            <b>{t("delivery_and_returns")}</b>
-            <small>{t("delivery_and_returns_sub")}</small>
-          </div>
-          <i>›</i>
-        </button>
-
-        <button
-          className="menuRow"
-          id="profile-about-brand-btn"
-          onClick={onOpenAboutBrand}
-        >
-          <span className="profileSticker3D">👑</span>
-          <div>
-            <b>{t("about_guli")}</b>
-            <small>{t("about_guli_sub")}</small>
-          </div>
-          <i>›</i>
-        </button>
-
-        <button
-          className="menuRow"
-          id="profile-social-btn"
-          onClick={onOpenSocial}
-        >
-          <span className="profileSticker3D">🌐</span>
-          <div>
-            <b>{t("social_media")}</b>
-            <small>{t("social_media_sub")}</small>
-          </div>
-          <i>›</i>
-        </button>
-      </section>
-
-
-      {/* 6. Sozlamalar va Xavfsizlik */}
-      <section className="profileSection" style={{ marginBottom: "20px" }}>
-        <h2>⚙️ {t("settings_and_account")}</h2>
-
-        <button
-          className="menuRow"
-          id="profile-settings-btn"
-          onClick={onOpenSettings}
-        >
-          <span>⚙️</span>
-          <div>
-            <b>{t("settings")}</b>
-            <small>
-              {theme === "dark" ? t("theme_dark") : t("theme_light")} · {currency} · {language.toUpperCase()}
-            </small>
-          </div>
-          <i>›</i>
-        </button>
-
-        <button
-          className="menuRow"
-          id="profile-share-btn"
-          onClick={onShare}
-        >
-          <span>↗</span>
-          <div>
-            <b>{t("share_guli")}</b>
-            <small>{t("share_guli_sub")}</small>
-          </div>
-          <i>›</i>
-        </button>
-
-        <button
-          className="menuRow"
-          id="profile-clear-cache-btn"
-          onClick={onClearCache}
-        >
-          <span>🗑️</span>
-          <div>
-            <b>{t("clear_cache")}</b>
-            <small>{t("clear_cache_sub")}</small>
-          </div>
-          <i>›</i>
-        </button>
-
-        {/* Safe Logout Button - Only for authenticated users */}
-        {authUser && (
-          <button
-            className="menuRow"
-            id="profile-logout-btn"
-            onClick={() => setIsLogoutConfirmOpen(true)}
-            style={{
-              borderLeft: "4px solid #ef4444",
-              backgroundColor: "rgba(239, 68, 68, 0.04)",
-            }}
-          >
-            <span style={{ fontSize: "20px" }}>🚪</span>
-            <div>
-              <b style={{ color: "#ef4444" }}>{t("logout_btn")}</b>
-              <small>{t("logout_btn_sub")}</small>
-            </div>
-            <i style={{ color: "#ef4444" }}>›</i>
-          </button>
-        )}
-      </section>
 
       {/* Three-row social promo feed: below cache controls, above the profile footer/username. */}
       <section
