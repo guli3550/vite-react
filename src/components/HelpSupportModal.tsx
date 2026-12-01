@@ -209,10 +209,10 @@ export function HelpSupportModal({
         ? "How do payment, receipt verification, and 2% cashback work?"
         : "To‘lov qanday qilinadi va 2% keshbek hamda promokodlar qanday ishlaydi?",
       a: isRu
-        ? "Вы можете перевести оплату через Click, Payme, Uzum Bank или Beepul на официальную карту Uzcard / Humo и прикрепить чек — администратор подтверждает его в течение 2 часов. С каждой подтвержденной покупки автоматически начисляется 2% кэшбэка, а также действуют промокоды и QR-сканер в корзине."
+        ? "Вы можете перевести оплату через Click, Payme, Uzum Bank или Beepul на официальную карту Uzcard / Humo и прикрепить чек — администратор подтверждает его в течение 2–4 часов. С каждой подтвержденной покупки автоматически начисляется 2% кэшбэка, а также действуют промокоды и QR-сканер в корзине."
         : isEn
-        ? "Pay via any app (Click, Payme, Uzum Bank, Beepul) to the official Uzcard / Humo card and upload your receipt — admin verifies it within 2 hours. Every verified purchase earns 2% real cashback usable on future orders, plus promo codes and QR scanning work at checkout."
-        : "Click, Payme, Uzum Bank yoki Beepul ilovalari orqali rasmiy Uzcard / Humo kartasiga o‘tkazma qilib chek yuklaysiz — admin chekni 2 soat ichida tasdiqlaydi. Tasdiqlangan xariddan 2% real keshbek yig‘iladi va keyingi buyurtmalarda chegirma sifatida ishlatiladi; shuningdek savat va to‘lovda promokod hamda QR-skaner ishlaydi.",
+        ? "Pay via any app (Click, Payme, Uzum Bank, Beepul) to the official Uzcard / Humo card and upload your receipt — admin verifies it within 2–4 hours. Every verified purchase earns 2% real cashback usable on future orders, plus promo codes and QR scanning work at checkout."
+        : "Click, Payme, Uzum Bank yoki Beepul ilovalari orqali rasmiy Uzcard / Humo kartasiga o‘tkazma qilib chek yuklaysiz — admin chekni 2–4 soat ichida tasdiqlaydi. Tasdiqlangan xariddan 2% real keshbek yig‘iladi va keyingi buyurtmalarda chegirma sifatida ishlatiladi; shuningdek savat va to‘lovda promokod hamda QR-skaner ishlaydi.",
     },
     {
       q: isRu
