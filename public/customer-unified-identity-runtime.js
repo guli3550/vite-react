@@ -53,6 +53,8 @@
   }
 
   function hydrateChatAvatars() {
+    // Cheap bail-out: no chat avatar on screen -> no localStorage read / JSON parse.
+    if (!document.querySelector('.bubbleAvatar.userAvatar')) return;
     const avatar = canonicalAvatar();
     if (!avatar) return;
     document.querySelectorAll('.bubbleAvatar.userAvatar').forEach((node) => {
@@ -68,7 +70,17 @@
     });
   }
 
-  const observer = new MutationObserver(hydrateChatAvatars);
+  // Coalesce bursts of DOM mutations (marquee, route changes, portals) into one run.
+  let avatarTimer = 0;
+  function scheduleAvatarHydrate() {
+    if (avatarTimer) return;
+    avatarTimer = window.setTimeout(() => {
+      avatarTimer = 0;
+      hydrateChatAvatars();
+    }, 150);
+  }
+
+  const observer = new MutationObserver(scheduleAvatarHydrate);
   const startAvatarBridge = () => {
     hydrateChatAvatars();
     observer.observe(document.documentElement, { childList: true, subtree: true });

@@ -160,8 +160,17 @@
     }, true);
   }
 
-  const observer = new MutationObserver(scan);
+  // Debounced: a burst of DOM mutations (route change, portal mount, animations)
+  // now costs one scan instead of one scan per mutation batch.
+  let scanTimer = 0;
+  function scheduleScan() {
+    if (scanTimer) return;
+    scanTimer = window.setTimeout(() => { scanTimer = 0; scan(); }, 200);
+  }
+
+  const observer = new MutationObserver(scheduleScan);
   observer.observe(document.documentElement, { childList: true, subtree: true });
-  setInterval(scan, 700);
+  // Safety net only (was every 700 ms): skip while the tab is hidden.
+  setInterval(() => { if (!document.hidden) scan(); }, 3000);
   scan();
 })();
