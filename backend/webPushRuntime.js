@@ -3,6 +3,7 @@ const express = require("express");
 const { createClient } = require("@supabase/supabase-js");
 const { install } = require("./routeRegistry");
 const { resolveChatIdentity } = require("./chatIdentityResolver");
+const { verifyAccessToken } = require("./guliCustomAuth");
 const URL_ = String(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "").trim();
 const KEY = String(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY || "").trim();
 const SECRET = String(process.env.WEB_PUSH_INTERNAL_SECRET || "").trim();
@@ -66,7 +67,15 @@ function internal(req,res,next) {
 }
 function identity(req) {
   const x=resolveChatIdentity(req);
-  return x&&x.verified&&Number.isSafeInteger(Number(x.telegramId))?{id:String(x.telegramId),type:String(x.authType||"customer")}:null;
+  if(x&&x.verified&&Number.isSafeInteger(Number(x.telegramId))) return {id:String(x.telegramId),type:String(x.authType||"customer")};
+  const header=String(req.headers.authorization||"");
+  if(header.startsWith("Bearer ")) {
+    try {
+      const claims=verifyAccessToken(header.slice(7).trim());
+      if(claims&&claims.sub) return {id:claims.telegram_id?String(claims.telegram_id):("user:"+String(claims.sub)),type:"access_token"};
+    } catch {}
+  }
+  return null;
 }
 function valid(s) {
   try { return new URL(s.endpoint).protocol==="https:" && String(s.endpoint).length<=2048 && dec(s.keys.p256dh).length===65 && dec(s.keys.auth).length===16; }
@@ -129,7 +138,7 @@ function pushOrderUpdate(req,res,next) {
   res.json = function(body) {
     if (body && body.success && body.data) {
       const order = body.data;
-      const subscriberId = String(order.telegram_id || "");
+      const subscriberId = String(order.telegram_id || (order.auth_user_id ? "user:" + order.auth_user_id : ""));
       if (subscriberId && subscriberId !== "0") {
         const isPayment = String(req.path || "").endsWith("/payment");
         const payment = String(order.payment_status || "pending").toLowerCase();
