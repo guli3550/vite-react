@@ -86,3 +86,62 @@ self.addEventListener("fetch", (event) => {
     );
   }
 });
+
+
+/* GULI MARKET Web Push handlers. Existing image caching behavior above is preserved. */
+const GULI_PUSH_ICON = "/guli-logo.png";
+
+function parseGuliPushPayload(event) {
+  if (!event.data) return {};
+  try {
+    return event.data.json();
+  } catch {
+    return { body: event.data.text() };
+  }
+}
+
+self.addEventListener("push", (event) => {
+  const payload = parseGuliPushPayload(event);
+  const title = String(payload.title || "GULI MARKET");
+  const options = {
+    body: String(payload.body || payload.message || "Siz uchun yangi xabar bor"),
+    icon: payload.icon || GULI_PUSH_ICON,
+    badge: payload.badge || GULI_PUSH_ICON,
+    image: payload.image || undefined,
+    tag: payload.tag || payload.notificationId || undefined,
+    renotify: Boolean(payload.renotify),
+    timestamp: Number(payload.timestamp) || Date.now(),
+    data: {
+      url: payload.url || payload.data?.url || "/",
+      notificationId: payload.notificationId || payload.data?.notificationId || null,
+      ...(payload.data && typeof payload.data === "object" ? payload.data : {}),
+    },
+    vibrate: [120, 60, 120],
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  let target;
+  try {
+    target = new URL(event.notification?.data?.url || "/", self.location.origin);
+    if (target.origin !== self.location.origin) target = new URL("/", self.location.origin);
+  } catch {
+    target = new URL("/", self.location.origin);
+  }
+
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of windows) {
+      if (new URL(client.url).origin === self.location.origin) {
+        await client.focus();
+        if ("navigate" in client && client.url !== target.href) {
+          try { await client.navigate(target.href); } catch {}
+        }
+        return;
+      }
+    }
+    await self.clients.openWindow(target.href);
+  })());
+});
