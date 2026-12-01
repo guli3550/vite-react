@@ -55,3 +55,30 @@ html body .bottomNav {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
+
+/*
+ * 4. Soft left/right edges for the marquee WITHOUT mask-image. Two static
+ *    gradient overlays (page colour -> transparent) sit above the moving track,
+ *    so nothing is re-masked per frame. The colour follows the app theme
+ *    (--bg-main: #fff9fa light, #140e11 dark).
+ */
+.guli-social-marquee-container::before,
+.guli-social-marquee-container::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 18px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.guli-social-marquee-container::before {
+  left: 0;
+  background: linear-gradient(to right, var(--bg-main, #fff9fa) 0%, transparent 100%);
+}
+
+.guli-social-marquee-container::after {
+  right: 0;
+  background: linear-gradient(to left, var(--bg-main, #fff9fa) 0%, transparent 100%);
+}
