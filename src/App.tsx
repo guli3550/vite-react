@@ -3846,8 +3846,8 @@ export default function App() {
                         ) : null}
                       </span>
                       <div className="orderActions" style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
-                        {/* Tezkor Chek yuklash / qayta yuklash tugmasi (Mijozga doim ochiq ko'rinadi) */}
-                        {o.payment === "card" || o.receipt_url ? (
+                        {/* Faqat hali chek yuklanmagan karta buyurtmalarida birlamchi chek yuklash */}
+                        {o.payment === "card" && !o.receipt_url ? (
                           <label
                             htmlFor={`quick-receipt-upload-${o.id}`}
                             className="orderReceiptQuickBtn"
@@ -3857,20 +3857,20 @@ export default function App() {
                               gap: "5px",
                               padding: "6px 12px",
                               borderRadius: "8px",
-                              background: o.receipt_url ? "rgba(16, 185, 129, 0.1)" : "var(--primary-gradient, linear-gradient(135deg, #c9526b 0%, #a83d54 100%))",
-                              color: o.receipt_url ? "#059669" : "#ffffff",
-                              border: o.receipt_url ? "1px solid #10b981" : "none",
+                              background: "var(--primary-gradient, linear-gradient(135deg, #c9526b 0%, #a83d54 100%))",
+                              color: "#ffffff",
+                              border: "none",
                               fontSize: "11.5px",
                               fontWeight: 700,
                               cursor: "pointer",
                               whiteSpace: "nowrap",
-                              boxShadow: o.receipt_url ? "none" : "0 2px 6px rgba(201, 82, 107, 0.25)",
+                              boxShadow: "0 2px 6px rgba(201, 82, 107, 0.25)",
                             }}
-                            title={o.receipt_url ? "Chekni qayta yuklash yoki yangilash" : "To‘lov chekini yuklash"}
+                            title="To‘lov chekini yuklash"
                             onClick={(e) => e.stopPropagation()}
                           >
-                            <span>{reuploadingOrderId === o.id ? "⏳" : o.receipt_url ? "🔄" : "🧾"}</span>
-                            <span>{reuploadingOrderId === o.id ? "Yuklanmoqda..." : o.receipt_url ? "Chekni qayta yuklash" : "Chek yuklash"}</span>
+                            <span>{reuploadingOrderId === o.id ? "⏳" : "🧾"}</span>
+                            <span>{reuploadingOrderId === o.id ? "Yuklanmoqda..." : "Chek yuklash"}</span>
                             <input
                               id={`quick-receipt-upload-${o.id}`}
                               type="file"
