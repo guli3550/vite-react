@@ -188,7 +188,7 @@ export function GlobalNewYearMusic() {
               <div className="guliMusicCardHeader" aria-hidden="true"><i /><i /><i /></div>
               <label className="guliMusicVerticalVolume" aria-label="Musiqa ovozi">
                 <input type="range" min="0" max="1" step="0.05" value={volume}
-                  onChange={(event) => setVolume(Number(event.target.value))} aria-label="Musiqa ovozi" />
+                  onChange={(event) => setVolume(Number(event.target.value))} style={{ "--volume-level": `${volume * 100}%` } as React.CSSProperties} aria-label="Musiqa ovozi" />
               </label>
               <span className="guliMusicNote" aria-hidden="true">♫</span>
             </div>
