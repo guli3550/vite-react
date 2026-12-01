@@ -280,6 +280,8 @@ export function GlobalNewYearMusic() {
     audio.autoplay = userEnabledRef.current;
     audio.muted = false;
     audio.volume = clampVolume(volumeRef.current);
+    // `playsInline` is not a typed prop on <audio> in @types/react; set the attribute directly.
+    audio.setAttribute("playsinline", "");
 
     const scheduleRecovery = (delayMs: number) => {
       clearRecoveryTimer();
@@ -794,7 +796,7 @@ export function GlobalNewYearMusic() {
 
   return (
     <>
-      <audio ref={audioRef} src={MUSIC_SRC} preload="auto" loop playsInline />
+      <audio ref={audioRef} src={MUSIC_SRC} preload="auto" loop />
       <SnowfallOverlay active={snowActive} forceLightTheme={!splashFinished} />
       <div
         ref={panelRef}
