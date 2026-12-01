@@ -44,3 +44,60 @@ The current Render runtime configures the webhook at `/api/telegram/webhook`. Du
 ## Rollback
 
 If the Worker fails, restore the existing frontend API URL and Telegram webhook URL to the Render endpoint. No database rollback is required.
+
+## Browser Web Push delivery (new)
+
+The existing `public/sw.js` now also handles the native `push` and
+`notificationclick` events. Its existing image-cache behavior is preserved.
+
+The gateway now has a private queue-producer endpoint:
+
+`POST /_internal/web-push/enqueue`
+
+It accepts only server-to-server requests authenticated with
+`Authorization: Bearer <WEB_PUSH_INTERNAL_SECRET>`. The Worker validates the
+payload and writes it to the `guli-web-push` Cloudflare Queue. The queue consumer
+forwards jobs to the Render backend at
+`/api/internal/web-push/dispatch`, retries non-2xx/network failures, and sends
+exhausted jobs to `guli-web-push-dlq`.
+
+### One-time Cloudflare setup
+
+Run from `cloudflare-worker/` after authenticating Wrangler to the correct
+Cloudflare account:
+
+```bash
+npx wrangler queues create guli-web-push
+npx wrangler queues create guli-web-push-dlq
+npx wrangler secret put WEB_PUSH_INTERNAL_SECRET
+```
+
+Use the same high-entropy secret for the Render backend environment variable
+`WEB_PUSH_INTERNAL_SECRET`. Set `PUSH_DISPATCH_URL` only if the backend dispatch
+endpoint is hosted at a non-default URL.
+
+Do not deploy the queue consumer until the Render dispatch endpoint and Web Push
+subscription storage/sender are deployed. The queue configuration references
+those queue names and will not work until they exist in the Cloudflare account.
+
+### Delivery contract
+
+Queue messages have this shape:
+
+```json
+{
+  "subscriberId": "verified-customer-id",
+  "eventId": "unique-event-id",
+  "notification": {
+    "title": "GULI MARKET",
+    "body": "Sizga yangi xabar keldi",
+    "url": "/"
+  }
+}
+```
+
+The Render dispatch endpoint must resolve the subscriber's active browser
+subscriptions, send the encrypted Web Push payload using VAPID, remove expired
+subscriptions on HTTP 404/410, and be idempotent by `eventId`. Never accept
+subscriber identity supplied by a browser without validating its existing GULI
+customer session first.
