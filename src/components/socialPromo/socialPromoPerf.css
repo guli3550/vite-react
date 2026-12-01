@@ -5,6 +5,12 @@
  * while opening Settings sub-pages.
  */
 
+/* 0. Pause every marquee while the page is being scrolled (set from JS, see
+ *    SocialPromoMarqueeRow.tsx). Scrolling then only moves static layers. */
+html[data-guli-scrolling="1"] .guli-social-marquee-track {
+  animation-play-state: paused !important;
+}
+
 /* 1. Stop every marquee while any overlay / settings page is on top of it. */
 body:has(.profileSettingsPage) .guli-social-marquee-track,
 body:has(.guliProfileModalOverlay) .guli-social-marquee-track,
@@ -35,4 +41,17 @@ html body .gsModalOverlay:not(.is-fullscreen) {
 
 html[data-theme="dark"] body .gsModalOverlay:not(.is-fullscreen) {
   background: rgba(5, 2, 4, 0.86);
+}
+
+/*
+ * 3. The always-visible sticky top bar and fixed bottom nav use backdrop-filter
+ *    blur(20-28px) over scrolling content. Their backgrounds are already
+ *    (almost) opaque, so the blur is barely visible but forces the GPU to
+ *    re-blur the content behind them on every scroll frame. The Reels page keeps
+ *    its own translucent nav (higher-specificity !important rule in App.css).
+ */
+html body .topbar,
+html body .bottomNav {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
