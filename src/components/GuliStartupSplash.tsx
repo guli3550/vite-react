@@ -6,6 +6,7 @@ import {
   getStartupProgressState,
 } from "../utils/startupProgress";
 import "./GuliStartupSplash.css";
+import { startNewYearSplashMusic } from "../utils/newYearSplashMusic";
 
 const BENEFITS = [
   { Icon: Truck, label: "Tez yetkazib berish" },
@@ -19,10 +20,16 @@ const SAFETY_TIMEOUT_MS = 5500;
 export function GuliStartupSplash() {
   const initial = getStartupProgressState();
   const [mounted, setMounted] = useState(true);
+  const [musicEnabled, setMusicEnabled] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [targetProgress, setTargetProgress] = useState(() => Math.max(15, initial.progress));
   const [progress, setProgress] = useState(() => Math.max(12, Math.min(100, initial.progress || 12)));
   const [mountedAt] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (!musicEnabled) return;
+    return startNewYearSplashMusic();
+  }, [musicEnabled]);
 
   useEffect(() => {
     let unmountTimer: number | null = null;
@@ -117,6 +124,17 @@ export function GuliStartupSplash() {
         <div className="guliSplashBrand">GULI MARKET</div>
         <div className="guliSplashTagline">Go‘zallik har doim siz bilan</div>
         <div className="guliSplashHeart" aria-hidden="true">♥</div>
+
+        <button
+          type="button"
+          className={`guliSplashMusicToggle${musicEnabled ? " isPlaying" : ""}`}
+          onClick={() => setMusicEnabled((enabled) => !enabled)}
+          aria-label={musicEnabled ? "Yangi yil musiqasini o‘chirish" : "Yangi yil musiqasini yoqish"}
+          aria-pressed={musicEnabled}
+        >
+          <span aria-hidden="true">{musicEnabled ? "♫" : "♪"}</span>
+          <span>{musicEnabled ? "Bayram musiqasi yoqildi" : "Yangi yil musiqasini tinglash"}</span>
+        </button>
 
         <div className="guliSplashBenefits">
           {BENEFITS.map(({ Icon, label }) => (
