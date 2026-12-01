@@ -110,13 +110,13 @@ export function GuliStartupSplash() {
   };
 
   useEffect(() => {
-    if (mounted) return;
+    if (mounted && !leaving) return;
     const audio = audioRef.current;
     if (audio) {
       audio.pause();
       audio.currentTime = 0;
     }
-  }, [mounted]);
+  }, [mounted, leaving]);
 
   if (!mounted) return null;
 
