@@ -1040,13 +1040,6 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 {isRu ? "Выбрано" : isEn ? "Selected" : "Tanlangan"}
               </span>
             </div>
-            <small style={{ fontSize: "11.5px", color: "var(--text-muted)", display: "block", marginTop: 2 }}>
-              {isRu
-                ? "Оплата с Click, Payme, Beepul и других приложений на карту Uzcard/Humo и загрузка чека"
-                : isEn
-                ? "Payment from Click, Payme, Beepul or banking apps to Uzcard/Humo card with receipt upload"
-                : "Click, Payme, Beepul va boshqa barcha ilovalardan faqat Uzcard/Humo kartaga to‘lov qilinadi va chek yuklanadi"}
-            </small>
           </div>
 
           <div
@@ -1073,10 +1066,10 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
           <span>
             <b>{isRu ? "Важно:" : isEn ? "Important:" : "Muhim:"}</b>{" "}
             {isRu
-              ? "Отправленный чек об оплате проверяется администратором в течение 2 часов."
+              ? "Отправленный чек об оплате проверяется администратором в течение 2–4 часов."
               : isEn
-              ? "Submitted payment receipt is verified by administrator within 2 hours."
-              : "Yuborilgan to‘lov cheki 2 soat ichida admin tomonidan tasdiqlanadi."}
+              ? "Submitted payment receipt is verified by administrator within 2–4 hours."
+              : "Yuborilgan to‘lov cheki 2–4 soat ichida admin tomonidan tasdiqlanadi."}
           </span>
         </div>
 
@@ -1113,43 +1106,6 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
           <span>{missingTip}</span>
         </div>
       )}
-
-      {/* Primary Checkout Button */}
-      <button
-        type="button"
-        className="primaryButton large btn-3d"
-        id="checkout-proceed-btn"
-        disabled={!isFormValid}
-        onClick={handlePayClick}
-        style={{
-          width: "100%",
-          padding: "16px 20px",
-          borderRadius: "18px",
-          background: isFormValid
-            ? "var(--primary-gradient)"
-            : "var(--bg-card-sub)",
-          color: isFormValid ? "#ffffff" : "var(--text-muted)",
-          fontSize: "15px",
-          fontWeight: "850",
-          border: "none",
-          cursor: isFormValid ? "pointer" : "not-allowed",
-          boxShadow: isFormValid ? "0 8px 24px rgba(189,82,106,0.35)" : "none",
-          transition: "all 0.2s ease",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: 10,
-        }}
-      >
-        <span>💳</span>
-        <span>
-          {isRu
-            ? `Оплатить картой — ${formatPrice(total)}`
-            : isEn
-            ? `Pay with Card — ${formatPrice(total)}`
-            : `Karta orqali to‘lov qilish — ${formatPrice(total)}`}
-        </span>
-      </button>
 
       {/* QR Code Camera Scanner Modal */}
       <QrCodeScannerModal
