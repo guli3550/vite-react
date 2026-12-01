@@ -123,6 +123,38 @@ install("post","/api/internal/web-push/dispatch",internal,async(req,res)=>{
     res.json({success:true,sent,expired});
   } catch(e){console.error("[WebPush dispatch]",e.message);res.status(502).json({success:false});}
 });
+function pushOrderUpdate(req,res,next) {
+  const originalJson = res.json.bind(res);
+  res.json = function(body) {
+    if (body && body.success && body.data) {
+      const order = body.data;
+      const subscriberId = String(order.telegram_id || "");
+      if (subscriberId && subscriberId !== "0") {
+        const isPayment = String(req.path || "").endsWith("/payment");
+        const payment = String(order.payment_status || "pending").toLowerCase();
+        const bodyText = isPayment
+          ? (payment === "verified" ? "Buyurtmangiz to‘lovi tasdiqlandi." : "To‘lov cheki rad etildi. Iltimos, chekni tekshiring.")
+          : ("Buyurtma № " + String(order.order_number || order.id || "") + " holati: " + String(order.status || "yangilandi"));
+        const eventId = "order:" + String(order.id || order.order_number || "") + ":" + String(order.updated_at || Date.now()) + ":" + (isPayment ? "payment" : "status");
+        Promise.resolve(globalThis.__GULI_WEB_PUSH_NOTIFY__ && globalThis.__GULI_WEB_PUSH_NOTIFY__({
+          subscriberId,
+          eventId,
+          notification: {
+            title: isPayment ? "To‘lov holati yangilandi" : "Buyurtma holati yangilandi",
+            body: bodyText,
+            url: "/",
+            tag: eventId,
+          },
+        })).catch((error) => console.warn("[WebPush order event]", error.message));
+      }
+    }
+    return originalJson(body);
+  };
+  next();
+}
+install("put", "/api/admin/orders/:id", pushOrderUpdate);
+install("put", "/api/admin/orders/:id/payment", pushOrderUpdate);
+
 globalThis.__GULI_WEB_PUSH_NOTIFY__=async({subscriberId,notification,eventId})=>{
   if(!subscriberId||!SECRET) return {queued:false,reason:"not_configured"};
   try {
