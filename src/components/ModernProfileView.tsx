@@ -762,7 +762,7 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
                         <button
                           className="menuRow"
                           id="profile-chat-btn"
-                          onClick={() => onNavigate("chat")}
+                          onClick={() => { setIsProfileSettingsPageOpen(false); onNavigate("chat"); }}
                         >
                           <span className="profileSticker3D">💬</span>
                           <div>
@@ -780,7 +780,7 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
                         <button
                           className="menuRow"
                           id="profile-help-btn"
-                          onClick={onOpenHelp}
+                          onClick={() => { setIsProfileSettingsPageOpen(false); onOpenHelp(); }}
                         >
                           <span className="profileSticker3D">📞</span>
                           <div>
@@ -797,7 +797,7 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
                     <button
                       className="menuRow"
                       id="profile-size-guide-btn"
-                      onClick={onOpenSizeGuide}
+                      onClick={() => { setIsProfileSettingsPageOpen(false); onOpenSizeGuide(); }}
                     >
                       <span className="profileSticker3D">📏</span>
                       <div>
@@ -810,7 +810,7 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
                     <button
                       className="menuRow"
                       id="profile-delivery-terms-btn"
-                      onClick={onOpenDeliveryTerms}
+                      onClick={() => { setIsProfileSettingsPageOpen(false); onOpenDeliveryTerms(); }}
                     >
                       <span className="profileSticker3D">🚚</span>
                       <div>
@@ -823,7 +823,7 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
                     <button
                       className="menuRow"
                       id="profile-about-brand-btn"
-                      onClick={onOpenAboutBrand}
+                      onClick={() => { setIsProfileSettingsPageOpen(false); onOpenAboutBrand(); }}
                     >
                       <span className="profileSticker3D">👑</span>
                       <div>
@@ -836,7 +836,7 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
                     <button
                       className="menuRow"
                       id="profile-social-btn"
-                      onClick={onOpenSocial}
+                      onClick={() => { setIsProfileSettingsPageOpen(false); onOpenSocial(); }}
                     >
                       <span className="profileSticker3D">🌐</span>
                       <div>
@@ -855,7 +855,7 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
                     <button
                       className="menuRow"
                       id="profile-settings-btn"
-                      onClick={onOpenSettings}
+                      onClick={() => { setIsProfileSettingsPageOpen(false); onOpenSettings(); }}
                     >
                       <span>⚙️</span>
                       <div>
@@ -870,7 +870,7 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
                     <button
                       className="menuRow"
                       id="profile-share-btn"
-                      onClick={onShare}
+                      onClick={() => { setIsProfileSettingsPageOpen(false); onShare(); }}
                     >
                       <span>↗</span>
                       <div>
@@ -883,7 +883,7 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
                     <button
                       className="menuRow"
                       id="profile-clear-cache-btn"
-                      onClick={onClearCache}
+                      onClick={() => { setIsProfileSettingsPageOpen(false); onClearCache(); }}
                     >
                       <span>🗑️</span>
                       <div>
@@ -898,7 +898,7 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
                       <button
                         className="menuRow"
                         id="profile-logout-btn"
-                        onClick={() => setIsLogoutConfirmOpen(true)}
+                        onClick={() => { setIsProfileSettingsPageOpen(false); setIsLogoutConfirmOpen(true); }}
                         style={{
                           borderLeft: "4px solid #ef4444",
                           backgroundColor: "rgba(239, 68, 68, 0.04)",
@@ -1584,46 +1584,22 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
                 </div>
               </div>
 
-              {/* VIP Extra Privileges Grid (Qo'shimcha Imkoniyatlar) */}
+              {/* VIP purchase and cashback totals remain visible; promotional privilege rows removed. */}
               <div
                 style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: "12px",
                   marginTop: "18px",
-                  paddingTop: "16px",
+                  paddingTop: "14px",
                   borderTop: "1px solid rgba(255, 255, 255, 0.3)",
-                  position: "relative",
-                  zIndex: 2,
+                  fontSize: "12.5px",
+                  color: "#ffffff",
                 }}
               >
-                <div style={{ fontSize: "12px", fontWeight: 900, color: "#ffffff", marginBottom: "10px", display: "flex", alignItems: "center", gap: "6px", textShadow: "0 1px 4px rgba(0,0,0,0.2)" }}>
-                  <span>👑 VIP A'ZONING MAXSUS IMTIYOZLARI:</span>
-                </div>
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "1fr 1fr",
-                    gap: "8px",
-                    fontSize: "11.5px",
-                    color: "#ffffff",
-                  }}
-                >
-                  <div style={{ display: "flex", alignItems: "center", gap: "6px", backgroundColor: "rgba(255, 255, 255, 0.22)", padding: "8px 10px", borderRadius: "12px", fontWeight: 700, backdropFilter: "blur(4px)" }}>
-                    <span>🚀</span> Bepul Ekspress Yetkazish
-                  </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: "6px", backgroundColor: "rgba(255, 255, 255, 0.22)", padding: "8px 10px", borderRadius: "12px", fontWeight: 700, backdropFilter: "blur(4px)" }}>
-                    <span>💎</span> Shaxsiy VIP Menejer
-                  </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: "6px", backgroundColor: "rgba(255, 255, 255, 0.22)", padding: "8px 10px", borderRadius: "12px", fontWeight: 700, backdropFilter: "blur(4px)" }}>
-                    <span>⚡</span> Navbatsiz Birinchi Yig'ish
-                  </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: "6px", backgroundColor: "rgba(255, 255, 255, 0.22)", padding: "8px 10px", borderRadius: "12px", fontWeight: 700, backdropFilter: "blur(4px)" }}>
-                    <span>🎁</span> Yopiq VIP Aksiyalar
-                  </div>
-                </div>
-
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "14px", fontSize: "12.5px", color: "#ffffff", backgroundColor: "rgba(0, 0, 0, 0.16)", padding: "8px 12px", borderRadius: "12px" }}>
-                  <span>Tasdiqlangan xaridlar: <b>{formatPrice(realTotalSpent)}</b></span>
-                  <span>Keshbek: <b style={{ color: "#fef08a", fontSize: "13px" }}>{formatPrice(cashbackBalance)}</b></span>
-                </div>
+                <span>Tasdiqlangan xaridlar: <b>{formatPrice(realTotalSpent)}</b></span>
+                <span>Keshbek: <b style={{ color: "#fef08a", fontSize: "13px" }}>{formatPrice(cashbackBalance)}</b></span>
               </div>
             </section>
           ) : (
@@ -1912,6 +1888,9 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
       >
         {/* Cashback Balance */}
         <div
+          className="profileQuickActionCard"
+          role="button" tabIndex={0}
+          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setIsWalletModalOpen(true); } }}
           onClick={() => setIsWalletModalOpen(true)}
           style={{
             backgroundColor: "var(--bg-card, #ffffff)",
@@ -1933,6 +1912,9 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
 
         {/* Coupons */}
         <div
+          className="profileQuickActionCard"
+          role="button" tabIndex={0}
+          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpenPromos(); } }}
           onClick={onOpenPromos}
           style={{
             backgroundColor: "var(--bg-card, #ffffff)",
@@ -1953,6 +1935,9 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
 
         {/* Wishlist */}
         <div
+          className="profileQuickActionCard"
+          role="button" tabIndex={0}
+          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onNavigate("wishlist"); } }}
           onClick={() => onNavigate("wishlist")}
           style={{
             backgroundColor: "var(--bg-card, #ffffff)",
@@ -1993,6 +1978,7 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
             </span>
           </div>
           <button
+            className="profileInlineActionButton"
             onClick={() => onNavigate("orders")}
             style={{
               backgroundColor: "transparent",
@@ -2020,6 +2006,7 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
         >
           {/* 1. To'lov / Kutilmoqda */}
           <button
+            className="profileOrderStatusButton"
             onClick={() => {
               if (onSelectOrderFilter) onSelectOrderFilter("in_progress");
               onNavigate("orders");
@@ -2055,6 +2042,7 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
 
           {/* 2. Tayyorlanmoqda */}
           <button
+            className="profileOrderStatusButton"
             onClick={() => {
               if (onSelectOrderFilter) onSelectOrderFilter("in_progress");
               onNavigate("orders");
@@ -2089,6 +2077,7 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
 
           {/* 3. Yo'lda / Kuryerda */}
           <button
+            className="profileOrderStatusButton"
             onClick={() => {
               if (onSelectOrderFilter) onSelectOrderFilter("in_progress");
               onNavigate("orders");
@@ -2123,6 +2112,7 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
 
           {/* 4. Yetkazildi */}
           <button
+            className="profileOrderStatusButton"
             onClick={() => {
               if (onSelectOrderFilter) onSelectOrderFilter("completed");
               onNavigate("orders");
