@@ -61,7 +61,10 @@ express.application.get = function getWithCustomerJwtBridge(routePath, ...handle
   if (routePath === "/api/chat/messages/:telegram_id" || routePath === "/api/chat/stream/:telegram_id") {
     const bridge = (req, res, next) => {
       const identity = addVerifiedJwtBridge(req);
-      if (identity && String(req.params.telegram_id) === String(identity.telegramId)) {
+      if (identity && (String(req.params.telegram_id) === String(identity.telegramId) || String(req.params.telegram_id) === String(identity.userId || ""))) {
+        // Browser clients address the conversation with the canonical UUID;
+        // the legacy BIGINT chat table is queried with its stable numeric alias.
+        req.params.telegram_id = String(identity.telegramId);
         const token = makeInternalLinkedToken(identity.telegramId);
         if (token) req.headers["x-guli-linked-token"] = token;
       }
