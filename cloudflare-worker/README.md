@@ -101,3 +101,40 @@ subscriptions, send the encrypted Web Push payload using VAPID, remove expired
 subscriptions on HTTP 404/410, and be idempotent by `eventId`. Never accept
 subscriber identity supplied by a browser without validating its existing GULI
 customer session first.
+
+### Render backend configuration
+
+After generating the VAPID key pair, set these variables on the Render API service
+(the private key and shared secret are server-only):
+
+- `WEB_PUSH_INTERNAL_SECRET` — the same high-entropy value as the Cloudflare Worker secret.
+- `WEB_PUSH_VAPID_PUBLIC_KEY` — uncompressed P-256 public key, base64url encoded.
+- `WEB_PUSH_VAPID_PRIVATE_KEY` — raw 32-byte P-256 private key, base64url encoded.
+- `WEB_PUSH_VAPID_SUBJECT` — contact URI, for example `mailto:support@gulii.uz`.
+- `WEB_PUSH_GATEWAY_URL` — `https://guli-gateway.parizodabaxtiyorov.workers.dev`.
+
+Generate a fresh key pair locally with Node.js (do not commit or share the private
+key):
+
+```bash
+node -e "const c=require('crypto');const e=c.createECDH('prime256v1');e.generateKeys();console.log('WEB_PUSH_VAPID_PUBLIC_KEY='+e.getPublicKey().toString('base64url'));console.log('WEB_PUSH_VAPID_PRIVATE_KEY='+e.getPrivateKey().toString('base64url'))"
+```
+
+### Supabase setup
+
+Run `supabase/web_push_migration.sql` once in the production Supabase SQL Editor.
+The two tables have RLS enabled and no access for `anon` or `authenticated`;
+only the backend service role can read or write subscription key material.
+
+### Rollout order
+
+1. Run the Supabase migration.
+2. Configure the Render VAPID variables and shared internal secret.
+3. Create both Cloudflare Queues and set the Worker secret.
+4. Deploy the Render backend and Cloudflare Worker.
+5. Open GULI MARKET in a customer browser, open the notification center, and
+   explicitly enable push notifications.
+6. Test an admin chat reply and an admin order/payment status change while the
+   customer browser tab is closed.
+
+Do not merge/deploy the Worker queue consumer before steps 1–3 are complete.
