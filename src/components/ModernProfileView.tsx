@@ -1402,41 +1402,7 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
                 }}
               />
 
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "18px", position: "relative", zIndex: 2, paddingRight: "80px" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                  <span
-                    style={{
-                      background: "#ffffff",
-                      color: "#b45309",
-                      padding: "6px 14px",
-                      borderRadius: "20px",
-                      fontSize: "12px",
-                      fontWeight: 900,
-                      letterSpacing: "0.6px",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "6px",
-                      boxShadow: "0 4px 14px rgba(0, 0, 0, 0.15)",
-                    }}
-                  >
-                    👑 OLTIN VIP MAQOMI
-                  </span>
-                  <span
-                    style={{
-                      backgroundColor: "rgba(255, 255, 255, 0.25)",
-                      border: "1px solid rgba(255, 255, 255, 0.45)",
-                      color: "#ffffff",
-                      padding: "4px 10px",
-                      borderRadius: "18px",
-                      fontSize: "11px",
-                      fontWeight: 800,
-                      backdropFilter: "blur(4px)",
-                    }}
-                  >
-                    ✨ 2 000 000+ so'm
-                  </span>
-                </div>
-
+              <div style={{ height: "30px", position: "relative", zIndex: 2, marginBottom: "4px" }}>
                 <button
                   type="button"
                   onClick={openEditModal}
@@ -1584,22 +1550,24 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
                 </div>
               </div>
 
-              {/* VIP purchase and cashback totals remain visible; promotional privilege rows removed. */}
+              {/* Verified purchases and cashback displayed as two clear stacked rows. */}
               <div
+                className="vipPurchaseCashbackSummary"
                 style={{
                   display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  gap: "12px",
-                  marginTop: "18px",
-                  paddingTop: "14px",
+                  flexDirection: "column",
+                  alignItems: "flex-start",
+                  gap: "7px",
+                  marginTop: "16px",
+                  paddingTop: "12px",
                   borderTop: "1px solid rgba(255, 255, 255, 0.3)",
-                  fontSize: "12.5px",
+                  fontSize: "13px",
+                  lineHeight: 1.45,
                   color: "#ffffff",
                 }}
               >
-                <span>Tasdiqlangan xaridlar: <b>{formatPrice(realTotalSpent)}</b></span>
-                <span>Keshbek: <b style={{ color: "#fef08a", fontSize: "13px" }}>{formatPrice(cashbackBalance)}</b></span>
+                <div><span>Tasdiqlangan xaridlar:</span> <b>{formatPrice(realTotalSpent)}</b></div>
+                <div><span>Keshbek:</span> <b style={{ color: "#fef08a", fontSize: "13px" }}>{formatPrice(cashbackBalance)}</b></div>
               </div>
             </section>
           ) : (
