@@ -65,10 +65,7 @@ export function NotificationModal({
     if (!isWebPushSupported() || Notification.permission !== "granted") return;
     navigator.serviceWorker.ready.then(async (registration) => {
       const subscription = await registration.pushManager.getSubscription();
-      if (!subscription) {
-        setPushEnabled(false);
-        return;
-      }
+      if (!subscription) return;
       await syncExistingGuliWebPush();
     }).catch((error) => {
       console.warn("[GULI Web Push] Existing subscription sync failed:", error);
