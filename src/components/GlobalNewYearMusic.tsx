@@ -46,7 +46,21 @@ export function GlobalNewYearMusic() {
     const onPlay = () => { setPlaying(true); setNeedsTap(false); };
     const onPause = () => setPlaying(false);
     const onError = () => { setPlaying(false); setNeedsTap(true); };
-    const onToggle = () => toggle();
+    const onToggle = () => {
+      if (!audio.paused) {
+        audio.pause();
+        setPlaying(false);
+        return;
+      }
+      audio.volume = volume;
+      void audio.play().then(() => {
+        setPlaying(true);
+        setNeedsTap(false);
+      }).catch(() => {
+        setPlaying(false);
+        setNeedsTap(true);
+      });
+    };
 
     audio.addEventListener("play", onPlay);
     audio.addEventListener("pause", onPause);
