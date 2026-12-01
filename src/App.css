@@ -6864,3 +6864,364 @@ html.guli-theme-transitioning *::after {
 
 
 
+
+
+/* Customer profile: dedicated full-viewport information pages */
+.modalBackdrop.profileFullScreenPage,
+.modalShade.profileFullScreenPage {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  display: flex !important;
+  align-items: stretch !important;
+  justify-content: stretch !important;
+  overflow: hidden !important;
+  border-radius: 0 !important;
+  z-index: 999999 !important;
+}
+
+.profileFullScreenCard {
+  position: relative !important;
+  width: 100vw !important;
+  min-width: 100vw !important;
+  max-width: none !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  min-height: 100dvh !important;
+  max-height: 100dvh !important;
+  margin: 0 !important;
+  padding: max(16px, env(safe-area-inset-top)) 18px max(16px, env(safe-area-inset-bottom)) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+
+.profileFullScreenCard .modalBodyContent {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.profileFullScreenCard .modalHeader,
+.profileFullScreenCard .modalFooterSingle {
+  flex-shrink: 0;
+}
+
+.helpModalCard.profileFullScreenCard {
+  max-height: 100dvh !important;
+  height: 100dvh !important;
+  padding: max(16px, env(safe-area-inset-top)) 0 max(16px, env(safe-area-inset-bottom)) !important;
+  border-radius: 0 !important;
+}
+
+@supports not (height: 100dvh) {
+  .modalBackdrop.profileFullScreenPage,
+  .modalShade.profileFullScreenPage,
+  .profileFullScreenCard {
+    height: 100vh !important;
+    max-height: 100vh !important;
+  }
+}
+
+
+/* Dedicated full-screen settings hub in the customer profile */
+.profileSettingsLaunch {
+  width: calc(100% - 32px);
+  margin: 8px 16px 16px;
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid rgba(190, 82, 106, .24);
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(255,255,255,.98), rgba(255,241,245,.96));
+  color: #8f2948;
+  box-shadow: 0 6px 20px rgba(190,82,106,.10);
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.profileSettingsLaunch span:last-child { margin-left: auto; padding-right: 18px; font-size: 24px; color: #b85b73; }
+.profileSettingsLaunch span:first-child { margin-left: auto; font-size: 20px; }
+.profileSettingsPage {
+  position: fixed;
+  inset: 0;
+  z-index: 1000000;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg-main, #fff9fa);
+  color: var(--text-main, #292329);
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.profileSettingsPageHeader {
+  flex: 0 0 auto;
+  min-height: 76px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 18px;
+  background: var(--bg-card, #fff);
+  border-bottom: 1px solid var(--border-color, #eee);
+  box-shadow: 0 3px 14px rgba(30,10,20,.04);
+}
+.profileSettingsPageHeader > button {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  border: 1px solid var(--border-color, #eee);
+  border-radius: 14px;
+  background: var(--bg-card-sub, #fff5f7);
+  color: var(--text-main, #292329);
+  font-size: 25px;
+  cursor: pointer;
+}
+.profileSettingsPageHeader > div { min-width: 0; flex: 1; }
+.profileSettingsPageHeader > div > span {
+  color: var(--primary, #b85b73);
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 2px;
+}
+.profileSettingsPageHeader h1 {
+  margin: 2px 0 0;
+  font-size: 21px;
+  line-height: 1.2;
+  font-weight: 850;
+}
+.profileSettingsHeaderIcon { font-size: 27px; }
+.profileSettingsPageBody {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 18px 0 28px;
+}
+.profileSettingsPageBody .profileSection { margin-left: 16px !important; margin-right: 16px !important; }
+.profileSettingsPageBody .profileSection h2 { margin-top: 0; }
+.profileSettingsPageBody .profileSettingsSocial {
+  margin: 20px 16px 8px;
+  padding: 16px 12px;
+  border: 1px solid var(--border-color, rgba(190,82,106,.18));
+  border-radius: 20px;
+  background: var(--bg-card, rgba(255,255,255,.88));
+  box-shadow: 0 5px 18px rgba(120,45,70,.05);
+  overflow: hidden;
+}
+.profileSettingsLaunch {
+  margin: 22px 16px 26px;
+  min-height: 52px;
+  border-radius: 16px;
+}
+.profileSettingsLaunch:active { transform: scale(.99); }
+
+@media (prefers-color-scheme: dark) {
+  .profileSettingsLaunch { background: linear-gradient(135deg, #281820, #321a26); color: #ffd5df; }
+}
+
+
+/* Unified customer-profile action styling: aligned with the settings entry button */
+.modernProfilePage .menuRow {
+  width: calc(100% - 4px);
+  min-height: 68px;
+  margin: 0 2px 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-color, rgba(190,82,106,.18)) !important;
+  border-radius: 16px !important;
+  background: linear-gradient(135deg, var(--bg-card, #fff), var(--bg-card-sub, #fff8fa)) !important;
+  box-shadow: 0 4px 14px rgba(120,45,70,.045);
+  color: var(--text-main);
+  cursor: pointer;
+  transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease, background .16s ease;
+}
+.modernProfilePage .menuRow:hover,
+.modernProfilePage .menuRow:focus-visible {
+  border-color: rgba(190,82,106,.38) !important;
+  box-shadow: 0 7px 18px rgba(190,82,106,.10);
+  outline: none;
+}
+.modernProfilePage .menuRow:active,
+.modernProfilePage .profileQuickActionCard:active,
+.modernProfilePage .profileOrderStatusButton:active {
+  transform: scale(.985);
+}
+.modernProfilePage .profileQuickActionCard {
+  min-width: 0;
+  min-height: 104px;
+  border-radius: 18px !important;
+  border: 1px solid rgba(190,82,106,.20) !important;
+  background: linear-gradient(145deg, var(--bg-card, #fff), var(--bg-card-sub, #fff7f9)) !important;
+  box-shadow: 0 5px 16px rgba(120,45,70,.07) !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  color: var(--text-main);
+  font: inherit;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+}
+.modernProfilePage .profileQuickActionCard:focus-visible {
+  outline: 2px solid var(--primary, #be5b78);
+  outline-offset: 2px;
+}
+.modernProfilePage .profileOrderStatusButton {
+  min-width: 0;
+  min-height: 104px;
+  border: 1px solid rgba(190,82,106,.20) !important;
+  border-radius: 16px !important;
+  background: linear-gradient(145deg, var(--bg-card, #fff), var(--bg-card-sub, #fff7f9)) !important;
+  box-shadow: 0 4px 13px rgba(120,45,70,.055);
+  cursor: pointer;
+  transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+}
+.modernProfilePage .profileOrderStatusButton:focus-visible,
+.modernProfilePage .profileInlineActionButton:focus-visible {
+  outline: 2px solid var(--primary, #be5b78);
+  outline-offset: 2px;
+}
+.modernProfilePage .profileInlineActionButton {
+  min-height: 36px;
+  padding: 6px 12px !important;
+  border: 1px solid rgba(190,82,106,.22) !important;
+  border-radius: 999px !important;
+  background: linear-gradient(135deg, #fff, #fff3f6) !important;
+  box-shadow: 0 3px 10px rgba(120,45,70,.06);
+  color: var(--primary, #a83c60) !important;
+}
+.profileSettingsPageBody .menuRow {
+  width: 100%;
+  margin-left: 0;
+  margin-right: 0;
+}
+@media (max-width: 380px) {
+  .modernProfilePage .profileQuickActionCard,
+  .modernProfilePage .profileOrderStatusButton {
+    min-height: 94px;
+  }
+  .modernProfilePage .menuRow {
+    gap: 10px;
+    padding: 11px 12px;
+  }
+}
+
+
+/* Strong, consistent profile action styling (overrides legacy inline button styles). */
+.modernProfilePage button.menuRow {
+  box-sizing: border-box !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 14px !important;
+  width: 100% !important;
+  min-height: 76px !important;
+  margin: 0 0 9px !important;
+  padding: 12px 15px !important;
+  border: 1px solid rgba(190, 82, 106, .25) !important;
+  border-radius: 18px !important;
+  background: linear-gradient(110deg, #ffffff 0%, #fff8fa 100%) !important;
+  color: var(--text-main, #30242a) !important;
+  box-shadow: 0 5px 16px rgba(150, 55, 85, .075) !important;
+  text-align: left !important;
+  cursor: pointer !important;
+  transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease !important;
+}
+.modernProfilePage button.menuRow > span:first-child {
+  display: grid !important;
+  place-items: center !important;
+  flex: 0 0 54px !important;
+  width: 54px !important;
+  height: 54px !important;
+  border: 1px solid rgba(190,82,106,.20) !important;
+  border-radius: 16px !important;
+  background: linear-gradient(145deg, #fff 0%, #fff0f4 100%) !important;
+  box-shadow: 0 4px 10px rgba(190,82,106,.10) !important;
+  font-size: 23px !important;
+}
+.modernProfilePage button.menuRow > div { flex: 1 1 auto !important; min-width: 0 !important; }
+.modernProfilePage button.menuRow > div b {
+  display: block !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  line-height: 1.35 !important;
+}
+.modernProfilePage button.menuRow > div small {
+  display: block !important;
+  margin-top: 4px !important;
+  color: var(--text-muted, #82757b) !important;
+  font-size: 11px !important;
+  line-height: 1.4 !important;
+}
+.modernProfilePage button.menuRow > i {
+  flex: 0 0 auto !important;
+  margin-left: auto !important;
+  color: #ad5873 !important;
+  font-size: 22px !important;
+  font-style: normal !important;
+  font-weight: 800 !important;
+}
+.modernProfilePage button.menuRow:active,
+.modernProfilePage .profileQuickActionCard:active,
+.modernProfilePage .profileOrderStatusButton:active {
+  transform: scale(.985) !important;
+}
+.modernProfilePage button.menuRow:focus-visible,
+.modernProfilePage .profileQuickActionCard:focus-visible,
+.modernProfilePage .profileOrderStatusButton:focus-visible {
+  outline: 2px solid #c05b7b !important;
+  outline-offset: 2px !important;
+}
+.modernProfilePage .profileQuickActionCard {
+  border: 1px solid rgba(190,82,106,.25) !important;
+  border-radius: 20px !important;
+  background: linear-gradient(145deg, #fff 0%, #fff6f8 100%) !important;
+  box-shadow: 0 6px 18px rgba(150,55,85,.09) !important;
+}
+.modernProfilePage .profileOrderStatusButton {
+  border: 1px solid rgba(190,82,106,.25) !important;
+  border-radius: 18px !important;
+  background: linear-gradient(145deg, #fff 0%, #fff2f5 100%) !important;
+  box-shadow: 0 5px 15px rgba(150,55,85,.075) !important;
+}
+/* The same menu-row treatment is used in both profile and full-screen settings. */
+.profileSettingsPageBody button.menuRow {
+  margin-bottom: 9px !important;
+  border-radius: 18px !important;
+  box-shadow: 0 5px 16px rgba(150, 55, 85, .075) !important;
+  background: linear-gradient(110deg, #ffffff 0%, #fff8fa 100%) !important;
+}
+.modernProfilePage .profileQuickActionCard,
+.modernProfilePage .profileOrderStatusButton,
+.modernProfilePage .profileSettingsLaunch {
+  box-sizing: border-box;
+  border-radius: 18px !important;
+  border: 1px solid rgba(190,82,106,.25) !important;
+  box-shadow: 0 5px 16px rgba(150,55,85,.075) !important;
+}
+.profileMainSocialPromo {
+  margin: 0 16px 18px;
+  overflow: hidden;
+}
+.vipPurchaseCashbackSummary > div { white-space: normal; }
+@media (max-width: 380px) {
+  .modernProfilePage button.menuRow { min-height: 70px !important; gap: 10px !important; padding: 10px 11px !important; }
+  .modernProfilePage button.menuRow > span:first-child { flex-basis: 48px !important; width: 48px !important; height: 48px !important; }
+}

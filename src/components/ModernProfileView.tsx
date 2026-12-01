@@ -410,6 +410,17 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
   const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
   const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
   const [activePromoModal, setActivePromoModal] = useState<PromoModalType>(null);
+  const [isProfileSettingsPageOpen, setIsProfileSettingsPageOpen] = useState(false);
+
+  // Close the dedicated profile settings page with Escape.
+  useEffect(() => {
+    if (!isProfileSettingsPageOpen) return;
+    const handleSettingsEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsProfileSettingsPageOpen(false);
+    };
+    window.addEventListener("keydown", handleSettingsEscape);
+    return () => window.removeEventListener("keydown", handleSettingsEscape);
+  }, [isProfileSettingsPageOpen]);
 
   // Close promo modal on Escape key press
   useEffect(() => {
@@ -730,6 +741,183 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
 
   return (
     <main className="page modernProfilePage" style={{ paddingBottom: "110px", maxWidth: "680px", margin: "0 auto" }}>
+      {isProfileSettingsPageOpen && createPortal(
+        <div className="profileSettingsPage" role="dialog" aria-modal="true" aria-label="Sozlamalar">
+          <header className="profileSettingsPageHeader">
+            <button type="button" onClick={() => setIsProfileSettingsPageOpen(false)} aria-label="Ortga qaytish">←</button>
+            <div>
+              <span>GULI MARKET</span>
+              <h1>{language === "ru" ? "Настройки" : language === "en" ? "Settings" : "Sozlamalar"}</h1>
+            </div>
+            <span className="profileSettingsHeaderIcon">⚙️</span>
+          </header>
+          <div className="profileSettingsPageBody">
+                  {/* 5. Mijozlarga Xizmat Ko'rsatish (Customer Care) */}
+                  <section className="profileSection" style={{ marginBottom: "16px" }}>
+                    <h2>💬 {t("service_and_contact")}</h2>
+            
+                    {/* Faqat ro'yxatdan o'tgan foydalanuvchilarga ko'rinadi */}
+                    {isAuthenticated && (
+                      <>
+                        <button
+                          className="menuRow"
+                          id="profile-chat-btn"
+                          onClick={() => { setIsProfileSettingsPageOpen(false); onNavigate("chat"); }}
+                        >
+                          <span className="profileSticker3D">💬</span>
+                          <div>
+                            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                              <b>GULI Chat</b>
+                            </div>
+                            {unreadChatCount > 0 ? (
+                              <span className="badgePill" style={{ backgroundColor: "#ef4444" }}>{unreadChatCount} yangi</span>
+                            ) : null}
+                            <small>{t("guli_chat_sub")}</small>
+                          </div>
+                          <i>›</i>
+                        </button>
+            
+                        <button
+                          className="menuRow"
+                          id="profile-help-btn"
+                          onClick={() => { setIsProfileSettingsPageOpen(false); onOpenHelp(); }}
+                        >
+                          <span className="profileSticker3D">📞</span>
+                          <div>
+                            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                              <b>{t("help_support")}</b>
+                            </div>
+                            <small>{t("help_support_sub")}</small>
+                          </div>
+                          <i>›</i>
+                        </button>
+                      </>
+                    )}
+            
+                    <button
+                      className="menuRow"
+                      id="profile-size-guide-btn"
+                      onClick={() => { setIsProfileSettingsPageOpen(false); onOpenSizeGuide(); }}
+                    >
+                      <span className="profileSticker3D">📏</span>
+                      <div>
+                        <b>{t("size_guide")}</b>
+                        <small>{t("size_guide_sub")}</small>
+                      </div>
+                      <i>›</i>
+                    </button>
+            
+                    <button
+                      className="menuRow"
+                      id="profile-delivery-terms-btn"
+                      onClick={() => { setIsProfileSettingsPageOpen(false); onOpenDeliveryTerms(); }}
+                    >
+                      <span className="profileSticker3D">🚚</span>
+                      <div>
+                        <b>{t("delivery_and_returns")}</b>
+                        <small>{t("delivery_and_returns_sub")}</small>
+                      </div>
+                      <i>›</i>
+                    </button>
+            
+                    <button
+                      className="menuRow"
+                      id="profile-about-brand-btn"
+                      onClick={() => { setIsProfileSettingsPageOpen(false); onOpenAboutBrand(); }}
+                    >
+                      <span className="profileSticker3D">👑</span>
+                      <div>
+                        <b>{t("about_guli")}</b>
+                        <small>{t("about_guli_sub")}</small>
+                      </div>
+                      <i>›</i>
+                    </button>
+            
+                    <button
+                      className="menuRow"
+                      id="profile-social-btn"
+                      onClick={() => { setIsProfileSettingsPageOpen(false); onOpenSocial(); }}
+                    >
+                      <span className="profileSticker3D">🌐</span>
+                      <div>
+                        <b>{t("social_media")}</b>
+                        <small>{t("social_media_sub")}</small>
+                      </div>
+                      <i>›</i>
+                    </button>
+                  </section>
+            
+            
+                  {/* 6. Sozlamalar va Xavfsizlik */}
+                  <section className="profileSection" style={{ marginBottom: "20px" }}>
+                    <h2>⚙️ {t("settings_and_account")}</h2>
+            
+                    <button
+                      className="menuRow"
+                      id="profile-settings-btn"
+                      onClick={() => { setIsProfileSettingsPageOpen(false); onOpenSettings(); }}
+                    >
+                      <span>⚙️</span>
+                      <div>
+                        <b>{t("settings")}</b>
+                        <small>
+                          {theme === "dark" ? t("theme_dark") : t("theme_light")} · {currency} · {language.toUpperCase()}
+                        </small>
+                      </div>
+                      <i>›</i>
+                    </button>
+            
+                    <button
+                      className="menuRow"
+                      id="profile-share-btn"
+                      onClick={() => { setIsProfileSettingsPageOpen(false); onShare(); }}
+                    >
+                      <span>↗</span>
+                      <div>
+                        <b>{t("share_guli")}</b>
+                        <small>{t("share_guli_sub")}</small>
+                      </div>
+                      <i>›</i>
+                    </button>
+            
+                    <button
+                      className="menuRow"
+                      id="profile-clear-cache-btn"
+                      onClick={() => { setIsProfileSettingsPageOpen(false); onClearCache(); }}
+                    >
+                      <span>🗑️</span>
+                      <div>
+                        <b>{t("clear_cache")}</b>
+                        <small>{t("clear_cache_sub")}</small>
+                      </div>
+                      <i>›</i>
+                    </button>
+            
+                    {/* Safe Logout Button - Only for authenticated users */}
+                    {authUser && (
+                      <button
+                        className="menuRow"
+                        id="profile-logout-btn"
+                        onClick={() => { setIsProfileSettingsPageOpen(false); setIsLogoutConfirmOpen(true); }}
+                        style={{
+                          borderLeft: "4px solid #ef4444",
+                          backgroundColor: "rgba(239, 68, 68, 0.04)",
+                        }}
+                      >
+                        <span style={{ fontSize: "20px" }}>🚪</span>
+                        <div>
+                          <b style={{ color: "#ef4444" }}>{t("logout_btn")}</b>
+                          <small>{t("logout_btn_sub")}</small>
+                        </div>
+                        <i style={{ color: "#ef4444" }}>›</i>
+                      </button>
+                    )}
+                  </section>
+          </div>
+        </div>,
+        document.body
+      )}
+
       {!isAuthenticated ? (
         /* Bright, Radiant, Beautiful Guest Card */
         <section
@@ -1211,41 +1399,7 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
                 }}
               />
 
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "18px", position: "relative", zIndex: 2, paddingRight: "80px" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                  <span
-                    style={{
-                      background: "#ffffff",
-                      color: "#b45309",
-                      padding: "6px 14px",
-                      borderRadius: "20px",
-                      fontSize: "12px",
-                      fontWeight: 900,
-                      letterSpacing: "0.6px",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "6px",
-                      boxShadow: "0 4px 14px rgba(0, 0, 0, 0.15)",
-                    }}
-                  >
-                    👑 OLTIN VIP MAQOMI
-                  </span>
-                  <span
-                    style={{
-                      backgroundColor: "rgba(255, 255, 255, 0.25)",
-                      border: "1px solid rgba(255, 255, 255, 0.45)",
-                      color: "#ffffff",
-                      padding: "4px 10px",
-                      borderRadius: "18px",
-                      fontSize: "11px",
-                      fontWeight: 800,
-                      backdropFilter: "blur(4px)",
-                    }}
-                  >
-                    ✨ 2 000 000+ so'm
-                  </span>
-                </div>
-
+              <div style={{ height: "30px", position: "relative", zIndex: 2, marginBottom: "4px" }}>
                 <button
                   type="button"
                   onClick={openEditModal}
@@ -1393,46 +1547,24 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
                 </div>
               </div>
 
-              {/* VIP Extra Privileges Grid (Qo'shimcha Imkoniyatlar) */}
+              {/* Verified purchases and cashback displayed as two clear stacked rows. */}
               <div
+                className="vipPurchaseCashbackSummary"
                 style={{
-                  marginTop: "18px",
-                  paddingTop: "16px",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "flex-start",
+                  gap: "7px",
+                  marginTop: "16px",
+                  paddingTop: "12px",
                   borderTop: "1px solid rgba(255, 255, 255, 0.3)",
-                  position: "relative",
-                  zIndex: 2,
+                  fontSize: "13px",
+                  lineHeight: 1.45,
+                  color: "#ffffff",
                 }}
               >
-                <div style={{ fontSize: "12px", fontWeight: 900, color: "#ffffff", marginBottom: "10px", display: "flex", alignItems: "center", gap: "6px", textShadow: "0 1px 4px rgba(0,0,0,0.2)" }}>
-                  <span>👑 VIP A'ZONING MAXSUS IMTIYOZLARI:</span>
-                </div>
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "1fr 1fr",
-                    gap: "8px",
-                    fontSize: "11.5px",
-                    color: "#ffffff",
-                  }}
-                >
-                  <div style={{ display: "flex", alignItems: "center", gap: "6px", backgroundColor: "rgba(255, 255, 255, 0.22)", padding: "8px 10px", borderRadius: "12px", fontWeight: 700, backdropFilter: "blur(4px)" }}>
-                    <span>🚀</span> Bepul Ekspress Yetkazish
-                  </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: "6px", backgroundColor: "rgba(255, 255, 255, 0.22)", padding: "8px 10px", borderRadius: "12px", fontWeight: 700, backdropFilter: "blur(4px)" }}>
-                    <span>💎</span> Shaxsiy VIP Menejer
-                  </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: "6px", backgroundColor: "rgba(255, 255, 255, 0.22)", padding: "8px 10px", borderRadius: "12px", fontWeight: 700, backdropFilter: "blur(4px)" }}>
-                    <span>⚡</span> Navbatsiz Birinchi Yig'ish
-                  </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: "6px", backgroundColor: "rgba(255, 255, 255, 0.22)", padding: "8px 10px", borderRadius: "12px", fontWeight: 700, backdropFilter: "blur(4px)" }}>
-                    <span>🎁</span> Yopiq VIP Aksiyalar
-                  </div>
-                </div>
-
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "14px", fontSize: "12.5px", color: "#ffffff", backgroundColor: "rgba(0, 0, 0, 0.16)", padding: "8px 12px", borderRadius: "12px" }}>
-                  <span>Tasdiqlangan xaridlar: <b>{formatPrice(realTotalSpent)}</b></span>
-                  <span>Keshbek: <b style={{ color: "#fef08a", fontSize: "13px" }}>{formatPrice(cashbackBalance)}</b></span>
-                </div>
+                <div><span>Tasdiqlangan xaridlar:</span> <b>{formatPrice(realTotalSpent)}</b></div>
+                <div><span>Keshbek:</span> <b style={{ color: "#fef08a", fontSize: "13px" }}>{formatPrice(cashbackBalance)}</b></div>
               </div>
             </section>
           ) : (
@@ -1721,6 +1853,9 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
       >
         {/* Cashback Balance */}
         <div
+          className="profileQuickActionCard"
+          role="button" tabIndex={0}
+          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setIsWalletModalOpen(true); } }}
           onClick={() => setIsWalletModalOpen(true)}
           style={{
             backgroundColor: "var(--bg-card, #ffffff)",
@@ -1742,6 +1877,9 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
 
         {/* Coupons */}
         <div
+          className="profileQuickActionCard"
+          role="button" tabIndex={0}
+          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpenPromos(); } }}
           onClick={onOpenPromos}
           style={{
             backgroundColor: "var(--bg-card, #ffffff)",
@@ -1762,6 +1900,9 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
 
         {/* Wishlist */}
         <div
+          className="profileQuickActionCard"
+          role="button" tabIndex={0}
+          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onNavigate("wishlist"); } }}
           onClick={() => onNavigate("wishlist")}
           style={{
             backgroundColor: "var(--bg-card, #ffffff)",
@@ -1802,6 +1943,7 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
             </span>
           </div>
           <button
+            className="profileInlineActionButton"
             onClick={() => onNavigate("orders")}
             style={{
               backgroundColor: "transparent",
@@ -1829,6 +1971,7 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
         >
           {/* 1. To'lov / Kutilmoqda */}
           <button
+            className="profileOrderStatusButton"
             onClick={() => {
               if (onSelectOrderFilter) onSelectOrderFilter("in_progress");
               onNavigate("orders");
@@ -1864,6 +2007,7 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
 
           {/* 2. Tayyorlanmoqda */}
           <button
+            className="profileOrderStatusButton"
             onClick={() => {
               if (onSelectOrderFilter) onSelectOrderFilter("in_progress");
               onNavigate("orders");
@@ -1898,6 +2042,7 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
 
           {/* 3. Yo'lda / Kuryerda */}
           <button
+            className="profileOrderStatusButton"
             onClick={() => {
               if (onSelectOrderFilter) onSelectOrderFilter("in_progress");
               onNavigate("orders");
@@ -1932,6 +2077,7 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
 
           {/* 4. Yetkazildi */}
           <button
+            className="profileOrderStatusButton"
             onClick={() => {
               if (onSelectOrderFilter) onSelectOrderFilter("completed");
               onNavigate("orders");
@@ -2064,176 +2210,15 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
       </>
       )}
 
-      {/* 5. Mijozlarga Xizmat Ko'rsatish (Customer Care) */}
-      <section className="profileSection" style={{ marginBottom: "16px" }}>
-        <h2>💬 {t("service_and_contact")}</h2>
 
-        {/* Faqat ro'yxatdan o'tgan foydalanuvchilarga ko'rinadi */}
-        {isAuthenticated && (
-          <>
-            <button
-              className="menuRow"
-              id="profile-chat-btn"
-              onClick={() => onNavigate("chat")}
-            >
-              <span className="profileSticker3D">💬</span>
-              <div>
-                <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                  <b>GULI Chat</b>
-                </div>
-                {unreadChatCount > 0 ? (
-                  <span className="badgePill" style={{ backgroundColor: "#ef4444" }}>{unreadChatCount} yangi</span>
-                ) : null}
-                <small>{t("guli_chat_sub")}</small>
-              </div>
-              <i>›</i>
-            </button>
-
-            <button
-              className="menuRow"
-              id="profile-help-btn"
-              onClick={onOpenHelp}
-            >
-              <span className="profileSticker3D">📞</span>
-              <div>
-                <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                  <b>{t("help_support")}</b>
-                </div>
-                <small>{t("help_support_sub")}</small>
-              </div>
-              <i>›</i>
-            </button>
-          </>
-        )}
-
-        <button
-          className="menuRow"
-          id="profile-size-guide-btn"
-          onClick={onOpenSizeGuide}
-        >
-          <span className="profileSticker3D">📏</span>
-          <div>
-            <b>{t("size_guide")}</b>
-            <small>{t("size_guide_sub")}</small>
-          </div>
-          <i>›</i>
-        </button>
-
-        <button
-          className="menuRow"
-          id="profile-delivery-terms-btn"
-          onClick={onOpenDeliveryTerms}
-        >
-          <span className="profileSticker3D">🚚</span>
-          <div>
-            <b>{t("delivery_and_returns")}</b>
-            <small>{t("delivery_and_returns_sub")}</small>
-          </div>
-          <i>›</i>
-        </button>
-
-        <button
-          className="menuRow"
-          id="profile-about-brand-btn"
-          onClick={onOpenAboutBrand}
-        >
-          <span className="profileSticker3D">👑</span>
-          <div>
-            <b>{t("about_guli")}</b>
-            <small>{t("about_guli_sub")}</small>
-          </div>
-          <i>›</i>
-        </button>
-
-        <button
-          className="menuRow"
-          id="profile-social-btn"
-          onClick={onOpenSocial}
-        >
-          <span className="profileSticker3D">🌐</span>
-          <div>
-            <b>{t("social_media")}</b>
-            <small>{t("social_media_sub")}</small>
-          </div>
-          <i>›</i>
-        </button>
-      </section>
-
-
-      {/* 6. Sozlamalar va Xavfsizlik */}
-      <section className="profileSection" style={{ marginBottom: "20px" }}>
-        <h2>⚙️ {t("settings_and_account")}</h2>
-
-        <button
-          className="menuRow"
-          id="profile-settings-btn"
-          onClick={onOpenSettings}
-        >
-          <span>⚙️</span>
-          <div>
-            <b>{t("settings")}</b>
-            <small>
-              {theme === "dark" ? t("theme_dark") : t("theme_light")} · {currency} · {language.toUpperCase()}
-            </small>
-          </div>
-          <i>›</i>
-        </button>
-
-        <button
-          className="menuRow"
-          id="profile-share-btn"
-          onClick={onShare}
-        >
-          <span>↗</span>
-          <div>
-            <b>{t("share_guli")}</b>
-            <small>{t("share_guli_sub")}</small>
-          </div>
-          <i>›</i>
-        </button>
-
-        <button
-          className="menuRow"
-          id="profile-clear-cache-btn"
-          onClick={onClearCache}
-        >
-          <span>🗑️</span>
-          <div>
-            <b>{t("clear_cache")}</b>
-            <small>{t("clear_cache_sub")}</small>
-          </div>
-          <i>›</i>
-        </button>
-
-        {/* Safe Logout Button - Only for authenticated users */}
-        {authUser && (
-          <button
-            className="menuRow"
-            id="profile-logout-btn"
-            onClick={() => setIsLogoutConfirmOpen(true)}
-            style={{
-              borderLeft: "4px solid #ef4444",
-              backgroundColor: "rgba(239, 68, 68, 0.04)",
-            }}
-          >
-            <span style={{ fontSize: "20px" }}>🚪</span>
-            <div>
-              <b style={{ color: "#ef4444" }}>{t("logout_btn")}</b>
-              <small>{t("logout_btn_sub")}</small>
-            </div>
-            <i style={{ color: "#ef4444" }}>›</i>
-          </button>
-        )}
-      </section>
-
-      {/* Three-row social promo feed: below cache controls, above the profile footer/username. */}
-      <section
-        aria-label="GULI ijtimoiy tarmoqlari"
-        style={{ margin: "0 16px 18px", overflow: "hidden" }}
-      >
+      <button type="button" className="profileSettingsLaunch" onClick={() => setIsProfileSettingsPageOpen(true)} aria-label="Sozlamalar sahifasini ochish">
+        <span aria-hidden="true">⚙️</span>
+        <span>{language === "ru" ? "Настройки" : language === "en" ? "Settings" : "Sozlamalar"}</span>
+        <span aria-hidden="true">›</span>
+      </button>
+      <section aria-label="GULI ijtimoiy tarmoqlari" className="profileMainSocialPromo">
         <SocialPromoSection language={language} variant="pill" maxRows={3} isDark={activeTheme === "dark"} />
       </section>
-
       {/* Watermark */}
             {/* MODAL 1: Edit Profile Modal (Centered, Attractive, Real Photo Only, Synced to Checkout) */}
       {isEditModalOpen && typeof document !== "undefined" && createPortal(

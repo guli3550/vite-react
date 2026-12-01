@@ -152,9 +152,9 @@ export function HelpSupportModal({
   ];
 
   return (
-    <div className="modalShade" onMouseDown={onClose} id="help-modal-overlay" style={{ backdropFilter: "blur(12px)" }}>
+    <div className="modalShade profileFullScreenPage" onMouseDown={onClose} id="help-modal-overlay" style={{ backdropFilter: "blur(12px)" }}>
       <div
-        className="helpModalCard"
+        className="helpModalCard profileFullScreenCard"
         onMouseDown={(e) => e.stopPropagation()}
         id="help-modal-card"
         style={{
