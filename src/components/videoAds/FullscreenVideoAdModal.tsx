@@ -40,6 +40,19 @@ export const FullscreenVideoAdModal: React.FC<FullscreenVideoAdModalProps> = ({
   const [currentIndex, setCurrentIndex] = useState(requestedIndex);
   const activeAd = gallery[Math.min(currentIndex, gallery.length - 1)] || ad;
   const videoRef = useRef<HTMLVideoElement | null>(null);
+
+  // Pause the storefront soundtrack while a fullscreen video advertisement is open.
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("guli_music_pause_reason", {
+      detail: { reason: "video-ad", paused: isOpen },
+    }));
+    return () => {
+      window.dispatchEvent(new CustomEvent("guli_music_pause_reason", {
+        detail: { reason: "video-ad", paused: false },
+      }));
+    };
+  }, [isOpen]);
+
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const suppressClick = useRef(false);
   const progressFillRefs = useRef<Array<HTMLSpanElement | null>>([]);
