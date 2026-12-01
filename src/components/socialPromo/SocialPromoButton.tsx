@@ -80,7 +80,7 @@ export const SocialPromoButton: React.FC<SocialPromoButtonProps> = ({
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            boxShadow: "0 2px 8px rgba(225, 29, 72, 0.18)",
+            boxShadow: "0 1px 4px rgba(225, 29, 72, 0.16)",
             flexShrink: 0,
           }}
         >
@@ -138,9 +138,11 @@ export const SocialPromoButton: React.FC<SocialPromoButtonProps> = ({
         border: isDark
           ? "1px solid rgba(225, 29, 72, 0.28)"
           : "1px solid rgba(225, 29, 72, 0.16)",
+        // Small, cheap shadows: large blurred shadows on every animated pill are
+        // expensive to repaint on low-end phones.
         boxShadow: isDark
-          ? "0 4px 14px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(225, 29, 72, 0.15)"
-          : "0 4px 14px rgba(190, 24, 93, 0.08), 0 1px 2px rgba(0, 0, 0, 0.03)",
+          ? "0 2px 6px rgba(0, 0, 0, 0.4)"
+          : "0 2px 6px rgba(190, 24, 93, 0.09)",
         color: isDark ? "#fbeff2" : "#1f191b",
         textDecoration: "none",
         whiteSpace: "nowrap",
@@ -149,7 +151,7 @@ export const SocialPromoButton: React.FC<SocialPromoButtonProps> = ({
         userSelect: "none",
         WebkitUserSelect: "none",
         WebkitTapHighlightColor: "transparent",
-        transition: "transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s ease, border-color 0.18s ease",
+        transition: "transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.18s ease",
       }}
     >
       <div
@@ -160,7 +162,6 @@ export const SocialPromoButton: React.FC<SocialPromoButtonProps> = ({
           display: "grid",
           placeItems: "center",
           backgroundColor: isDark ? "rgba(255, 255, 255, 0.06)" : "#fdf2f4",
-          boxShadow: "0 2px 6px rgba(0, 0, 0, 0.08)",
           flexShrink: 0,
         }}
       >
@@ -184,7 +185,6 @@ export const SocialPromoButton: React.FC<SocialPromoButtonProps> = ({
           opacity: 0.45,
           fontWeight: 800,
           marginLeft: "2px",
-          transition: "transform 0.18s ease, opacity 0.18s ease",
         }}
       >
         ↗
@@ -192,4 +192,3 @@ export const SocialPromoButton: React.FC<SocialPromoButtonProps> = ({
     </a>
   );
 };
-
