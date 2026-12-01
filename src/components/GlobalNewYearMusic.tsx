@@ -184,15 +184,19 @@ export function GlobalNewYearMusic() {
           </button>
         ) : (
           <div className="guliMusicExpandedPanel">
+            <div className="guliMusicVolumeCard">
+              <div className="guliMusicCardHeader" aria-hidden="true"><i /><i /><i /></div>
+              <label className="guliMusicVerticalVolume" aria-label="Musiqa ovozi">
+                <input type="range" min="0" max="1" step="0.05" value={volume}
+                  onChange={(event) => setVolume(Number(event.target.value))} aria-label="Musiqa ovozi" />
+              </label>
+              <span className="guliMusicNote" aria-hidden="true">♫</span>
+            </div>
             <button type="button" className={`guliMusicPowerButton${playing ? " isOn" : ""}`}
               onClick={toggle} aria-label={playing ? "Musiqani o‘chirish" : "Musiqani yoqish"}
-              aria-pressed={playing}>{playing ? "♫" : "♪"}</button>
-            <label className="guliMusicVerticalVolume" aria-label="Ovoz balandligi">
-              <input type="range" min="0" max="1" step="0.05" value={volume}
-                onChange={(event) => setVolume(Number(event.target.value))} aria-label="Ovoz balandligi" />
-            </label>
-            <button type="button" className="guliMusicCloseButton" onClick={() => setExpanded(false)}
-              aria-label="Yopish">×</button>
+              aria-pressed={playing}>
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5c-7.2 0-12 5.8-12 13v7.2c0 2.2-.8 4.2-2.3 5.8L5 36h38l-4.7-5c-1.5-1.6-2.3-3.6-2.3-5.8V18C36 10.8 31.2 5 24 5Zm-4 34a4 4 0 0 0 8 0h-8Z" fill="currentColor"/></svg>
+            </button>
           </div>
         )}
       </div>
