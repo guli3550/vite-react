@@ -1,14 +1,18 @@
-.guliGlobalMusic{position:fixed;z-index:999998;right:max(14px,env(safe-area-inset-right));bottom:calc(86px + env(safe-area-inset-bottom));display:flex;align-items:flex-end;justify-content:center;color:#8f2945;-webkit-tap-highlight-color:transparent}
+.guliGlobalMusic{position:fixed;z-index:999998;right:max(14px,env(safe-area-inset-right));bottom:calc(86px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;color:#8f2945;-webkit-tap-highlight-color:transparent}
 .guliMusicSticker{position:relative;display:grid;place-items:center;width:48px;height:48px;border:1px solid rgba(156,49,80,.24);border-radius:50%;background:linear-gradient(145deg,#fff,#ffe8ee);color:#a93656;box-shadow:0 5px 18px rgba(92,34,52,.2);cursor:pointer}
 .guliMusicSticker>span{font-size:25px;line-height:1;font-weight:800}
 .guliMusicStickerPulse{position:absolute;right:4px;bottom:4px;width:9px;height:9px;border:2px solid #fff;border-radius:50%;background:#35ad70}
 .guliGlobalMusic.isPlaying .guliMusicSticker>span{animation:guliMusicPulse 1.4s ease-in-out infinite}
-.guliMusicExpandedPanel{display:flex;flex-direction:column;align-items:center;gap:11px;min-width:54px;padding:10px 8px 9px;border:1px solid rgba(156,49,80,.22);border-radius:28px;background:rgba(255,250,251,.97);color:#8f2945;box-shadow:0 6px 22px rgba(92,34,52,.2);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-.guliMusicPowerButton,.guliMusicCloseButton{display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:50%;background:#f9e6eb;color:#96344f;font-size:21px;font-weight:800;cursor:pointer}
-.guliMusicPowerButton.isOn{background:linear-gradient(145deg,#d96b86,#a93656);color:#fff;box-shadow:0 3px 10px rgba(169,54,86,.25)}
-.guliMusicVerticalVolume{display:flex;align-items:center;justify-content:center;height:94px;width:30px}
-.guliMusicVerticalVolume input{width:90px;height:5px;margin:0;accent-color:#bd4e6b;cursor:pointer;transform:rotate(-90deg);transform-origin:center}
-.guliMusicCloseButton{width:27px;height:27px;background:transparent;color:#b27b8b;font-size:21px;font-weight:500}
+.guliMusicExpandedPanel{display:flex;flex-direction:column;align-items:center;gap:16px;width:132px}
+.guliMusicVolumeCard{position:relative;display:flex;flex-direction:column;align-items:center;width:100%;height:390px;overflow:hidden;border:1px solid rgba(80,80,80,.08);border-radius:58px;background:#fff;box-shadow:0 8px 30px rgba(0,0,0,.12)}
+.guliMusicCardHeader{position:absolute;top:0;left:0;right:0;height:78px;display:flex;align-items:center;justify-content:center;gap:12px;border-radius:58px 58px 0 0;background:#a2a2a4}
+.guliMusicCardHeader i{display:block;width:10px;height:10px;border-radius:50%;background:#77797b}
+.guliMusicVerticalVolume{position:absolute;inset:82px 0 82px;display:flex;align-items:center;justify-content:center}
+.guliMusicVerticalVolume input{width:245px;height:6px;margin:0;accent-color:#a3a3a5;cursor:pointer;transform:rotate(-90deg);transform-origin:center;opacity:.9}
+.guliMusicNote{position:absolute;bottom:26px;left:0;right:0;text-align:center;color:#a2a2a4;font-size:66px;line-height:1;font-weight:800;pointer-events:none}
+.guliMusicPowerButton{display:grid;place-items:center;width:132px;height:72px;border:0;border-radius:42px;background:#a2a2a4;color:#fff;box-shadow:0 5px 18px rgba(0,0,0,.12);cursor:pointer}
+.guliMusicPowerButton svg{width:46px;height:46px}
+.guliMusicPowerButton.isOn{background:#a2a2a4;color:#fff}
 @keyframes guliMusicPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.16)}}
-@media(max-width:360px){.guliGlobalMusic{right:10px;bottom:calc(80px + env(safe-area-inset-bottom))}}
+@media(max-width:380px){.guliMusicExpandedPanel{width:116px}.guliMusicVolumeCard{height:350px;border-radius:52px}.guliMusicCardHeader{height:70px;border-radius:52px 52px 0 0}.guliMusicVerticalVolume{inset:74px 0 74px}.guliMusicVerticalVolume input{width:215px}.guliMusicNote{font-size:60px;bottom:23px}.guliMusicPowerButton{width:116px;height:66px}}
 @media(prefers-reduced-motion:reduce){.guliGlobalMusic.isPlaying .guliMusicSticker>span{animation:none}}
