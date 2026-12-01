@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Truck, ShieldCheck, Gift } from "lucide-react";
 import { GULI_LOGO_BASE64 } from "../utils/guliLogoBase64";
 import {
@@ -19,13 +19,10 @@ const SAFETY_TIMEOUT_MS = 5500;
 export function GuliStartupSplash() {
   const initial = getStartupProgressState();
   const [mounted, setMounted] = useState(true);
-  const [musicEnabled, setMusicEnabled] = useState(false);
-  const [musicNeedsTap, setMusicNeedsTap] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [targetProgress, setTargetProgress] = useState(() => Math.max(15, initial.progress));
   const [progress, setProgress] = useState(() => Math.max(12, Math.min(100, initial.progress || 12)));
   const [mountedAt] = useState(() => Date.now());
-  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
     let unmountTimer: number | null = null;
@@ -93,66 +90,9 @@ export function GuliStartupSplash() {
     };
   }, [targetProgress, progress, mountedAt]);
 
-  // Attempt autoplay when GULI opens. Browsers may block audible autoplay;
-  // if blocked, reveal the tap-to-play fallback without delaying the splash.
-  useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
-
-    let active = true;
-    audio.volume = 0.45;
-    audio.loop = true;
-    audio.preload = "auto";
-
-    void audio.play().then(() => {
-      if (!active) {
-        audio.pause();
-        audio.currentTime = 0;
-        return;
-      }
-      setMusicEnabled(true);
-      setMusicNeedsTap(false);
-    }).catch(() => {
-      if (active) {
-        setMusicEnabled(false);
-        setMusicNeedsTap(true);
-      }
-    });
-
-    return () => {
-      active = false;
-      audio.pause();
-      audio.currentTime = 0;
-    };
-  }, []);
-
-  const toggleMusic = async () => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    if (musicEnabled) {
-      audio.pause();
-      audio.currentTime = 0;
-      setMusicEnabled(false);
-      return;
-    }
-    try {
-      await audio.play();
-      setMusicEnabled(true);
-      setMusicNeedsTap(false);
-    } catch {
-      setMusicEnabled(false);
-      setMusicNeedsTap(true);
-    }
+  const requestMusicToggle = () => {
+    window.dispatchEvent(new Event("guli_new_year_music_toggle"));
   };
-
-  useEffect(() => {
-    if (mounted && !leaving) return;
-    const audio = audioRef.current;
-    if (audio) {
-      audio.pause();
-      audio.currentTime = 0;
-    }
-  }, [mounted, leaving]);
 
   if (!mounted) return null;
 
@@ -166,14 +106,6 @@ export function GuliStartupSplash() {
       aria-label="GULI Market yuklanmoqda"
     >
       <div className="guliSplashGlow" aria-hidden="true" />
-      <audio
-        ref={audioRef}
-        src="/audio/gulii-market-new-year.mp3"
-        preload="auto"
-        loop
-      />
-
-
       <div className="guliSplashBody">
         <div className="guliSplashLogoWrap">
           <img
@@ -191,13 +123,12 @@ export function GuliStartupSplash() {
 
         <button
           type="button"
-          className={`guliSplashMusicToggle${musicEnabled ? " isPlaying" : ""}`}
-          onClick={toggleMusic}
-          aria-label={musicEnabled ? "Yangi yil musiqasini o‘chirish" : "Yangi yil musiqasini yoqish"}
-          aria-pressed={musicEnabled}
+          className="guliSplashMusicToggle"
+          onClick={requestMusicToggle}
+          aria-label="Yangi yil musiqasini yoqish yoki o‘chirish"
         >
-          <span aria-hidden="true">{musicEnabled ? "♫" : "♪"}</span>
-          <span>{musicEnabled ? "Musiqani o‘chirish" : musicNeedsTap ? "Musiqani yoqish" : "Yangi yil musiqasi"}</span>
+          <span aria-hidden="true">♫</span>
+          <span>Yangi yil musiqasini tinglash</span>
         </button>
 
         <div className="guliSplashBenefits">
