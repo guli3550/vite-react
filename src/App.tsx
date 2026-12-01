@@ -1337,6 +1337,18 @@ export default function App() {
     };
   }, [currentUserId, page]);
 
+  // Pause storefront background music while the customer is watching Reels.
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("guli_music_pause_reason", {
+      detail: { reason: "reels", paused: page === "reels" },
+    }));
+    return () => {
+      window.dispatchEvent(new CustomEvent("guli_music_pause_reason", {
+        detail: { reason: "reels", paused: false },
+      }));
+    };
+  }, [page]);
+
   // When user views Chat or Orders, mark corresponding notifications as read cleanly
   useEffect(() => {
     if (page === "chat") {
