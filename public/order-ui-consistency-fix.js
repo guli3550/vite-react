@@ -7,6 +7,9 @@
   // Keep only the legacy admin address display compatibility behavior.
 
   function normalizeAdminOrderAddress() {
+    // Customer sessions never set this; skip the document-wide DOM queries entirely.
+    // (Previously every DOM mutation on every customer screen triggered them.)
+    if (!window.__GULI_LAST_ADMIN_ORDER) return;
     const roots = document.querySelectorAll('.drawer, .modalCard, [role="dialog"]');
     for (const root of roots) {
       const heading = [...root.querySelectorAll('h3,h2')].find((el) => /Yetkazib berish manzili/i.test(el.textContent || ''));
