@@ -7123,3 +7123,98 @@ html.guli-theme-transitioning *::after {
     padding: 11px 12px;
   }
 }
+
+
+/* Strong, consistent profile action styling (overrides legacy inline button styles). */
+.modernProfilePage button.menuRow {
+  box-sizing: border-box !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 14px !important;
+  width: 100% !important;
+  min-height: 76px !important;
+  margin: 0 0 9px !important;
+  padding: 12px 15px !important;
+  border: 1px solid rgba(190, 82, 106, .25) !important;
+  border-radius: 18px !important;
+  background: linear-gradient(110deg, #ffffff 0%, #fff8fa 100%) !important;
+  color: var(--text-main, #30242a) !important;
+  box-shadow: 0 5px 16px rgba(150, 55, 85, .075) !important;
+  text-align: left !important;
+  cursor: pointer !important;
+  transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease !important;
+}
+.modernProfilePage button.menuRow > span:first-child {
+  display: grid !important;
+  place-items: center !important;
+  flex: 0 0 54px !important;
+  width: 54px !important;
+  height: 54px !important;
+  border: 1px solid rgba(190,82,106,.20) !important;
+  border-radius: 16px !important;
+  background: linear-gradient(145deg, #fff 0%, #fff0f4 100%) !important;
+  box-shadow: 0 4px 10px rgba(190,82,106,.10) !important;
+  font-size: 23px !important;
+}
+.modernProfilePage button.menuRow > div { flex: 1 1 auto !important; min-width: 0 !important; }
+.modernProfilePage button.menuRow > div b {
+  display: block !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  line-height: 1.35 !important;
+}
+.modernProfilePage button.menuRow > div small {
+  display: block !important;
+  margin-top: 4px !important;
+  color: var(--text-muted, #82757b) !important;
+  font-size: 11px !important;
+  line-height: 1.4 !important;
+}
+.modernProfilePage button.menuRow > i {
+  flex: 0 0 auto !important;
+  margin-left: auto !important;
+  color: #ad5873 !important;
+  font-size: 22px !important;
+  font-style: normal !important;
+  font-weight: 800 !important;
+}
+.modernProfilePage button.menuRow:active,
+.modernProfilePage .profileQuickActionCard:active,
+.modernProfilePage .profileOrderStatusButton:active {
+  transform: scale(.985) !important;
+}
+.modernProfilePage button.menuRow:focus-visible,
+.modernProfilePage .profileQuickActionCard:focus-visible,
+.modernProfilePage .profileOrderStatusButton:focus-visible {
+  outline: 2px solid #c05b7b !important;
+  outline-offset: 2px !important;
+}
+.modernProfilePage .profileQuickActionCard {
+  border: 1px solid rgba(190,82,106,.25) !important;
+  border-radius: 20px !important;
+  background: linear-gradient(145deg, #fff 0%, #fff6f8 100%) !important;
+  box-shadow: 0 6px 18px rgba(150,55,85,.09) !important;
+}
+.modernProfilePage .profileOrderStatusButton {
+  border: 1px solid rgba(190,82,106,.25) !important;
+  border-radius: 18px !important;
+  background: linear-gradient(145deg, #fff 0%, #fff2f5 100%) !important;
+  box-shadow: 0 5px 15px rgba(150,55,85,.075) !important;
+}
+.profileSettingsPageBody button.menuRow {
+  margin-bottom: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: var(--bg-card, #fff) !important;
+}
+.profileSettingsPageBody button.menuRow:first-of-type {
+  border-radius: 18px 18px 0 0 !important;
+}
+.profileSettingsPageBody button.menuRow:last-of-type {
+  border-radius: 0 0 18px 18px !important;
+}
+.vipPurchaseCashbackSummary > div { white-space: normal; }
+@media (max-width: 380px) {
+  .modernProfilePage button.menuRow { min-height: 70px !important; gap: 10px !important; padding: 10px 11px !important; }
+  .modernProfilePage button.menuRow > span:first-child { flex-basis: 48px !important; width: 48px !important; height: 48px !important; }
+}
