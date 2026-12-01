@@ -6905,3 +6905,17 @@ html.guli-theme-transitioning *::after {
 
 
 /* Customer profile & full-screen settings styles live in src/components/ModernProfileView.css with full light/dark parity. */
+
+.notifClearAllIconBtn.notifPushEnableBtn {
+  color: #0f8b83;
+  border-color: rgba(15, 139, 131, 0.28);
+}
+.notifClearAllIconBtn.notifPushEnableBtn:hover {
+  color: #0f766e;
+  border-color: rgba(15, 139, 131, 0.45);
+  background: rgba(15, 139, 131, 0.08);
+}
+.notifClearAllIconBtn.notifPushEnableBtn:disabled {
+  opacity: 0.72;
+  cursor: default;
+}
