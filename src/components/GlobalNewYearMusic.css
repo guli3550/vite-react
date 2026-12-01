@@ -2,7 +2,7 @@
 .guliMusicSticker{position:relative;display:grid;place-items:center;width:48px;height:48px;border:1px solid rgba(156,49,80,.24);border-radius:50%;background:linear-gradient(145deg,#fff,#ffe8ee);color:#a93656;box-shadow:0 5px 18px rgba(92,34,52,.2);cursor:pointer}
 .guliMusicSticker>span{font-size:25px;line-height:1;font-weight:800}
 .guliMusicStickerPulse{position:absolute;right:4px;bottom:4px;width:9px;height:9px;border:2px solid #fff;border-radius:50%;background:#35ad70}
-.guliGlobalMusic.isPlaying .guliMusicSticker>span{display:inline-block;animation:guliMusicSpin 2s linear infinite;transform-origin:center}
+.guliGlobalMusic.isPlaying .guliMusicSticker>span{display:inline-block!important;animation:guliMusicSpin 1.2s linear infinite!important;transform:rotate(0deg);transform-origin:50% 50%;will-change:transform}
 /* Expanded control mirrors the tall Android media-volume overlay in the reference. */
 .guliGlobalMusic.isExpanded{position:fixed;inset:0;right:auto;bottom:auto;width:100vw;height:100vh;height:100dvh;display:flex;align-items:flex-start;justify-content:center;padding-top:1vh;padding-top:1dvh;box-sizing:border-box;pointer-events:none}
 .guliMusicExpandedPanel{display:flex;flex-direction:column;align-items:center;gap:4vh;gap:4dvh;width:min(57vw,318px);pointer-events:auto}
@@ -20,4 +20,4 @@
 .guliMusicPowerButton.isOn{background:#a2a2a4;color:#fff}
 @keyframes guliMusicSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 @media(max-height:650px){.guliGlobalMusic.isExpanded{padding-top:1vh}.guliMusicExpandedPanel{gap:2vh;width:min(57vw,270px)}.guliMusicVolumeCard{height:70vh;height:70dvh;min-height:300px}.guliMusicVerticalVolume input{height:min(30vh,30dvh,230px);min-height:150px}.guliMusicPowerButton{height:12vh;height:12dvh}}
-@media(prefers-reduced-motion:reduce){.guliGlobalMusic.isPlaying .guliMusicSticker>span{animation:none}}
+
