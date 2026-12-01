@@ -11,6 +11,19 @@ function safeEqual(a, b) {
   return left.length === right.length && crypto.timingSafeEqual(left, right);
 }
 
+// chat_messages.telegram_id is a BIGINT legacy key. Accounts authenticated
+// with the canonical customer JWT but without Telegram IDs receive a stable,
+// server-derived negative numeric chat key. The UUID itself is never exposed
+// as or trusted from the client-supplied telegram_id field.
+function customerChatIdFromSubject(subject) {
+  const value = String(subject || "").trim().toLowerCase();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value)) return null;
+  const digest = crypto.createHash("sha256").update("guli-chat-customer:" + value).digest();
+  const offset = Number(digest.readBigUInt64BE(0) % 4000000000000000n);
+  const id = -(4000000000000000 + offset);
+  return Number.isSafeInteger(id) ? id : null;
+}
+
 function verifyTelegramInitData(raw) {
   if (!BOT_TOKEN || !raw) return null;
   try {
@@ -96,9 +109,14 @@ function resolveChatIdentity(req) {
     if (!authorization.startsWith("Bearer ")) return null;
     try {
       const claims = verifyAccessToken(authorization.slice(7).trim());
-      const telegramId = Number(claims?.telegram_id);
-      return Number.isSafeInteger(telegramId) && telegramId > 0
-        ? { telegramId, authType: "access_token", verified: true }
+      if (!claims) return null;
+      const telegramId = Number(claims.telegram_id);
+      if (Number.isSafeInteger(telegramId) && telegramId > 0) {
+        return { telegramId, authType: "access_token", verified: true, userId: String(claims.sub) };
+      }
+      const customerChatId = customerChatIdFromSubject(claims.sub);
+      return customerChatId !== null
+        ? { telegramId: customerChatId, authType: "customer_jwt", verified: true, userId: String(claims.sub) }
         : null;
     } catch {
       return null;
@@ -114,4 +132,4 @@ function resolveChatIdentity(req) {
   return null;
 }
 
-module.exports = { resolveChatIdentity };
+module.exports = { resolveChatIdentity, customerChatIdFromSubject };
