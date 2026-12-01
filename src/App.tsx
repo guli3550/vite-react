@@ -3846,8 +3846,8 @@ export default function App() {
                         ) : null}
                       </span>
                       <div className="orderActions" style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
-                        {/* Tezkor Chek yuklash / qayta yuklash tugmasi (Mijozga doim ochiq ko'rinadi) */}
-                        {o.payment === "card" || o.receipt_url ? (
+                        {/* Faqat hali chek yuklanmagan karta buyurtmalarida birlamchi chek yuklash */}
+                        {o.payment === "card" && !o.receipt_url ? (
                           <label
                             htmlFor={`quick-receipt-upload-${o.id}`}
                             className="orderReceiptQuickBtn"
@@ -3857,20 +3857,20 @@ export default function App() {
                               gap: "5px",
                               padding: "6px 12px",
                               borderRadius: "8px",
-                              background: o.receipt_url ? "rgba(16, 185, 129, 0.1)" : "var(--primary-gradient, linear-gradient(135deg, #c9526b 0%, #a83d54 100%))",
-                              color: o.receipt_url ? "#059669" : "#ffffff",
-                              border: o.receipt_url ? "1px solid #10b981" : "none",
+                              background: "var(--primary-gradient, linear-gradient(135deg, #c9526b 0%, #a83d54 100%))",
+                              color: "#ffffff",
+                              border: "none",
                               fontSize: "11.5px",
                               fontWeight: 700,
                               cursor: "pointer",
                               whiteSpace: "nowrap",
-                              boxShadow: o.receipt_url ? "none" : "0 2px 6px rgba(201, 82, 107, 0.25)",
+                              boxShadow: "0 2px 6px rgba(201, 82, 107, 0.25)",
                             }}
-                            title={o.receipt_url ? "Chekni qayta yuklash yoki yangilash" : "To‘lov chekini yuklash"}
+                            title="To‘lov chekini yuklash"
                             onClick={(e) => e.stopPropagation()}
                           >
-                            <span>{reuploadingOrderId === o.id ? "⏳" : o.receipt_url ? "🔄" : "🧾"}</span>
-                            <span>{reuploadingOrderId === o.id ? "Yuklanmoqda..." : o.receipt_url ? "Chekni qayta yuklash" : "Chek yuklash"}</span>
+                            <span>{reuploadingOrderId === o.id ? "⏳" : "🧾"}</span>
+                            <span>{reuploadingOrderId === o.id ? "Yuklanmoqda..." : "Chek yuklash"}</span>
                             <input
                               id={`quick-receipt-upload-${o.id}`}
                               type="file"
@@ -4219,7 +4219,7 @@ export default function App() {
                                       </>
                                     ) : (
                                       <>
-                                        <b>⏱️ Chek tekshiruvi:</b> Yuborilgan to‘lov cheki 2 soat ichida admin tomonidan tasdiqlanadi.
+                                        <b>⏱️ Chek tekshiruvi:</b> Yuborilgan to‘lov cheki 2–4 soat ichida admin tomonidan tasdiqlanadi.
                                       </>
                                     )}
                                   </div>
@@ -5657,10 +5657,10 @@ export default function App() {
                     </p>
                     <p style={{ marginTop: "6px", fontSize: "12px", color: "var(--text-muted)" }}>
                       {language === "ru"
-                        ? "После нажатия кнопки «💸 Перейти к оплате» отобразятся реквизиты карты. Отправленный чек подтверждается администратором в течение 2 часов."
+                        ? "После нажатия кнопки «💸 Перейти к оплате» отобразятся реквизиты карты. Отправленный чек подтверждается администратором в течение 2–4 часов."
                         : language === "en"
-                        ? 'Click "💸 Proceed to Payment" to see card details. Uploaded receipt is verified by admin within 2 hours.'
-                        : '"💸 To‘lov qilish" tugmasini bosganingizdan so‘ng karta rekvizitlari ko‘rinadi. Yuborilgan to‘lov cheki 2 soat ichida admin tomonidan tasdiqlanadi.'}
+                        ? 'Click "💸 Proceed to Payment" to see card details. Uploaded receipt is verified by admin within 2–4 hours.'
+                        : '"💸 To‘lov qilish" tugmasini bosganingizdan so‘ng karta rekvizitlari ko‘rinadi. Yuborilgan to‘lov cheki 2–4 soat ichida admin tomonidan tasdiqlanadi.'}
                     </p>
                   </div>
 
@@ -5725,7 +5725,7 @@ export default function App() {
 
                     <div style={{ padding: "8px 12px", background: "rgba(217, 119, 6, 0.08)", border: "1px solid rgba(217, 119, 6, 0.2)", borderRadius: "10px", fontSize: "11.5px", color: "#b45309", marginBottom: "12px", display: "flex", alignItems: "center", gap: "6px" }}>
                       <span>⏱️</span>
-                      <span><b>{language === "ru" ? "Примечание:" : language === "en" ? "Note:" : "Eslatma:"}</b> {language === "ru" ? "Отправленный чек проверяется администратором в течение 2 часов." : language === "en" ? "Submitted receipt is verified by admin within 2 hours." : "Yuborilgan chek 2 soat ichida admin tomonidan tasdiqlanadi."}</span>
+                      <span><b>{language === "ru" ? "Примечание:" : language === "en" ? "Note:" : "Eslatma:"}</b> {language === "ru" ? "Отправленный чек проверяется администратором в течение 2 часов." : language === "en" ? "Submitted receipt is verified by admin within 2–4 hours." : "Yuborilgan chek 2–4 soat ichida admin tomonidan tasdiqlanadi."}</span>
                     </div>
 
                     <div className="receiptUploadBox">

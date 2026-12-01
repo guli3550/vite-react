@@ -55,14 +55,14 @@ export function getDeliveryEstimate(region?: string, district?: string): Deliver
 
 export const PAYMENT_TERMS_SUMMARY = {
   ruleText: "Click, Payme, Beepul va boshqa barcha moliyaviy platformalardan qat'i nazar, to‘lov faqat rasmiy Uzcard / Humo plastik kartasi orqali amalga oshiriladi.",
-  receiptSlaHours: 2,
-  receiptSlaText: "Yuborilgan to‘lov cheki 2 soat ichida admin tomonidan tasdiqlanadi.",
+  receiptSlaHours: 4,
+  receiptSlaText: "Yuborilgan to‘lov cheki 2–4 soat ichida admin tomonidan tasdiqlanadi.",
   delayedNotificationText: "To‘lovingiz admin tomonidan tasdiqlanishi kutilmoqda, tez orada tasdiqlanadi. Iltimos kuting yoki qo‘llab-quvvatlash markazi bilan bog‘laning.",
 };
 
 /**
- * Chek 2 soat ichida admin tomonidan tasdiqlanishini tekshirish.
- * Agar 2 soatdan oshib ketgan bo'lsa (isDelayed = true), mijozga 1 marta bildirishnoma beriladi.
+ * Chek 2–4 soat ichida admin tomonidan tasdiqlanishini tekshirish.
+ * Agar 4 soatdan oshib ketgan bo'lsa (isDelayed = true), mijozga 1 marta bildirishnoma beriladi.
  */
 export function checkReceiptDelayed(createdAt?: string, status?: string, receiptUrl?: string): {
   isPending: boolean;
@@ -71,7 +71,7 @@ export function checkReceiptDelayed(createdAt?: string, status?: string, receipt
   remainingMinutes: number;
 } {
   if (!receiptUrl) {
-    return { isPending: false, isDelayed: false, elapsedMinutes: 0, remainingMinutes: 120 };
+    return { isPending: false, isDelayed: false, elapsedMinutes: 0, remainingMinutes: 240 };
   }
 
   const s = String(status || "").toLowerCase();
@@ -93,8 +93,8 @@ export function checkReceiptDelayed(createdAt?: string, status?: string, receipt
 
   const elapsedMs = Math.max(0, Date.now() - orderTime);
   const elapsedMinutes = Math.floor(elapsedMs / (60 * 1000));
-  const remainingMinutes = Math.max(0, 120 - elapsedMinutes);
-  const isDelayed = elapsedMinutes >= 120;
+  const remainingMinutes = Math.max(0, 240 - elapsedMinutes);
+  const isDelayed = elapsedMinutes >= 240;
 
   return { isPending: true, isDelayed, elapsedMinutes, remainingMinutes };
 }

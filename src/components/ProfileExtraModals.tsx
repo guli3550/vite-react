@@ -786,14 +786,14 @@ export const DeliveryTermsModal: FC<{
                         ? "Uzcard / Humo и проверка чека"
                         : isEn
                         ? "Uzcard / Humo & 2h Verification"
-                        : "Uzcard / Humo va 2 soatlik tekshiruv"}
+                        : "Uzcard / Humo va 2–4 soatlik tekshiruv"}
                     </h3>
                     <p className="gsInfoCardText">
                       {isRu
-                        ? "Оплата переводом через Click, Payme, Uzum Bank или Beepul с загрузкой чека (подтверждение до 2 часов). Работают промокоды, QR-сканер и 2% кэшбэк."
+                        ? "Оплата переводом через Click, Payme, Uzum Bank или Beepul с загрузкой чека (подтверждение за 2–4 часа). Работают промокоды, QR-сканер и 2% кэшбэк."
                         : isEn
-                        ? "Pay via Click, Payme, Uzum Bank, or Beepul and attach receipt (verified within 2 hours). Promo codes, QR scanner, and 2% cashback apply."
-                        : "Click, Payme, Uzum Bank yoki Beepul orqali rasmiy kartaga to‘lov qilib chek yuklaysiz (admin 2 soatda tasdiqlaydi). 2% keshbek va QR/promokodlar ishlaydi."}
+                        ? "Pay via Click, Payme, Uzum Bank, or Beepul and attach receipt (verified within 2–4 hours). Promo codes, QR scanner, and 2% cashback apply."
+                        : "Click, Payme, Uzum Bank yoki Beepul orqali rasmiy kartaga to‘lov qilib chek yuklaysiz (admin 2–4 soatda tasdiqlaydi). 2% keshbek va QR/promokodlar ishlaydi."}
                     </p>
                   </div>
                 </div>
