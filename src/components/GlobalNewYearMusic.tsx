@@ -11,7 +11,6 @@ export function GlobalNewYearMusic() {
   const [expanded, setExpanded] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [volume, setVolume] = useState(0.45);
-  const [needsTap, setNeedsTap] = useState(false);
   const volumeRef = useRef(0.45);
   const splashFinishedRef = useRef(false);
   const userGestureRef = useRef(false);
@@ -26,10 +25,10 @@ export function GlobalNewYearMusic() {
     try {
       await audio.play();
       setPlaying(true);
-      setNeedsTap(false);
+
     } catch {
       setPlaying(false);
-      setNeedsTap(true);
+
     }
   }, []);
 
@@ -70,7 +69,7 @@ export function GlobalNewYearMusic() {
           if (splashFinishedRef.current) {
             audio.muted = false;
             audio.volume = volumeRef.current;
-            void audio.play().catch(() => setNeedsTap(true));
+            void audio.play().catch(() => {});
           }
         }
       }
@@ -88,7 +87,7 @@ export function GlobalNewYearMusic() {
       }
       audio.muted = false;
       audio.volume = volumeRef.current;
-      void audio.play().catch(() => setNeedsTap(true));
+      void audio.play().catch(() => {});
     };
 
     // A muted start is permitted by most mobile browsers. Keep it silent on
@@ -101,7 +100,7 @@ export function GlobalNewYearMusic() {
         }
       }).catch(() => {
         // If even muted autoplay is blocked, wait for the first real user gesture.
-        setNeedsTap(true);
+
       });
     };
 
@@ -111,11 +110,11 @@ export function GlobalNewYearMusic() {
       if (!audio.paused) {
         audio.muted = false;
         audio.volume = volumeRef.current;
-        setNeedsTap(false);
+
       } else if (userGestureRef.current) {
         void play();
       } else {
-        setNeedsTap(true);
+
       }
     };
 
@@ -127,7 +126,7 @@ export function GlobalNewYearMusic() {
       if (audio.paused || audio.muted) {
         audio.muted = false;
         audio.volume = volumeRef.current;
-        void audio.play().then(() => setNeedsTap(false)).catch(() => setNeedsTap(true));
+        void audio.play().then(() => {}).catch(() => {});
       }
     };
 
