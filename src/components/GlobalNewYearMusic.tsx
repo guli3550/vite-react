@@ -7,6 +7,8 @@ const SPLASH_EVENT = "guli_splash_finished";
 
 export function GlobalNewYearMusic() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const [expanded, setExpanded] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [volume, setVolume] = useState(0.45);
   const [needsTap, setNeedsTap] = useState(false);
@@ -160,33 +162,40 @@ export function GlobalNewYearMusic() {
     if (audio && !audio.muted) audio.volume = volume;
   }, [volume]);
 
+  useEffect(() => {
+    if (!expanded) return;
+    const onOutsidePointer = (event: PointerEvent) => {
+      if (event.target instanceof Node && !panelRef.current?.contains(event.target)) setExpanded(false);
+    };
+    document.addEventListener("pointerdown", onOutsidePointer, true);
+    return () => document.removeEventListener("pointerdown", onOutsidePointer, true);
+  }, [expanded]);
+
   return (
     <>
       <audio ref={audioRef} src={MUSIC_SRC} preload="auto" loop />
-      <div className={`guliGlobalMusic${playing ? " isPlaying" : ""}`} role="group" aria-label="GULI MARKET yangi yil musiqasi">
-        <button
-          type="button"
-          className="guliGlobalMusicToggle"
-          onClick={toggle}
-          aria-label={playing ? "Musiqani o‘chirish" : "Musiqani yoqish"}
-          aria-pressed={playing}
-          title={playing ? "Musiqani o‘chirish" : "Musiqani yoqish"}
-        >
-          <span aria-hidden="true">{playing ? "♫" : "♪"}</span>
-          <span>{playing ? "Musiqa ijro etilmoqda" : needsTap ? "Sayt bilan o‘zaro aloqada bo‘ling — musiqa boshlanadi" : "Yangi yil musiqasi"}</span>
-        </button>
-        <label className="guliGlobalMusicVolume" aria-label="Musiqa ovoz balandligi">
-          <span aria-hidden="true">🔈</span>
-          <input
-            type="range"
-            min="0"
-            max="1"
-            step="0.05"
-            value={volume}
-            onChange={(event) => setVolume(Number(event.target.value))}
-            aria-label="Musiqa ovoz balandligi"
-          />
-        </label>
+      <div ref={panelRef} className={`guliGlobalMusic${playing ? " isPlaying" : ""}${expanded ? " isExpanded" : ""}`}
+        role="group" aria-label="GULI MARKET yangi yil musiqasi"
+        onPointerDown={(event) => event.stopPropagation()}>
+        {!expanded ? (
+          <button type="button" className="guliMusicSticker" onClick={() => setExpanded(true)}
+            aria-label="Musiqa sozlamalarini ochish" title="Musiqa">
+            <span aria-hidden="true">♫</span>
+            {playing ? <i className="guliMusicStickerPulse" /> : null}
+          </button>
+        ) : (
+          <div className="guliMusicExpandedPanel">
+            <button type="button" className={`guliMusicPowerButton${playing ? " isOn" : ""}`}
+              onClick={toggle} aria-label={playing ? "Musiqani o‘chirish" : "Musiqani yoqish"}
+              aria-pressed={playing}>{playing ? "♫" : "♪"}</button>
+            <label className="guliMusicVerticalVolume" aria-label="Ovoz balandligi">
+              <input type="range" min="0" max="1" step="0.05" value={volume}
+                onChange={(event) => setVolume(Number(event.target.value))} aria-label="Ovoz balandligi" />
+            </label>
+            <button type="button" className="guliMusicCloseButton" onClick={() => setExpanded(false)}
+              aria-label="Yopish">×</button>
+          </div>
+        )}
       </div>
     </>
   );
