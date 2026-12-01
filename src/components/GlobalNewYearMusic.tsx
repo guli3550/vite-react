@@ -75,9 +75,9 @@ export function GlobalNewYearMusic() {
       }
     };
 
-    const onPlay = () => { setPlaying(true); setNeedsTap(false); };
+    const onPlay = () => setPlaying(true);
     const onPause = () => setPlaying(false);
-    const onError = () => { setPlaying(false); setNeedsTap(true); };
+    const onError = () => setPlaying(false);
 
     const onToggle = () => {
       if (pauseReasonsRef.current.size > 0) return;
