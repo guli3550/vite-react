@@ -21,7 +21,7 @@ function enc(v) { return Buffer.from(v).toString("base64url"); }
 function hkdf(ikm,salt,info,len) { return Buffer.from(crypto.hkdfSync("sha256",ikm,salt,info,len)); }
 function privateKey() {
   const raw=dec(PRIV); if(raw.length!==32) throw Error("VAPID private key must be 32 bytes");
-  const der=Buffer.concat([Buffer.from("302e0201010420","hex"),raw,Buffer.from("a00706082a8648ce3d030107","hex")]);
+  const der=Buffer.concat([Buffer.from("3041020100301306072a8648ce3d020106082a8648ce3d030107042730250201010420","hex"),raw]);
   return crypto.createPrivateKey({key:der,format:"der",type:"pkcs8"});
 }
 function jwt(endpoint) {
