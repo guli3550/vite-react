@@ -1,0 +1,1591 @@
+/* ==========================================================================
+   GULI Market — Modern Customer Profile & Settings Hub Stylesheet
+   Dual-theme (light + [data-theme="dark"]) with smooth color transitions,
+   44x44px minimum touch ergonomics, and GPU-composited animations.
+   ========================================================================== */
+
+.modernProfilePage {
+  padding: 12px 14px 112px;
+  max-width: 680px;
+  margin: 0 auto;
+  box-sizing: border-box;
+  --gp-surface: #ffffff;
+  --gp-surface-elevated: #fffafa;
+  --gp-surface-subtle: #fdf2f5;
+  --gp-surface-hover: #fcebf0;
+  --gp-border: rgba(190, 82, 106, 0.16);
+  --gp-border-strong: rgba(190, 82, 106, 0.28);
+  --gp-text: #1f171a;
+  --gp-text-muted: #78666d;
+  --gp-accent: #be185d;
+  --gp-accent-soft: rgba(225, 29, 72, 0.1);
+  --gp-shadow-card: 0 8px 26px rgba(88, 28, 48, 0.06);
+  --gp-shadow-float: 0 14px 34px rgba(159, 18, 57, 0.12);
+  --gp-divider: rgba(190, 82, 106, 0.11);
+  --gp-icon-well-bg: linear-gradient(145deg, #fff5f7 0%, #fde8ee 100%);
+  --gp-icon-well-color: #b83b5e;
+  --gp-danger: #dc2626;
+  --gp-danger-bg: rgba(220, 38, 38, 0.08);
+  --gp-danger-border: rgba(220, 38, 38, 0.22);
+}
+
+html[data-theme="dark"] .modernProfilePage,
+html[data-theme="dark"] .profileSettingsPage,
+html[data-theme="dark"] .guliProfileModalOverlay {
+  --gp-surface: #1d1418;
+  --gp-surface-elevated: #23181d;
+  --gp-surface-subtle: #281b21;
+  --gp-surface-hover: #312028;
+  --gp-border: rgba(244, 114, 182, 0.16);
+  --gp-border-strong: rgba(244, 114, 182, 0.3);
+  --gp-text: #fbeff2;
+  --gp-text-muted: #bba2aa;
+  --gp-accent: #f472b6;
+  --gp-accent-soft: rgba(244, 114, 182, 0.14);
+  --gp-shadow-card: 0 10px 28px rgba(0, 0, 0, 0.38);
+  --gp-shadow-float: 0 16px 38px rgba(0, 0, 0, 0.55);
+  --gp-divider: rgba(255, 255, 255, 0.075);
+  --gp-icon-well-bg: linear-gradient(145deg, #2d1f26 0%, #24171d 100%);
+  --gp-icon-well-color: #f472b6;
+  --gp-danger: #f87171;
+  --gp-danger-bg: rgba(248, 113, 113, 0.12);
+  --gp-danger-border: rgba(248, 113, 113, 0.28);
+}
+
+.profileSettingsPage,
+.guliProfileModalOverlay {
+  --gp-surface: #ffffff;
+  --gp-surface-elevated: #fffafa;
+  --gp-surface-subtle: #fdf2f5;
+  --gp-surface-hover: #fcebf0;
+  --gp-border: rgba(190, 82, 106, 0.16);
+  --gp-border-strong: rgba(190, 82, 106, 0.28);
+  --gp-text: #1f171a;
+  --gp-text-muted: #78666d;
+  --gp-accent: #be185d;
+  --gp-accent-soft: rgba(225, 29, 72, 0.1);
+  --gp-shadow-card: 0 8px 26px rgba(88, 28, 48, 0.06);
+  --gp-divider: rgba(190, 82, 106, 0.11);
+  --gp-icon-well-bg: linear-gradient(145deg, #fff5f7 0%, #fde8ee 100%);
+  --gp-icon-well-color: #b83b5e;
+  --gp-danger: #dc2626;
+  --gp-danger-bg: rgba(220, 38, 38, 0.08);
+  --gp-danger-border: rgba(220, 38, 38, 0.22);
+}
+
+.gpTabularNums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------------------------
+   1. Guest Welcome Showcase Card
+   -------------------------------------------------------------------------- */
+.gpGuestCard {
+  position: relative;
+  overflow: hidden;
+  border-radius: 26px;
+  padding: 28px 18px 22px;
+  margin-bottom: 18px;
+  text-align: center;
+  color: #ffffff;
+  background: linear-gradient(145deg, #881337 0%, #be123c 44%, #e11d48 100%);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 18px 40px -12px rgba(190, 18, 60, 0.42);
+  transition: background 0.35s ease, box-shadow 0.35s ease, border-color 0.35s ease;
+}
+
+html[data-theme="dark"] .gpGuestCard {
+  background: linear-gradient(145deg, #1d0914 0%, #3b0d21 48%, #21183d 100%);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 18px 42px -10px rgba(0, 0, 0, 0.72), 0 0 28px rgba(225, 29, 72, 0.2);
+}
+
+.gpGuestGlowTop {
+  position: absolute;
+  top: -54px;
+  right: -48px;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 70%);
+  pointer-events: none;
+}
+
+.gpGuestGlowBottom {
+  position: absolute;
+  bottom: -48px;
+  left: -44px;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(253, 164, 175, 0.25) 0%, rgba(253, 164, 175, 0) 70%);
+  pointer-events: none;
+}
+
+.gpGuestLogoRing {
+  position: relative;
+  z-index: 1;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2.5px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.gpGuestLogoRing img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 4px;
+  border-radius: 50%;
+  display: block;
+}
+
+.gpGuestTitle {
+  position: relative;
+  z-index: 1;
+  margin: 0 0 16px;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+}
+
+.gpGuestBenefitsGrid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+  text-align: left;
+}
+
+.gpPromoCard {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  padding: 13px;
+  min-height: 108px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: left;
+  background: #1e1318;
+  border: 1px solid rgba(255, 255, 255, 0.52);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+  color: #ffffff;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html[data-theme="dark"] .gpPromoCard {
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.48);
+}
+
+.gpPromoCardBg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: scale(1.05);
+  filter: brightness(1.04) saturate(1.1);
+  pointer-events: none;
+}
+
+html[data-theme="dark"] .gpPromoCardBg {
+  filter: brightness(0.84) contrast(1.06);
+}
+
+.gpPromoCardScrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.08) 0%, rgba(15, 23, 42, 0.66) 100%);
+  pointer-events: none;
+}
+
+html[data-theme="dark"] .gpPromoCardScrim {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.4) 0%, rgba(15, 23, 42, 0.88) 100%);
+}
+
+.gpPromoCardIcon {
+  position: relative;
+  z-index: 1;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.88);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+html[data-theme="dark"] .gpPromoCardIcon {
+  background: rgba(15, 23, 42, 0.72);
+}
+
+.gpPromoCardText {
+  position: relative;
+  z-index: 1;
+  margin-top: 8px;
+}
+
+.gpPromoCardTitle {
+  font-size: 13px;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: 0.1px;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+}
+
+.gpPromoCardSub {
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.94);
+  margin-top: 2px;
+  line-height: 1.3;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+
+.gpGuestLoginBtn {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  min-height: 50px;
+  padding: 12px 20px;
+  border-radius: 16px;
+  background: #ffffff;
+  color: #0284c7;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
+}
+
+.gpGuestLoginBtn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.28);
+}
+
+.gpGuestLoginBtn:active {
+  transform: scale(0.985);
+}
+
+html[data-theme="dark"] .gpGuestLoginBtn {
+  background: #0f172a;
+  color: #f8fafc;
+  border-color: rgba(56, 189, 248, 0.45);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.58), 0 0 18px rgba(42, 171, 238, 0.22);
+}
+
+/* --------------------------------------------------------------------------
+   2. Authenticated Hero Card (Standard & VIP)
+   -------------------------------------------------------------------------- */
+.gpHeroCard {
+  position: relative;
+  overflow: hidden;
+  border-radius: 26px;
+  padding: 18px 18px 20px;
+  margin-bottom: 14px;
+  border: 1.5px solid rgba(244, 114, 182, 0.38);
+  background-color: #fff1f2;
+  color: #1c1917;
+  box-shadow: 0 14px 34px -10px rgba(225, 29, 72, 0.18), 0 2px 10px rgba(0, 0, 0, 0.04);
+  transition: border-color 0.35s ease, box-shadow 0.35s ease, background-color 0.35s ease;
+}
+
+html[data-theme="dark"] .gpHeroCard {
+  background-color: #12030a;
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 18px 40px -10px rgba(0, 0, 0, 0.72);
+}
+
+.gpHeroCardVip {
+  background: linear-gradient(180deg, rgba(20, 8, 12, 0.18) 0%, rgba(20, 8, 12, 0.62) 100%),
+    url("/vip-card-bg.jpg") center / cover no-repeat;
+  border: 2px solid #fef08a;
+  color: #ffffff;
+  box-shadow: 0 18px 44px -8px rgba(245, 158, 11, 0.46), 0 0 28px rgba(251, 191, 36, 0.3);
+}
+
+.gpHeroBgWrap {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.gpHeroBgLayer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition: opacity 0.42s ease-in-out;
+}
+
+.gpHeroBgLayer.is-day {
+  opacity: 1;
+}
+
+.gpHeroBgLayer.is-night {
+  opacity: 0;
+}
+
+html[data-theme="dark"] .gpHeroBgLayer.is-day {
+  opacity: 0;
+}
+
+html[data-theme="dark"] .gpHeroBgLayer.is-night {
+  opacity: 1;
+}
+
+.gpHeroScrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.48) 100%);
+  transition: background 0.35s ease;
+}
+
+html[data-theme="dark"] .gpHeroScrim {
+  background: linear-gradient(180deg, rgba(12, 2, 7, 0.36) 0%, rgba(12, 2, 7, 0.64) 100%);
+}
+
+.gpHeroTopRow {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  min-height: 36px;
+}
+
+.gpHeroTierEyebrow {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #9f1239;
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.85);
+}
+
+html[data-theme="dark"] .gpHeroTierEyebrow {
+  color: #fbcfe8;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+
+.gpHeroCardVip .gpHeroTierEyebrow {
+  color: #fef08a;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+}
+
+.gpHeroEditBtn {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -6px -6px -6px 0;
+  border-radius: 50%;
+  border: 1px solid rgba(159, 18, 57, 0.2);
+  background: rgba(255, 255, 255, 0.72);
+  color: #9f1239;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease;
+}
+
+.gpHeroEditBtn:hover {
+  transform: scale(1.06);
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.gpHeroEditBtn:active {
+  transform: scale(0.95);
+}
+
+html[data-theme="dark"] .gpHeroEditBtn {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .gpHeroEditBtn:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.gpHeroCardVip .gpHeroEditBtn {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(254, 240, 138, 0.45);
+  color: #ffffff;
+}
+
+.gpHeroIdentityRow {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.gpAvatarFrame {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  min-width: 68px;
+  min-height: 68px;
+  border-radius: 50%;
+  padding: 2.5px;
+  background: linear-gradient(135deg, #f472b6, #e11d48);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+  flex-shrink: 0;
+}
+
+.gpHeroCardVip .gpAvatarFrame {
+  width: 74px;
+  height: 74px;
+  min-width: 74px;
+  min-height: 74px;
+  background: linear-gradient(135deg, #fef08a, #f59e0b);
+}
+
+.gpAvatarImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  display: block;
+  background-color: #ffffff;
+}
+
+.gpAvatarFallback {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #9f1239, #e11d48);
+  color: #ffffff;
+  font-size: 25px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gpHeroCardVip .gpAvatarFallback {
+  background: linear-gradient(135deg, #f59e0b, #b45309);
+}
+
+.gpAvatarStatusDot {
+  position: absolute;
+  bottom: 1px;
+  right: 1px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background-color: #10b981;
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+html[data-theme="dark"] .gpAvatarStatusDot {
+  border-color: #1f0a13;
+}
+
+.gpAvatarVipStar {
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fbbf24;
+  color: #78350f;
+  font-size: 12px;
+  font-weight: 900;
+  border: 2px solid #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.gpIdentityMeta {
+  flex: 1;
+  min-width: 0;
+}
+
+.gpIdentityName {
+  margin: 0 0 3px;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #831843;
+  text-shadow: 0 1px 4px rgba(255, 255, 255, 0.9);
+}
+
+html[data-theme="dark"] .gpIdentityName {
+  color: #ffffff;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+}
+
+.gpHeroCardVip .gpIdentityName {
+  color: #ffffff;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.gpIdentityHandle {
+  margin: 0 0 2px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #9f1239;
+  text-shadow: 0 1px 3px rgba(255, 255, 255, 0.85);
+}
+
+html[data-theme="dark"] .gpIdentityHandle {
+  color: #fce7f3;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+
+.gpHeroCardVip .gpIdentityHandle {
+  color: #fffbeb;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+.gpIdentityPhone {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #9f1239;
+  text-shadow: 0 1px 3px rgba(255, 255, 255, 0.85);
+}
+
+html[data-theme="dark"] .gpIdentityPhone {
+  color: #fbcfe8;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+
+.gpHeroCardVip .gpIdentityPhone {
+  color: #fef3c7;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+.gpVipProgressWrap {
+  position: relative;
+  z-index: 2;
+  margin-top: 16px;
+}
+
+.gpVipProgressHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  color: #831843;
+  text-shadow: 0 1px 3px rgba(255, 255, 255, 0.9);
+}
+
+html[data-theme="dark"] .gpVipProgressHeader {
+  color: #ffffff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+
+.gpVipTrack {
+  height: 7px;
+  width: 100%;
+  border-radius: 999px;
+  background: rgba(225, 29, 72, 0.2);
+  overflow: hidden;
+}
+
+html[data-theme="dark"] .gpVipTrack {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.gpVipFill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f43f5e, #be123c);
+  transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html[data-theme="dark"] .gpVipFill {
+  background: linear-gradient(90deg, #fbbf24, #f59e0b);
+}
+
+.gpVipHint {
+  margin-top: 7px;
+  font-size: 11px;
+  line-height: 1.4;
+  font-weight: 600;
+  color: #9f1239;
+  text-shadow: 0 1px 3px rgba(255, 255, 255, 0.9);
+}
+
+html[data-theme="dark"] .gpVipHint {
+  color: #fce7f3;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+
+.vipPurchaseCashbackSummary {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.28);
+  font-size: 13px;
+  line-height: 1.4;
+  color: #ffffff;
+}
+
+.vipPurchaseCashbackSummary > div {
+  white-space: normal;
+}
+
+/* --------------------------------------------------------------------------
+   3. Quick Summary Tiles (Cashback · Promos · Wishlist)
+   -------------------------------------------------------------------------- */
+.gpQuickGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin-bottom: 14px;
+}
+
+.modernProfilePage .profileQuickActionCard {
+  min-width: 0;
+  min-height: 98px;
+  padding: 12px 8px;
+  border-radius: 20px;
+  border: 1px solid var(--gp-border);
+  background: var(--gp-surface);
+  box-shadow: var(--gp-shadow-card);
+  color: var(--gp-text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  cursor: pointer;
+  font: inherit;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.modernProfilePage .profileQuickActionCard:hover {
+  border-color: var(--gp-border-strong);
+  background: var(--gp-surface-elevated);
+}
+
+.modernProfilePage .profileQuickActionCard:active {
+  transform: scale(0.975);
+}
+
+.modernProfilePage .profileQuickActionCard:focus-visible {
+  outline: 2px solid var(--gp-accent);
+  outline-offset: 2px;
+}
+
+.gpQuickIconWell {
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--gp-icon-well-bg);
+  color: var(--gp-icon-well-color);
+  flex-shrink: 0;
+}
+
+.gpQuickIconWell.is-cashback {
+  color: #be185d;
+  background: rgba(225, 29, 72, 0.1);
+}
+
+.gpQuickIconWell.is-promos {
+  color: #b45309;
+  background: rgba(245, 158, 11, 0.13);
+}
+
+.gpQuickIconWell.is-wishlist {
+  color: #db2777;
+  background: rgba(236, 72, 153, 0.12);
+}
+
+html[data-theme="dark"] .gpQuickIconWell.is-cashback {
+  color: #f472b6;
+  background: rgba(244, 114, 182, 0.16);
+}
+
+html[data-theme="dark"] .gpQuickIconWell.is-promos {
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.16);
+}
+
+html[data-theme="dark"] .gpQuickIconWell.is-wishlist {
+  color: #fb7185;
+  background: rgba(251, 113, 133, 0.16);
+}
+
+.gpQuickValue {
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--gp-text);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gpQuickValue.is-cashback {
+  color: var(--gp-accent);
+}
+
+.gpQuickLabel {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--gp-text-muted);
+  line-height: 1.2;
+}
+
+/* --------------------------------------------------------------------------
+   4. Orders Status Tracker Card
+   -------------------------------------------------------------------------- */
+.gpTrackerCard {
+  background: var(--gp-surface);
+  border: 1px solid var(--gp-border);
+  border-radius: 22px;
+  padding: 16px 14px;
+  margin-bottom: 16px;
+  box-shadow: var(--gp-shadow-card);
+  transition: background-color 0.35s ease, border-color 0.35s ease;
+}
+
+.gpTrackerHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.gpTrackerTitle {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--gp-text);
+  letter-spacing: -0.01em;
+}
+
+.gpTrackerSubtitle {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--gp-text-muted);
+}
+
+.modernProfilePage .profileInlineActionButton {
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--gp-accent-soft);
+  color: var(--gp-accent);
+  font-size: 12.5px;
+  font-weight: 750;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+.modernProfilePage .profileInlineActionButton:hover {
+  border-color: var(--gp-border-strong);
+}
+
+.modernProfilePage .profileInlineActionButton:active {
+  transform: scale(0.97);
+}
+
+.modernProfilePage .profileInlineActionButton:focus-visible {
+  outline: 2px solid var(--gp-accent);
+  outline-offset: 2px;
+}
+
+.gpOrderStatusGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.modernProfilePage .profileOrderStatusButton {
+  min-width: 0;
+  min-height: 92px;
+  padding: 10px 4px;
+  border-radius: 16px;
+  border: 1px solid var(--gp-border);
+  background: var(--gp-surface-subtle);
+  color: var(--gp-text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  text-align: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.modernProfilePage .profileOrderStatusButton:hover {
+  background: var(--gp-surface-hover);
+  border-color: var(--gp-border-strong);
+}
+
+.modernProfilePage .profileOrderStatusButton:active {
+  transform: scale(0.97);
+}
+
+.modernProfilePage .profileOrderStatusButton:focus-visible {
+  outline: 2px solid var(--gp-accent);
+  outline-offset: 2px;
+}
+
+.gpOrderIconDot {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+}
+
+.gpOrderIconDot.is-pending {
+  color: var(--status-pending-color, #d97706);
+  background: var(--status-pending-bg, #fef3c7);
+}
+
+.gpOrderIconDot.is-assembling {
+  color: var(--status-processing-color, #2563eb);
+  background: var(--status-processing-bg, #dbeafe);
+}
+
+.gpOrderIconDot.is-shipping {
+  color: var(--status-shipping-color, #7c3aed);
+  background: var(--status-shipping-bg, #ede9fe);
+}
+
+.gpOrderIconDot.is-delivered {
+  color: var(--status-delivered-color, #16a34a);
+  background: var(--status-delivered-bg, #dcfce7);
+}
+
+.gpOrderStatusCount {
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--gp-text);
+}
+
+.gpOrderStatusLabel {
+  font-size: 10.5px;
+  font-weight: 650;
+  line-height: 1.2;
+  color: var(--gp-text-muted);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   5. Grouped Action Rows (Profile Main & Full-Screen Settings Hub)
+   -------------------------------------------------------------------------- */
+.gpSectionHeading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 4px 4px 10px;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gp-text-muted);
+}
+
+.gpMenuGroup {
+  display: flex;
+  flex-direction: column;
+  background: var(--gp-surface);
+  border: 1px solid var(--gp-border);
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: var(--gp-shadow-card);
+  margin-bottom: 18px;
+}
+
+.modernProfilePage button.menuRow,
+.profileSettingsPageBody button.menuRow {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 64px;
+  margin: 0;
+  padding: 12px 15px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--gp-divider);
+  color: var(--gp-text);
+  box-shadow: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.18s ease, transform 0.14s ease;
+}
+
+.modernProfilePage button.menuRow:last-of-type,
+.profileSettingsPageBody button.menuRow:last-of-type {
+  border-bottom: 0;
+}
+
+.modernProfilePage button.menuRow:hover,
+.profileSettingsPageBody button.menuRow:hover {
+  background: var(--gp-surface-hover);
+}
+
+.modernProfilePage button.menuRow:active,
+.profileSettingsPageBody button.menuRow:active {
+  transform: scale(0.99);
+}
+
+.modernProfilePage button.menuRow:focus-visible,
+.profileSettingsPageBody button.menuRow:focus-visible {
+  outline: 2px solid var(--gp-accent);
+  outline-offset: -2px;
+}
+
+.gpMenuIconBox {
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  background: var(--gp-icon-well-bg);
+  color: var(--gp-icon-well-color);
+  border: 1px solid var(--gp-border);
+  flex-shrink: 0;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.25s ease;
+}
+
+.modernProfilePage button.menuRow:hover .gpMenuIconBox,
+.profileSettingsPageBody button.menuRow:hover .gpMenuIconBox {
+  transform: scale(1.04);
+}
+
+.gpMenuBody {
+  flex: 1;
+  min-width: 0;
+}
+
+.gpMenuTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gpMenuTitle {
+  display: block;
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 1.3;
+  color: var(--gp-text);
+}
+
+.gpMenuSub {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--gp-text-muted);
+}
+
+.gpMenuUnreadDot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 800;
+}
+
+.gpMenuChevron {
+  flex-shrink: 0;
+  color: var(--gp-text-muted);
+  opacity: 0.72;
+  transition: transform 0.18s ease, color 0.18s ease;
+}
+
+.modernProfilePage button.menuRow:hover .gpMenuChevron,
+.profileSettingsPageBody button.menuRow:hover .gpMenuChevron {
+  transform: translateX(2px);
+  color: var(--gp-accent);
+  opacity: 1;
+}
+
+.gpMenuRowDanger {
+  background: var(--gp-danger-bg) !important;
+}
+
+.gpMenuRowDanger .gpMenuIconBox {
+  background: rgba(220, 38, 38, 0.12);
+  color: var(--gp-danger);
+  border-color: var(--gp-danger-border);
+}
+
+.gpMenuRowDanger .gpMenuTitle,
+.gpMenuRowDanger .gpMenuChevron {
+  color: var(--gp-danger);
+}
+
+/* --------------------------------------------------------------------------
+   6. Settings Hub Launch Button & Social Section
+   -------------------------------------------------------------------------- */
+.modernProfilePage .profileSettingsLaunch {
+  width: 100%;
+  margin: 4px 0 16px;
+  min-height: 56px;
+  padding: 12px 16px;
+  border-radius: 20px;
+  border: 1px solid var(--gp-border-strong);
+  background: var(--gp-surface);
+  color: var(--gp-text);
+  box-shadow: var(--gp-shadow-card);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.modernProfilePage .profileSettingsLaunch:hover {
+  background: var(--gp-surface-hover);
+}
+
+.modernProfilePage .profileSettingsLaunch:active {
+  transform: scale(0.985);
+}
+
+.modernProfilePage .profileSettingsLaunch:focus-visible {
+  outline: 2px solid var(--gp-accent);
+  outline-offset: 2px;
+}
+
+.gpSettingsLaunchLeft {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.gpSettingsLaunchSub {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--gp-text-muted);
+  margin-top: 1px;
+  text-align: left;
+}
+
+.profileMainSocialPromo {
+  margin: 0 0 14px;
+  overflow: hidden;
+}
+
+/* --------------------------------------------------------------------------
+   7. Full-Screen Settings Page
+   -------------------------------------------------------------------------- */
+.profileSettingsPage {
+  position: fixed;
+  inset: 0;
+  z-index: 999990;
+  width: 100vw;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg-main, #fff9fa);
+  color: var(--gp-text);
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  animation: gpSettingsSlideIn 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes gpSettingsSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.profileSettingsPageHeader {
+  flex: 0 0 auto;
+  min-height: 70px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--gp-surface);
+  border-bottom: 1px solid var(--gp-border);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+}
+
+.profileSettingsBackBtn {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--gp-border);
+  border-radius: 14px;
+  background: var(--gp-surface-subtle);
+  color: var(--gp-text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 0.18s ease, transform 0.14s ease;
+}
+
+.profileSettingsBackBtn:hover {
+  background: var(--gp-surface-hover);
+}
+
+.profileSettingsBackBtn:active {
+  transform: scale(0.95);
+}
+
+.profileSettingsHeaderText {
+  min-width: 0;
+  flex: 1;
+}
+
+.profileSettingsHeaderEyebrow {
+  display: block;
+  color: var(--gp-accent);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+}
+
+.profileSettingsHeaderText h1 {
+  margin: 2px 0 0;
+  font-size: 19px;
+  line-height: 1.2;
+  font-weight: 850;
+  color: var(--gp-text);
+}
+
+.profileSettingsHeaderBadge {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: var(--gp-icon-well-bg);
+  color: var(--gp-icon-well-color);
+  border: 1px solid var(--gp-border);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.profileSettingsPageBody {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 16px 14px 32px;
+  max-width: 680px;
+  width: 100%;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+/* --------------------------------------------------------------------------
+   8. Profile Modals (Edit Profile, Wallet, Logout)
+   -------------------------------------------------------------------------- */
+.guliProfileModalOverlay {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  box-sizing: border-box;
+  background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  z-index: 99999999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  animation: gpModalFadeIn 0.22s ease-out both;
+}
+
+html[data-theme="dark"] .guliProfileModalOverlay {
+  background: rgba(5, 2, 4, 0.8);
+}
+
+@keyframes gpModalFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.gpModalCard {
+  width: 100%;
+  max-width: 430px;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  background: var(--gp-surface);
+  color: var(--gp-text);
+  border-radius: 26px;
+  padding: 22px 20px;
+  border: 1px solid var(--gp-border-strong);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.28);
+  margin: auto;
+  animation: gpModalCardIn 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes gpModalCardIn {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.gpModalHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--gp-divider);
+}
+
+.gpModalHeaderLead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.gpModalHeaderIcon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #e11d48, #be123c);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 4px 12px rgba(225, 29, 72, 0.3);
+  flex-shrink: 0;
+}
+
+.gpModalHeader h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--gp-text);
+}
+
+.gpModalHeader p {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: var(--gp-text-muted);
+}
+
+.gpModalCloseBtn {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  min-height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--gp-border);
+  background: var(--gp-surface-subtle);
+  color: var(--gp-text-muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.gpModalCloseBtn:hover {
+  background: var(--gp-surface-hover);
+  color: var(--gp-text);
+}
+
+.gpInfoBanner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 13px;
+  border-radius: 15px;
+  background: var(--gp-surface-subtle);
+  border: 1px solid var(--gp-border);
+  margin-bottom: 16px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--gp-accent);
+}
+
+.gpErrorBanner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: var(--gp-danger-bg);
+  border: 1px solid var(--gp-danger-border);
+  color: var(--gp-danger);
+  font-size: 12px;
+  font-weight: 600;
+  margin-top: 4px;
+  text-align: center;
+}
+
+.gpAvatarEditorBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 11px;
+  padding: 16px 14px;
+  border-radius: 20px;
+  background: var(--gp-surface-subtle);
+  border: 1px solid var(--gp-border);
+  margin-bottom: 16px;
+}
+
+.gpAvatarEditorRing {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  padding: 3px;
+  background: linear-gradient(135deg, #fbbf24 0%, #f43f5e 52%, #be123c 100%);
+  box-shadow: 0 8px 22px rgba(225, 29, 72, 0.28);
+}
+
+.gpFieldGroup {
+  margin-bottom: 14px;
+}
+
+.gpFieldLabel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--gp-text);
+  margin-bottom: 6px;
+}
+
+.gpFieldHint {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--gp-text-muted);
+}
+
+.gpTextInput {
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: var(--bg-input, #f8fafc);
+  color: var(--gp-text);
+  border: 1.5px solid var(--border-input, #cbd5e1);
+  font-size: 14px;
+  font-weight: 500;
+  box-sizing: border-box;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.gpTextInput:focus {
+  border-color: var(--gp-accent);
+  box-shadow: 0 0 0 3px var(--gp-accent-soft);
+}
+
+.gpPrimaryBtn {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 15px;
+  border: 0;
+  background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+  color: #ffffff;
+  font-size: 14.5px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 8px 22px rgba(225, 29, 72, 0.34);
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.gpPrimaryBtn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.gpPrimaryBtn:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.gpSecondaryBtn {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 14px;
+  border: 1px solid var(--gp-border-strong);
+  background: var(--gp-surface-subtle);
+  color: var(--gp-text);
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.16s ease, transform 0.14s ease;
+}
+
+.gpSecondaryBtn:hover {
+  background: var(--gp-surface-hover);
+}
+
+.gpWalletBreakdown {
+  background: var(--gp-surface-subtle);
+  border: 1px solid var(--gp-border);
+  border-radius: 16px;
+  padding: 14px;
+  margin-bottom: 16px;
+  text-align: left;
+  font-size: 12.5px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.gpWalletRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.gpWalletTotalRow {
+  border-top: 1px dashed var(--gp-border-strong);
+  padding-top: 9px;
+  font-size: 13.5px;
+}
+
+@media (max-width: 380px) {
+  .modernProfilePage {
+    padding: 10px 10px 108px;
+  }
+
+  .modernProfilePage .profileQuickActionCard {
+    min-height: 90px;
+    padding: 10px 6px;
+  }
+
+  .modernProfilePage .profileOrderStatusButton {
+    min-height: 86px;
+    padding: 9px 3px;
+  }
+
+  .modernProfilePage button.menuRow,
+  .profileSettingsPageBody button.menuRow {
+    min-height: 60px;
+    gap: 11px;
+    padding: 11px 12px;
+  }
+
+  .gpMenuIconBox {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gpHeroBgLayer,
+  .gpVipFill,
+  .gpGuestLoginBtn,
+  .modernProfilePage .profileQuickActionCard,
+  .modernProfilePage .profileOrderStatusButton,
+  .modernProfilePage button.menuRow,
+  .profileSettingsPageBody button.menuRow,
+  .profileSettingsPage,
+  .guliProfileModalOverlay,
+  .gpModalCard {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

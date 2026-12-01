@@ -98,6 +98,7 @@ import { resolveSwipedProduct } from "./utils/productNav";
 import { detectPlatform, initPlatformEnvironment } from "./utils/platformAdapter";
 import { CustomerAuthModal, type AuthUser } from "./components/CustomerAuthModal";
 import { getSupabase, signOutEverywhere } from "./lib/supabaseClient";
+import { clearTemporaryCache, getSharePayload } from "./utils/settingsLogic";
 import { ModernProfileView } from "./components/ModernProfileView";
 import { checkReceiptDelayed, getDeliveryEstimate } from "./utils/delivery";
 import { copyToClipboard } from "./utils/clipboard";
@@ -910,6 +911,7 @@ export default function App() {
   const [isDeliveryInfoOpen, setIsDeliveryInfoOpen] = useState(false);
   const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
   const [isAboutOpen, setIsAboutOpen] = useState(false);
+  const [isProfileSettingsHubOpen, setIsProfileSettingsHubOpen] = useState(false);
 
   const [unreadMessages, setUnreadMessages] = useState<ChatMessage[]>(() =>
     getUnreadMessages(currentUserId),
@@ -1052,6 +1054,7 @@ export default function App() {
   }, []);
 
   const handleLogout = async () => {
+    setIsProfileSettingsHubOpen(false);
     await signOutEverywhere();
     setAuthUser(null);
     setOrders([]);
@@ -2289,6 +2292,12 @@ export default function App() {
     if (next === "home" && page !== "home") {
     }
     if (next !== page) {
+      const keepSettingsHub =
+        (page === "profile" && next === "chat") ||
+        (page === "chat" && next === "profile");
+      if (!keepSettingsHub) {
+        setIsProfileSettingsHubOpen(false);
+      }
       setPreviousPage(page);
       setPageHistory((prev) => [...prev, next]);
       try {
@@ -2369,8 +2378,17 @@ export default function App() {
       setSelectedOrderId(null);
       return true;
     }
+    if (page === "profile" && isProfileSettingsHubOpen) {
+      setIsProfileSettingsHubOpen(false);
+      return true;
+    }
 
-    // 2. Product view -> return to previous page
+    // 2. Product / Chat view -> return to previous page
+    if (page === "chat") {
+      const target = previousPage && previousPage !== "chat" ? previousPage : "profile";
+      setPage(target);
+      return true;
+    }
     if (page === "product" || selectedProduct) {
       setSelectedProduct(null);
       const target = previousPage && previousPage !== "product" ? previousPage : "home";
@@ -2436,6 +2454,7 @@ export default function App() {
     isSizeGuideOpen,
     isAboutOpen,
     selectedOrderId,
+    isProfileSettingsHubOpen,
     page,
     selectedProduct,
     previousPage,
@@ -2483,6 +2502,7 @@ export default function App() {
       isDeliveryInfoOpen ||
       isSizeGuideOpen ||
       isAboutOpen ||
+      isProfileSettingsHubOpen ||
       Boolean(selectedOrderId);
 
     const isNonHomeState =
@@ -2519,6 +2539,7 @@ export default function App() {
     isDeliveryInfoOpen,
     isSizeGuideOpen,
     isAboutOpen,
+    isProfileSettingsHubOpen,
     selectedOrderId,
     page,
     selectedCategory,
@@ -3259,32 +3280,30 @@ export default function App() {
   };
 
   const handleShare = async () => {
-    const shareText =
-      "GULI Premium — Nafis va sifatli ayollar ichki kiyimlari to‘plami 🌷";
-    const shareUrl = "https://t.me/guli3550bot";
+    const payload = getSharePayload(language);
     if (navigator.share) {
       try {
-        await navigator.share({ title: "GULI Premium", text: shareText, url: shareUrl });
-      } catch {
-        await copyToClipboard(shareUrl);
-        showToast("✓ Havola nusxalandi!");
+        await navigator.share({
+          title: payload.title,
+          text: payload.text,
+          url: payload.url,
+        });
+        return;
+      } catch (err) {
+        if ((err as { name?: string } | null)?.name === "AbortError") {
+          return;
+        }
       }
-    } else {
-      await copyToClipboard(shareUrl);
-      showToast("✓ Havola nusxalandi!");
     }
+    await copyToClipboard(payload.url);
+    showToast(payload.copiedToast);
   };
 
   const handleClearCache = () => {
-    const preservePhone = localStorage.getItem("guli_phone");
-    const preserveAddress = localStorage.getItem("guli_address");
-    localStorage.clear();
-    if (preservePhone) localStorage.setItem("guli_phone", preservePhone);
-    if (preserveAddress) localStorage.setItem("guli_address", preserveAddress);
+    clearTemporaryCache(localStorage);
     localStorage.setItem("guli_theme", theme);
     localStorage.setItem("guli_lang", language);
-    showToast("✓ Kesh muvaffaqiyatli tozalandi");
-    setIsSettingsOpen(false);
+    showToast(getTranslation("cache_cleared", language));
   };
 
   const ordersPage = () => {
@@ -4375,6 +4394,19 @@ export default function App() {
             setAuthInitialTab(tab || "signup");
             setIsCustomerAuthOpen(true);
           }}
+          isSettingsHubOpen={isProfileSettingsHubOpen}
+          onSettingsHubOpenChange={setIsProfileSettingsHubOpen}
+          hasExternalModalOpen={
+            isSettingsOpen ||
+            isHelpOpen ||
+            isSocialLinksOpen ||
+            isPromosOpen ||
+            isDeliveryInfoOpen ||
+            isSizeGuideOpen ||
+            isAboutOpen ||
+            isNotificationsOpen ||
+            isCustomerAuthOpen
+          }
           t={t}
         />
         <div

@@ -1,0 +1,978 @@
+/* ==========================================================================
+   GULI Market — Settings Sub-Pages & Storefront Modals Stylesheet
+   Unified dual-theme (light + html[data-theme="dark"]), 44px touch ergonomics,
+   zero-pill metadata discipline, and GPU-composited motion.
+   ========================================================================== */
+
+.gsModalOverlay {
+  --gs-bg: #fff9fa;
+  --gs-surface: #ffffff;
+  --gs-surface-subtle: #fdf2f5;
+  --gs-surface-hover: #fce9ef;
+  --gs-border: rgba(190, 82, 106, 0.16);
+  --gs-border-strong: rgba(190, 82, 106, 0.3);
+  --gs-divider: rgba(190, 82, 106, 0.11);
+  --gs-text: #1f171a;
+  --gs-text-muted: #726168;
+  --gs-accent: #be185d;
+  --gs-accent-deep: #9f1239;
+  --gs-accent-soft: rgba(225, 29, 72, 0.1);
+  --gs-icon-bg: linear-gradient(145deg, #fff5f7 0%, #fde8ee 100%);
+  --gs-icon-color: #b83b5e;
+  --gs-success: #059669;
+  --gs-success-bg: rgba(16, 185, 129, 0.11);
+  --gs-success-border: rgba(16, 185, 129, 0.28);
+  --gs-amber: #b45309;
+  --gs-amber-bg: rgba(245, 158, 11, 0.12);
+  --gs-amber-border: rgba(245, 158, 11, 0.3);
+  --gs-danger: #dc2626;
+  --gs-danger-bg: rgba(220, 38, 38, 0.09);
+  --gs-danger-border: rgba(220, 38, 38, 0.25);
+  --gs-shadow: 0 22px 60px rgba(31, 23, 26, 0.22);
+
+  position: fixed;
+  inset: 0;
+  z-index: 1000100;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+  background: rgba(15, 8, 12, 0.62);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  animation: gsFadeIn 0.2s ease both;
+}
+
+@media (min-width: 600px) {
+  .gsModalOverlay {
+    align-items: center;
+    padding: 20px;
+  }
+}
+
+.gsModalOverlay.is-fullscreen {
+  align-items: stretch;
+  justify-content: stretch;
+  padding: 0;
+  background: var(--gs-bg);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html[data-theme="dark"] .gsModalOverlay {
+  --gs-bg: #120c0f;
+  --gs-surface: #1d1418;
+  --gs-surface-subtle: #261a1f;
+  --gs-surface-hover: #302027;
+  --gs-border: rgba(244, 114, 182, 0.16);
+  --gs-border-strong: rgba(244, 114, 182, 0.32);
+  --gs-divider: rgba(255, 255, 255, 0.08);
+  --gs-text: #fbeff2;
+  --gs-text-muted: #baa2aa;
+  --gs-accent: #f472b6;
+  --gs-accent-deep: #ec4899;
+  --gs-accent-soft: rgba(244, 114, 182, 0.15);
+  --gs-icon-bg: linear-gradient(145deg, #2d1f26 0%, #24171d 100%);
+  --gs-icon-color: #f472b6;
+  --gs-success: #34d399;
+  --gs-success-bg: rgba(52, 211, 153, 0.13);
+  --gs-success-border: rgba(52, 211, 153, 0.3);
+  --gs-amber: #fbbf24;
+  --gs-amber-bg: rgba(251, 191, 36, 0.14);
+  --gs-amber-border: rgba(251, 191, 36, 0.32);
+  --gs-danger: #f87171;
+  --gs-danger-bg: rgba(248, 113, 113, 0.14);
+  --gs-danger-border: rgba(248, 113, 113, 0.3);
+  --gs-shadow: 0 24px 68px rgba(0, 0, 0, 0.72);
+  background: rgba(5, 2, 4, 0.8);
+}
+
+html[data-theme="dark"] .gsModalOverlay.is-fullscreen {
+  background: var(--gs-bg);
+}
+
+@keyframes gsFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes gsSheetIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.gsModalCard {
+  width: 100%;
+  max-width: 540px;
+  max-height: 90dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--gs-surface);
+  color: var(--gs-text);
+  border: 1px solid var(--gs-border-strong);
+  border-radius: 26px 26px 0 0;
+  box-shadow: var(--gs-shadow);
+  box-sizing: border-box;
+  animation: gsSheetIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (min-width: 600px) {
+  .gsModalCard {
+    border-radius: 26px;
+    max-height: 88dvh;
+  }
+}
+
+.gsModalOverlay.is-fullscreen .gsModalCard {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: 100dvh;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--gs-bg);
+}
+
+.gsModalHeader {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  background: var(--gs-surface);
+  border-bottom: 1px solid var(--gs-divider);
+}
+
+.gsModalOverlay.is-fullscreen .gsModalHeader {
+  padding-top: max(12px, env(safe-area-inset-top));
+}
+
+.gsHeaderInner {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gsHeaderLead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.gsHeaderTitles {
+  min-width: 0;
+}
+
+.gsEyebrow {
+  display: block;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gs-accent);
+  line-height: 1.2;
+}
+
+.gsHeaderTitles h1,
+.gsHeaderTitles h2 {
+  margin: 2px 0 0;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.22;
+  color: var(--gs-text);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.gsIconBtn {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 14px;
+  border: 1px solid var(--gs-border);
+  background: var(--gs-surface-subtle);
+  color: var(--gs-text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.16s ease, transform 0.14s ease, border-color 0.16s ease;
+}
+
+.gsIconBtn:hover {
+  background: var(--gs-surface-hover);
+  border-color: var(--gs-border-strong);
+}
+
+.gsIconBtn:active {
+  transform: scale(0.95);
+}
+
+.gsIconBtn:focus-visible {
+  outline: 2px solid var(--gs-accent);
+  outline-offset: 2px;
+}
+
+.gsModalBody {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 18px 16px 24px;
+}
+
+.gsBodyInner {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.gsModalFooter {
+  flex: 0 0 auto;
+  padding: 12px 16px max(14px, env(safe-area-inset-bottom));
+  background: var(--gs-surface);
+  border-top: 1px solid var(--gs-divider);
+}
+
+.gsFooterInner {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.gsIntroText {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--gs-text-muted);
+}
+
+/* Section blocks & clean surfaces */
+.gsSection {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gsSectionHeader {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.gsSectionIcon {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  border-radius: 11px;
+  background: var(--gs-icon-bg);
+  color: var(--gs-icon-color);
+  border: 1px solid var(--gs-border);
+  display: grid;
+  place-items: center;
+}
+
+.gsSectionTitle {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--gs-text);
+  line-height: 1.25;
+}
+
+.gsSectionSub {
+  display: block;
+  font-size: 12px;
+  color: var(--gs-text-muted);
+  margin-top: 1px;
+  line-height: 1.35;
+}
+
+.gsGroupCard {
+  background: var(--gs-surface);
+  border: 1px solid var(--gs-border);
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.gsGroupCard.is-padded {
+  padding: 14px 16px;
+}
+
+.gsRowItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 12px 16px;
+  background: transparent;
+  color: var(--gs-text);
+  border: 0;
+  border-bottom: 1px solid var(--gs-divider);
+  width: 100%;
+  text-align: left;
+  box-sizing: border-box;
+}
+
+.gsRowItem:last-child {
+  border-bottom: 0;
+}
+
+button.gsRowItem {
+  cursor: pointer;
+  transition: background-color 0.16s ease;
+}
+
+button.gsRowItem:hover {
+  background: var(--gs-surface-subtle);
+}
+
+.gsRowLead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.gsRowText {
+  min-width: 0;
+  flex: 1;
+}
+
+.gsRowTitle {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--gs-text);
+  line-height: 1.3;
+}
+
+.gsRowDesc {
+  display: block;
+  font-size: 11.5px;
+  color: var(--gs-text-muted);
+  margin-top: 2px;
+  line-height: 1.35;
+}
+
+.gsLangCodeChip {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  border-radius: 10px;
+  background: var(--gs-surface-subtle);
+  border: 1px solid var(--gs-border);
+  color: var(--gs-accent);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  display: grid;
+  place-items: center;
+}
+
+.gsRowItem.is-active {
+  background: var(--gs-accent-soft);
+}
+
+.gsRowItem.is-active .gsLangCodeChip {
+  background: var(--gs-accent);
+  color: #ffffff;
+  border-color: var(--gs-accent);
+}
+
+/* Segmented options & grids */
+.gsSegmentGrid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.gsSegmentGrid3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.gsChoiceTile {
+  min-height: 48px;
+  padding: 11px 12px;
+  border-radius: 16px;
+  border: 1px solid var(--gs-border);
+  background: var(--gs-surface);
+  color: var(--gs-text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  transition: transform 0.14s ease, background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.gsChoiceTile.is-stacked {
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  gap: 3px;
+  min-height: 60px;
+}
+
+.gsChoiceTile:hover {
+  background: var(--gs-surface-subtle);
+  border-color: var(--gs-border-strong);
+}
+
+.gsChoiceTile:active {
+  transform: scale(0.98);
+}
+
+.gsChoiceTile.is-active {
+  border-color: var(--gs-accent);
+  background: var(--gs-accent-soft);
+  color: var(--gs-accent);
+}
+
+.gsChoiceMeta {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--gs-text-muted);
+}
+
+.gsChoiceTile.is-active .gsChoiceMeta {
+  color: var(--gs-accent);
+}
+
+/* Accessible switch control */
+.gsSwitch {
+  width: 50px;
+  height: 30px;
+  min-width: 50px;
+  border-radius: 999px;
+  border: 0;
+  padding: 3px;
+  background: var(--gs-border-strong);
+  position: relative;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+}
+
+.gsSwitch.is-on {
+  background: #e11d48;
+}
+
+html[data-theme="dark"] .gsSwitch.is-on {
+  background: #ec4899;
+}
+
+.gsSwitchThumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+  transform: translateX(0);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.gsSwitch.is-on .gsSwitchThumb {
+  transform: translateX(20px);
+}
+
+.gsSwitch:focus-visible {
+  outline: 2px solid var(--gs-accent);
+  outline-offset: 2px;
+}
+
+/* Buttons */
+.gsPrimaryBtn {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 20px;
+  border-radius: 15px;
+  border: 0;
+  background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+  box-sizing: border-box;
+  box-shadow: 0 8px 20px rgba(225, 29, 72, 0.28);
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.gsPrimaryBtn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.gsPrimaryBtn:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.gsPrimaryBtn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.gsSecondaryBtn {
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--gs-border-strong);
+  background: var(--gs-surface-subtle);
+  color: var(--gs-text);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  text-decoration: none;
+  box-sizing: border-box;
+  transition: background-color 0.16s ease, transform 0.14s ease;
+}
+
+.gsSecondaryBtn:hover {
+  background: var(--gs-surface-hover);
+}
+
+.gsDangerBtn {
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--gs-danger-border);
+  background: var(--gs-danger-bg);
+  color: var(--gs-danger);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  transition: opacity 0.15s ease, transform 0.14s ease;
+}
+
+.gsDangerBtn:active {
+  transform: scale(0.98);
+}
+
+/* Info / Term cards (Delivery & Returns, Help Quick Actions) */
+.gsFeatureGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+@media (min-width: 600px) {
+  .gsFeatureGrid.is-two-col {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.gsInfoCard {
+  background: var(--gs-surface);
+  border: 1px solid var(--gs-border);
+  border-radius: 20px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.gsInfoCardTop {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.gsInfoCardIcon {
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  border-radius: 13px;
+  background: var(--gs-icon-bg);
+  color: var(--gs-icon-color);
+  border: 1px solid var(--gs-border);
+  display: grid;
+  place-items: center;
+}
+
+.gsInfoCardEyebrow {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gs-accent);
+  margin-bottom: 2px;
+}
+
+.gsInfoCardTitle {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--gs-text);
+  line-height: 1.3;
+}
+
+.gsInfoCardText {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.52;
+  color: var(--gs-text-muted);
+}
+
+.gsBulletList {
+  margin: 6px 0 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--gs-text-muted);
+}
+
+.gsBulletList strong {
+  color: var(--gs-text);
+}
+
+/* Size Guide Interactive Finder & Table */
+.gsCalculatorCard {
+  background: var(--gs-surface);
+  border: 1px solid var(--gs-border);
+  border-radius: 20px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.gsInputGrid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.gsInputLabel {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--gs-text-muted);
+  margin-bottom: 5px;
+}
+
+.gsInputControl {
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid var(--gs-border-strong);
+  background: var(--gs-surface-subtle);
+  color: var(--gs-text);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  box-sizing: border-box;
+  outline: none;
+}
+
+.gsInputControl:focus {
+  border-color: var(--gs-accent);
+  box-shadow: 0 0 0 3px var(--gs-accent-soft);
+}
+
+.gsCalcResult {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: var(--gs-accent-soft);
+  border: 1px solid var(--gs-border-strong);
+}
+
+.gsCalcResultSize {
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--gs-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.gsSizeTableCard {
+  background: var(--gs-surface);
+  border: 1px solid var(--gs-border);
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.gsSizeTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.gsSizeTable th {
+  padding: 11px 14px;
+  background: var(--gs-surface-subtle);
+  color: var(--gs-text-muted);
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid var(--gs-border);
+}
+
+.gsSizeTable td {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--gs-divider);
+  color: var(--gs-text);
+}
+
+.gsSizeTable tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.gsSizeTable tbody tr.is-highlighted {
+  background: var(--gs-accent-soft);
+}
+
+.gsSizeTable tbody tr.is-selectable {
+  cursor: pointer;
+}
+
+.gsSizeCode {
+  font-weight: 850;
+  color: var(--gs-accent);
+}
+
+/* Social Links Cards */
+.gsSocialCard {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 68px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 1px solid var(--gs-border);
+  background: var(--gs-surface);
+  color: var(--gs-text);
+  text-decoration: none;
+  box-sizing: border-box;
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.gsSocialCard:hover {
+  transform: translateY(-2px);
+  background: var(--gs-surface-subtle);
+  border-color: var(--gs-border-strong);
+}
+
+.gsSocialMetaRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gsSocialHandle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--gs-accent);
+}
+
+/* FAQ Accordion */
+.gsFaqList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gsFaqItem {
+  background: var(--gs-surface);
+  border: 1px solid var(--gs-border);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.gsFaqItem.is-open {
+  border-color: var(--gs-border-strong);
+}
+
+.gsFaqBtn {
+  width: 100%;
+  min-height: 50px;
+  padding: 12px 15px;
+  background: transparent;
+  border: 0;
+  color: var(--gs-text);
+  font-size: 13.5px;
+  font-weight: 700;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.gsFaqAnswer {
+  padding: 0 15px 14px;
+  font-size: 12.5px;
+  line-height: 1.58;
+  color: var(--gs-text-muted);
+  border-top: 1px solid var(--gs-divider);
+  padding-top: 11px;
+}
+
+/* About Brand Hero */
+.gsBrandHero {
+  background: var(--gs-surface);
+  border: 1px solid var(--gs-border);
+  border-radius: 22px;
+  padding: 22px 18px;
+  text-align: center;
+}
+
+.gsBrandLogoRing {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  margin: 0 auto 12px;
+  padding: 4px;
+  background: #ffffff;
+  border: 2px solid var(--gs-border-strong);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.gsBrandLogoRing img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 50%;
+}
+
+.gsBrandHero h3 {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 850;
+  color: var(--gs-text);
+}
+
+.gsBrandHero p {
+  margin: 0 auto;
+  max-width: 52ch;
+  font-size: 13px;
+  line-height: 1.58;
+  color: var(--gs-text-muted);
+}
+
+/* Search form & Promo cards */
+.gsSearchRow {
+  display: flex;
+  gap: 8px;
+}
+
+.gsStatusText {
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.gsStatusText.is-active {
+  color: var(--gs-success);
+}
+
+.gsStatusText.is-muted {
+  color: var(--gs-danger);
+}
+
+.gsEmptyBox {
+  text-align: center;
+  padding: 30px 18px;
+  border-radius: 20px;
+  background: var(--gs-surface);
+  border: 1px dashed var(--gs-border-strong);
+  color: var(--gs-text-muted);
+}
+
+.gsAlertBox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--gs-danger-bg);
+  border: 1px solid var(--gs-danger-border);
+  color: var(--gs-danger);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.gsNoticeSuccess {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--gs-success-bg);
+  border: 1px solid var(--gs-success-border);
+  color: var(--gs-success);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gsModalOverlay,
+  .gsModalCard,
+  .gsChoiceTile,
+  .gsSocialCard,
+  .gsSwitchThumb,
+  .gsPrimaryBtn {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

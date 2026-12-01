@@ -71,7 +71,7 @@
   // overwrite that bearer with the customer's canonical JWT: the backend
   // validates Admin chat requests with the admin HMAC session.
   function isAdminChatRequest(url, input, init) {
-    if (!/\\/api\\/chat\\/(?:media-upload|admin-reply)(?:[/?]|$)/i.test(String(url || ''))) return false;
+    if (!/\/api\/chat\/(?:media-upload|admin-reply)(?:[/?]|$)/i.test(String(url || ''))) return false;
     try {
       const adminToken = String(
         sessionStorage.getItem('guli_admin_token') ||
