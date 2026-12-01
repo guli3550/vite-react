@@ -11,7 +11,7 @@ crons = ["*/10 * * * *"]
 
 # Set TELEGRAM_BOT_TOKEN as a secret in Cloudflare, never commit it here.
 
-# Reliable asynchronous browser push delivery.
+# Reliable asynchronous browser push delivery (Production only).
 [[queues.producers]]
 binding = "GULI_WEB_PUSH_QUEUE"
 queue = "guli-web-push"
@@ -22,3 +22,13 @@ max_batch_size = 20
 max_batch_timeout = 5
 max_retries = 5
 dead_letter_queue = "guli-web-push-dlq"
+
+# Worker Previews are isolated from Production. Preview builds can enqueue only
+# into a dedicated test queue; Cloudflare does not support Queue consumers on
+# Preview deployments. Preview API proxying is disabled in index.js.
+[previews.vars]
+GULI_ENVIRONMENT = "preview"
+
+[[previews.queues.producers]]
+binding = "GULI_WEB_PUSH_QUEUE"
+queue = "guli-web-push-preview"
