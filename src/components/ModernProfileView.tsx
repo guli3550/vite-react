@@ -741,11 +741,6 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
 
   return (
     <main className="page modernProfilePage" style={{ paddingBottom: "110px", maxWidth: "680px", margin: "0 auto" }}>
-      <button type="button" className="profileSettingsLaunch" onClick={() => setIsProfileSettingsPageOpen(true)} aria-label="Sozlamalar sahifasini ochish">
-        <span aria-hidden="true">⚙️</span>
-        <span>{language === "ru" ? "Настройки" : language === "en" ? "Settings" : "Sozlamalar"}</span>
-        <span aria-hidden="true">›</span>
-      </button>
       {isProfileSettingsPageOpen && createPortal(
         <div className="profileSettingsPage" role="dialog" aria-modal="true" aria-label="Sozlamalar">
           <header className="profileSettingsPageHeader">
@@ -918,6 +913,9 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
                       </button>
                     )}
                   </section>
+            <section aria-label="GULI ijtimoiy tarmoqlari" className="profileSettingsSocial">
+              <SocialPromoSection language={language} variant="pill" maxRows={3} isDark={activeTheme === "dark"} />
+            </section>
           </div>
         </div>,
         document.body
@@ -2257,14 +2255,12 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
       </>
       )}
 
-      {/* Three-row social promo feed: below cache controls, above the profile footer/username. */}
-      <section
-        aria-label="GULI ijtimoiy tarmoqlari"
-        style={{ margin: "0 16px 18px", overflow: "hidden" }}
-      >
-        <SocialPromoSection language={language} variant="pill" maxRows={3} isDark={activeTheme === "dark"} />
-      </section>
 
+      <button type="button" className="profileSettingsLaunch" onClick={() => setIsProfileSettingsPageOpen(true)} aria-label="Sozlamalar sahifasini ochish">
+        <span aria-hidden="true">⚙️</span>
+        <span>{language === "ru" ? "Настройки" : language === "en" ? "Settings" : "Sozlamalar"}</span>
+        <span aria-hidden="true">›</span>
+      </button>
       {/* Watermark */}
             {/* MODAL 1: Edit Profile Modal (Centered, Attractive, Real Photo Only, Synced to Checkout) */}
       {isEditModalOpen && typeof document !== "undefined" && createPortal(
