@@ -913,9 +913,6 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
                       </button>
                     )}
                   </section>
-            <section aria-label="GULI ijtimoiy tarmoqlari" className="profileSettingsSocial">
-              <SocialPromoSection language={language} variant="pill" maxRows={3} isDark={activeTheme === "dark"} />
-            </section>
           </div>
         </div>,
         document.body
@@ -2219,6 +2216,9 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
         <span>{language === "ru" ? "Настройки" : language === "en" ? "Settings" : "Sozlamalar"}</span>
         <span aria-hidden="true">›</span>
       </button>
+      <section aria-label="GULI ijtimoiy tarmoqlari" className="profileMainSocialPromo">
+        <SocialPromoSection language={language} variant="pill" maxRows={3} isDark={activeTheme === "dark"} />
+      </section>
       {/* Watermark */}
             {/* MODAL 1: Edit Profile Modal (Centered, Attractive, Real Photo Only, Synced to Checkout) */}
       {isEditModalOpen && typeof document !== "undefined" && createPortal(
