@@ -7201,17 +7201,24 @@ html.guli-theme-transitioning *::after {
   background: linear-gradient(145deg, #fff 0%, #fff2f5 100%) !important;
   box-shadow: 0 5px 15px rgba(150,55,85,.075) !important;
 }
+/* The same menu-row treatment is used in both profile and full-screen settings. */
 .profileSettingsPageBody button.menuRow {
-  margin-bottom: 0 !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  background: var(--bg-card, #fff) !important;
+  margin-bottom: 9px !important;
+  border-radius: 18px !important;
+  box-shadow: 0 5px 16px rgba(150, 55, 85, .075) !important;
+  background: linear-gradient(110deg, #ffffff 0%, #fff8fa 100%) !important;
 }
-.profileSettingsPageBody button.menuRow:first-of-type {
-  border-radius: 18px 18px 0 0 !important;
+.modernProfilePage .profileQuickActionCard,
+.modernProfilePage .profileOrderStatusButton,
+.modernProfilePage .profileSettingsLaunch {
+  box-sizing: border-box;
+  border-radius: 18px !important;
+  border: 1px solid rgba(190,82,106,.25) !important;
+  box-shadow: 0 5px 16px rgba(150,55,85,.075) !important;
 }
-.profileSettingsPageBody button.menuRow:last-of-type {
-  border-radius: 0 0 18px 18px !important;
+.profileMainSocialPromo {
+  margin: 0 16px 18px;
+  overflow: hidden;
 }
 .vipPurchaseCashbackSummary > div { white-space: normal; }
 @media (max-width: 380px) {
