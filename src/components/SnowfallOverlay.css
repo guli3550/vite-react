@@ -1,0 +1,28 @@
+/* ==========================================================================
+   GULI Market — Atmospheric Snowfall Canvas Overlay (Synced with Music)
+   Strictly non-blocking (pointer-events: none), layered cleanly above cards
+   and beneath .bottomNav (70), .topbar (1000), and .guliGlobalMusic (1050).
+   ========================================================================== */
+
+.guliSnowCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 890;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: opacity 0.3s ease;
+}
+
+/* Hide cleanly while Splash, Reels, Chat, Settings Hub, or Modals are active */
+body:has(.guliSplash) .guliSnowCanvas,
+body:has(.reelsPageActive) .guliSnowCanvas,
+body:has(.chatPageActive) .guliSnowCanvas,
+body:has(.profileSettingsPage) .guliSnowCanvas,
+body:has(.gsModalOverlay) .guliSnowCanvas,
+body:has(.guliProfileModalOverlay) .guliSnowCanvas {
+  opacity: 0 !important;
+  visibility: hidden;
+}

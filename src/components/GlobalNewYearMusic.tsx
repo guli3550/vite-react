@@ -20,6 +20,7 @@ import {
   snapStickerToEdge,
   type StickerPosition,
 } from "../utils/musicPlayerLogic";
+import { SnowfallOverlay } from "./SnowfallOverlay";
 import "./GlobalNewYearMusic.css";
 
 const MUSIC_SRC = "/audio/gulii-market-new-year.mp3";
@@ -644,6 +645,7 @@ export function GlobalNewYearMusic() {
   return (
     <>
       <audio ref={audioRef} src={MUSIC_SRC} preload="auto" loop />
+      <SnowfallOverlay active={isAudiblyActive && !isContextHidden} />
       <div
         ref={panelRef}
         style={containerStyle}
