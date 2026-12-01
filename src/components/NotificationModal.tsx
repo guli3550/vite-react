@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
+import { enableGuliWebPush, isWebPushSupported } from "../utils/webPush";
 import { type Language, getTranslation } from "../utils/translations";
 import {
   type ChatMessage,
@@ -60,6 +61,26 @@ export function NotificationModal({
   const [orderNotifications, setOrderNotifications] = useState<
     OrderNotificationRecord[]
   >(() => readOrderNotificationsStorage(userId));
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushEnabled, setPushEnabled] = useState(
+    typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted",
+  );
+  const [pushError, setPushError] = useState("");
+
+  const handleEnablePush = useCallback(async () => {
+    if (pushBusy || pushEnabled) return;
+    setPushBusy(true);
+    setPushError("");
+    try {
+      await enableGuliWebPush();
+      setPushEnabled(true);
+    } catch (error) {
+      setPushError(error instanceof Error ? error.message : "Pushni yoqishda xatolik.");
+    } finally {
+      setPushBusy(false);
+    }
+  }, [pushBusy, pushEnabled]);
+
 
   // Sync live updates without firing extra network requests
   useEffect(() => {
@@ -255,6 +276,19 @@ export function NotificationModal({
           </div>
 
           <div className="notifHeaderActions">
+            {isWebPushSupported() && (
+              <button
+                type="button"
+                className="notifClearAllIconBtn"
+                onClick={handleEnablePush}
+                disabled={pushBusy || pushEnabled}
+                title={pushError || (pushEnabled ? "Push bildirishnomalari yoqilgan" : "Telefon bildirishnomalarini yoqish")}
+                aria-label="Push bildirishnomalarini yoqish"
+                id="notif-enable-push-btn"
+              >
+                {pushBusy ? "⏳" : pushEnabled ? "✓ Push yoqilgan" : "🔔 Pushni yoqish"}
+              </button>
+            )}
             {allFeedItems.length > 0 && (
               <button
                 type="button"
