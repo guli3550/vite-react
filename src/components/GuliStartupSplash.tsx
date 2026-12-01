@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Truck, ShieldCheck, Gift } from "lucide-react";
 import { GULI_LOGO_BASE64 } from "../utils/guliLogoBase64";
 import {
@@ -19,10 +19,12 @@ const SAFETY_TIMEOUT_MS = 5500;
 export function GuliStartupSplash() {
   const initial = getStartupProgressState();
   const [mounted, setMounted] = useState(true);
+  const [musicEnabled, setMusicEnabled] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [targetProgress, setTargetProgress] = useState(() => Math.max(15, initial.progress));
   const [progress, setProgress] = useState(() => Math.max(12, Math.min(100, initial.progress || 12)));
   const [mountedAt] = useState(() => Date.now());
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
     let unmountTimer: number | null = null;
@@ -90,6 +92,32 @@ export function GuliStartupSplash() {
     };
   }, [targetProgress, progress, mountedAt]);
 
+  const toggleMusic = async () => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (musicEnabled) {
+      audio.pause();
+      audio.currentTime = 0;
+      setMusicEnabled(false);
+      return;
+    }
+    try {
+      await audio.play();
+      setMusicEnabled(true);
+    } catch {
+      setMusicEnabled(false);
+    }
+  };
+
+  useEffect(() => {
+    if (mounted) return;
+    const audio = audioRef.current;
+    if (audio) {
+      audio.pause();
+      audio.currentTime = 0;
+    }
+  }, [mounted]);
+
   if (!mounted) return null;
 
   const roundedProgress = Math.min(100, Math.max(0, Math.round(progress)));
@@ -102,6 +130,13 @@ export function GuliStartupSplash() {
       aria-label="GULI Market yuklanmoqda"
     >
       <div className="guliSplashGlow" aria-hidden="true" />
+      <audio
+        ref={audioRef}
+        src="/audio/gulii-market-new-year.mp3"
+        preload="none"
+        loop
+      />
+
 
       <div className="guliSplashBody">
         <div className="guliSplashLogoWrap">
@@ -117,6 +152,17 @@ export function GuliStartupSplash() {
         <div className="guliSplashBrand">GULI MARKET</div>
         <div className="guliSplashTagline">Go‘zallik har doim siz bilan</div>
         <div className="guliSplashHeart" aria-hidden="true">♥</div>
+
+        <button
+          type="button"
+          className={`guliSplashMusicToggle${musicEnabled ? " isPlaying" : ""}`}
+          onClick={toggleMusic}
+          aria-label={musicEnabled ? "Yangi yil musiqasini o‘chirish" : "Yangi yil musiqasini yoqish"}
+          aria-pressed={musicEnabled}
+        >
+          <span aria-hidden="true">{musicEnabled ? "♫" : "♪"}</span>
+          <span>{musicEnabled ? "Musiqa yoqildi · O‘chirish" : "Yangi yil musiqasini tinglash"}</span>
+        </button>
 
         <div className="guliSplashBenefits">
           {BENEFITS.map(({ Icon, label }) => (
