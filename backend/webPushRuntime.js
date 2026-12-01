@@ -1,4 +1,5 @@
 const crypto = require("crypto");
+const express = require("express");
 const { createClient } = require("@supabase/supabase-js");
 const { install } = require("./routeRegistry");
 const { resolveChatIdentity } = require("./chatIdentityResolver");
@@ -152,8 +153,13 @@ function pushOrderUpdate(req,res,next) {
   };
   next();
 }
-install("put", "/api/admin/orders/:id", pushOrderUpdate);
-install("put", "/api/admin/orders/:id/payment", pushOrderUpdate);
+const originalPut = express.application.put;
+express.application.put = function webPushOrderRoute(path, ...handlers) {
+  if (path === "/api/admin/orders/:id" || path === "/api/admin/orders/:id/payment") {
+    return originalPut.call(this, path, pushOrderUpdate, ...handlers);
+  }
+  return originalPut.call(this, path, ...handlers);
+};
 
 globalThis.__GULI_WEB_PUSH_NOTIFY__=async({subscriberId,notification,eventId})=>{
   if(!subscriberId||!SECRET) return {queued:false,reason:"not_configured"};
