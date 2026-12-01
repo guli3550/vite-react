@@ -10,3 +10,15 @@ BACKEND_URL = "https://guli-lingerie-api.onrender.com"
 crons = ["*/10 * * * *"]
 
 # Set TELEGRAM_BOT_TOKEN as a secret in Cloudflare, never commit it here.
+
+# Reliable asynchronous browser push delivery.
+[[queues.producers]]
+binding = "GULI_WEB_PUSH_QUEUE"
+queue = "guli-web-push"
+
+[[queues.consumers]]
+queue = "guli-web-push"
+max_batch_size = 20
+max_batch_timeout = 5
+max_retries = 5
+dead_letter_queue = "guli-web-push-dlq"
