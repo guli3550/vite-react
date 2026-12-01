@@ -64,3 +64,17 @@ export async function enableGuliWebPush(): Promise<void> {
     throw new Error(result?.message || "Push obunasini saqlab bo‘lmadi.");
   }
 }
+
+export async function syncExistingGuliWebPush(): Promise<void> {
+  if (!isWebPushSupported() || Notification.permission !== "granted") return;
+  const registration = await navigator.serviceWorker.ready;
+  const subscription = await registration.pushManager.getSubscription();
+  if (!subscription) return;
+  const response = await fetch(buildApiUrl("/api/web-push/subscribe"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getChatAuthHeaders("customer") },
+    body: JSON.stringify({ subscription: subscription.toJSON() }),
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error("Mavjud push obunasini akkauntga bog‘lab bo‘lmadi.");
+}
