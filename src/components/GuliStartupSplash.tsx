@@ -33,6 +33,7 @@ export function GuliStartupSplash() {
       finished = true;
       setLeaving(true);
       unmountTimer = window.setTimeout(() => {
+        (window as { __GULI_SPLASH_FINISHED__?: boolean }).__GULI_SPLASH_FINISHED__ = true;
         window.dispatchEvent(new Event("guli_splash_finished"));
         setMounted(false);
       }, 380);
@@ -84,6 +85,7 @@ export function GuliStartupSplash() {
       setLeaving(true);
     }, leaveDelay);
     const unmountTimer = window.setTimeout(() => {
+      (window as { __GULI_SPLASH_FINISHED__?: boolean }).__GULI_SPLASH_FINISHED__ = true;
       window.dispatchEvent(new Event("guli_splash_finished"));
       setMounted(false);
     }, leaveDelay + 380);

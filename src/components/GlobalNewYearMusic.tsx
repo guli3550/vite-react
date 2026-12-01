@@ -1,201 +1,744 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { ChevronUp, Music, Volume1, Volume2, VolumeX } from "lucide-react";
+import {
+  DEFAULT_STICKER_TOP,
+  STICKER_BOTTOM_MARGIN,
+  STICKER_DOCK_HEIGHT,
+  STICKER_EDGE_MARGIN,
+  STICKER_MIN_TOP,
+  STICKER_TRIGGER_SIZE,
+  clampStickerPosition,
+  clampVolume,
+  computeExpandedDockTop,
+  computeVerticalSliderValue,
+  nextToggleState,
+  readSavedMusicPrefs,
+  readSavedStickerPos,
+  saveMusicPrefs,
+  saveStickerPos,
+  shouldBackgroundMusicPlay,
+  snapStickerToEdge,
+  type StickerPosition,
+} from "../utils/musicPlayerLogic";
 import "./GlobalNewYearMusic.css";
 
 const MUSIC_SRC = "/audio/gulii-market-new-year.mp3";
 const TOGGLE_EVENT = "guli_new_year_music_toggle";
 const SPLASH_EVENT = "guli_splash_finished";
 
+function isSplashDoneOnMount(): boolean {
+  if (typeof window === "undefined") return false;
+  return Boolean((window as { __GULI_SPLASH_FINISHED__?: boolean }).__GULI_SPLASH_FINISHED__);
+}
+
+function MusicOffIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.15}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="8" cy="17.5" r="3.2" />
+      <path d="M11.2 17.5V14.6" />
+      <path d="M11.2 8.2V4l6.8 1.5v3.1" />
+      <line x1="3" y1="3" x2="21" y2="21" />
+    </svg>
+  );
+}
+
 export function GlobalNewYearMusic() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
+  const trackRef = useRef<HTMLDivElement | null>(null);
+
+  const [savedPrefs] = useState(() =>
+    readSavedMusicPrefs(typeof localStorage !== "undefined" ? localStorage : null)
+  );
+  const [stickerPos, setStickerPos] = useState<StickerPosition>(() =>
+    readSavedStickerPos(typeof localStorage !== "undefined" ? localStorage : null)
+  );
+  const [viewportSize, setViewportSize] = useState(() => ({
+    width:
+      typeof document !== "undefined"
+        ? document.documentElement.clientWidth || window.innerWidth || 390
+        : 390,
+    height: typeof window !== "undefined" ? window.innerHeight || 844 : 844,
+  }));
+  const [dragCoords, setDragCoords] = useState<{ left: number; top: number } | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [isSnapping, setIsSnapping] = useState(false);
+  const [safeBounds, setSafeBounds] = useState({
+    minTop: STICKER_MIN_TOP,
+    bottomMargin: STICKER_BOTTOM_MARGIN,
+  });
+
   const [expanded, setExpanded] = useState(false);
+  const [userEnabled, setUserEnabled] = useState(savedPrefs.enabled);
+  const [volume, setVolume] = useState(savedPrefs.volume);
   const [playing, setPlaying] = useState(false);
-  const [volume, setVolume] = useState(0.45);
-  const volumeRef = useRef(0.45);
-  const splashFinishedRef = useRef(false);
-  const userGestureRef = useRef(false);
+  const [splashFinished, setSplashFinished] = useState(isSplashDoneOnMount);
+  const [pauseReasonCount, setPauseReasonCount] = useState(0);
+  const [pageHidden, setPageHidden] = useState(
+    () => typeof document !== "undefined" && document.hidden
+  );
+
+  const userEnabledRef = useRef(userEnabled);
+  const volumeRef = useRef(volume);
+  const splashFinishedRef = useRef(splashFinished);
   const pauseReasonsRef = useRef<Set<string>>(new Set());
-  const resumeAfterPauseRef = useRef(false);
+  const autoplayUnlockedRef = useRef(false);
+  const userExplicitlyPausedRef = useRef(!savedPrefs.enabled);
+  const draggingSliderRef = useRef(false);
+  const triggerDragRef = useRef<{
+    pointerId: number;
+    startClientX: number;
+    startClientY: number;
+    startLeft: number;
+    startTop: number;
+    didDrag: boolean;
+    latestLeft: number;
+    latestTop: number;
+  } | null>(null);
+  const suppressNextClickRef = useRef(false);
+  const snapTimerRef = useRef<number | null>(null);
+  const snapRafRef = useRef<number | null>(null);
 
-  const play = useCallback(async () => {
+  useEffect(() => {
+    userEnabledRef.current = userEnabled;
+  }, [userEnabled]);
+
+  useEffect(() => {
+    volumeRef.current = volume;
+  }, [volume]);
+
+  useEffect(() => {
+    splashFinishedRef.current = splashFinished;
+  }, [splashFinished]);
+
+  const syncPlayback = useCallback(async () => {
     const audio = audioRef.current;
-    if (!audio || pauseReasonsRef.current.size > 0) return;
-    audio.muted = false;
-    audio.volume = volumeRef.current;
-    try {
-      await audio.play();
-      setPlaying(true);
+    if (!audio) return;
 
-    } catch {
+    const allowPlay = shouldBackgroundMusicPlay({
+      splashFinished: splashFinishedRef.current,
+      userEnabled: userEnabledRef.current,
+      pauseReasonsCount: pauseReasonsRef.current.size,
+      pageHidden: typeof document !== "undefined" ? document.hidden : false,
+      volume: volumeRef.current,
+    });
+
+    if (!allowPlay) {
+      // Warm-up silently during splash ONLY if user wants music on, so playback starts instantaneously on reveal
+      if (
+        !splashFinishedRef.current &&
+        userEnabledRef.current &&
+        pauseReasonsRef.current.size === 0 &&
+        !(typeof document !== "undefined" && document.hidden) &&
+        audio.paused
+      ) {
+        audio.muted = true;
+        audio.volume = 0;
+        void audio.play().catch(() => {});
+        return;
+      }
+
+      if (!audio.paused) audio.pause();
       setPlaying(false);
+      return;
+    }
 
+    audio.muted = false;
+    audio.volume = clampVolume(volumeRef.current);
+    try {
+      if (audio.paused) {
+        await audio.play();
+      }
+      // Some strict browsers auto-pause immediately when unmuting without a gesture; verify audible state
+      if (!audio.paused && !audio.muted) {
+        autoplayUnlockedRef.current = true;
+        setPlaying(true);
+      } else {
+        setPlaying(false);
+      }
+    } catch {
+      // Fallback: keep muted warm-up paused until first gesture unlocks audible playback
+      if (!audio.paused && audio.muted) {
+        audio.pause();
+      }
+      setPlaying(false);
     }
   }, []);
 
-  const toggle = useCallback(() => {
+  const handleToggleSound = useCallback(() => {
+    const { nextEnabled, nextVolume } = nextToggleState({
+      userEnabled: userEnabledRef.current,
+      volume: volumeRef.current,
+    });
+
+    userExplicitlyPausedRef.current = !nextEnabled;
+    userEnabledRef.current = nextEnabled;
+    volumeRef.current = nextVolume;
+    setUserEnabled(nextEnabled);
+    setVolume(nextVolume);
+    saveMusicPrefs(typeof localStorage !== "undefined" ? localStorage : null, {
+      enabled: nextEnabled,
+      volume: nextVolume,
+    });
+
     const audio = audioRef.current;
     if (!audio) return;
-    if (!audio.paused) {
+
+    if (!nextEnabled) {
       audio.pause();
       setPlaying(false);
       return;
     }
-    void play();
-  }, [play]);
 
+    autoplayUnlockedRef.current = true;
+    void syncPlayback();
+  }, [syncPlayback]);
+
+  const applySliderVolume = useCallback(
+    (nextVol: number) => {
+      const clamped = clampVolume(nextVol);
+      volumeRef.current = clamped;
+      setVolume(clamped);
+
+      const shouldEnable = clamped > 0;
+      if (shouldEnable && !userEnabledRef.current) {
+        userExplicitlyPausedRef.current = false;
+        userEnabledRef.current = true;
+        setUserEnabled(true);
+        saveMusicPrefs(typeof localStorage !== "undefined" ? localStorage : null, {
+          enabled: true,
+          volume: clamped,
+        });
+      } else {
+        if (!shouldEnable) {
+          userExplicitlyPausedRef.current = true;
+        }
+        saveMusicPrefs(typeof localStorage !== "undefined" ? localStorage : null, {
+          volume: clamped,
+        });
+      }
+
+      const audio = audioRef.current;
+      if (audio) {
+        audio.muted = false;
+        audio.volume = clamped;
+        if (clamped === 0) {
+          audio.pause();
+          setPlaying(false);
+        } else if (userEnabledRef.current && audio.paused) {
+          autoplayUnlockedRef.current = true;
+          void syncPlayback();
+        }
+      }
+    },
+    [syncPlayback]
+  );
+
+  // Sync audio element listeners, splash readiness, contextual pause reasons, and visibility
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
 
     audio.loop = true;
     audio.preload = "auto";
-    audio.volume = 0;
-    audio.muted = true;
+    audio.volume = clampVolume(volumeRef.current);
+
+    const onPlay = () => {
+      if (!audio.muted && userEnabledRef.current && splashFinishedRef.current) {
+        setPlaying(true);
+      }
+    };
+    const onPause = () => {
+      setPlaying(false);
+      if (
+        !userExplicitlyPausedRef.current &&
+        userEnabledRef.current &&
+        splashFinishedRef.current &&
+        pauseReasonsRef.current.size === 0 &&
+        !document.hidden
+      ) {
+        autoplayUnlockedRef.current = false;
+      }
+    };
+    const onError = () => setPlaying(false);
+
+    const onSplashFinished = () => {
+      splashFinishedRef.current = true;
+      setSplashFinished(true);
+      void syncPlayback();
+    };
 
     const onPauseReason = (event: Event) => {
       const detail = (event as CustomEvent<{ reason?: string; paused?: boolean }>).detail;
       const reason = detail?.reason;
       if (!reason) return;
       if (detail.paused) {
-        if (pauseReasonsRef.current.size === 0) {
-          resumeAfterPauseRef.current = !audio.paused;
-        }
         pauseReasonsRef.current.add(reason);
-        if (!audio.paused) audio.pause();
       } else {
         pauseReasonsRef.current.delete(reason);
-        if (pauseReasonsRef.current.size === 0 && resumeAfterPauseRef.current) {
-          resumeAfterPauseRef.current = false;
-          if (splashFinishedRef.current) {
-            audio.muted = false;
-            audio.volume = volumeRef.current;
-            void audio.play().catch(() => {});
-          }
-        }
       }
+      setPauseReasonCount(pauseReasonsRef.current.size);
+      void syncPlayback();
     };
 
-    const onPlay = () => setPlaying(true);
-    const onPause = () => setPlaying(false);
-    const onError = () => setPlaying(false);
+    const onVisibility = () => {
+      setPageHidden(document.hidden);
+      void syncPlayback();
+    };
 
-    const onToggle = () => {
-      if (pauseReasonsRef.current.size > 0) return;
-      if (!audio.paused) {
-        audio.pause();
+    const onToggleEvent = () => {
+      handleToggleSound();
+    };
+
+    // Browser autoplay unlock: ONLY runs if unmuted autoplay has not yet succeeded
+    // and the user has NOT manually turned the music off.
+    const onFirstUnlockGesture = (event: Event) => {
+      if (
+        autoplayUnlockedRef.current ||
+        userExplicitlyPausedRef.current ||
+        !userEnabledRef.current
+      ) {
         return;
       }
-      audio.muted = false;
-      audio.volume = volumeRef.current;
-      void audio.play().catch(() => {});
-    };
-
-    // A muted start is permitted by most mobile browsers. Keep it silent on
-    // the splash screen, then make it audible when the storefront is revealed.
-    const startSilent = () => {
-      void audio.play().then(() => {
-        if (splashFinishedRef.current) {
-          audio.muted = false;
-          audio.volume = volumeRef.current;
-        }
-      }).catch(() => {
-        // If even muted autoplay is blocked, wait for the first real user gesture.
-
-      });
-    };
-
-    const onSplashFinished = () => {
-      splashFinishedRef.current = true;
-      if (pauseReasonsRef.current.size > 0) return;
-      if (!audio.paused) {
-        audio.muted = false;
-        audio.volume = volumeRef.current;
-
-      } else if (userGestureRef.current) {
-        void play();
-      } else {
-
+      if (event.target instanceof Node && panelRef.current?.contains(event.target)) return;
+      if (pauseReasonsRef.current.size > 0 || document.hidden) return;
+      if (!splashFinishedRef.current) {
+        // Pre-unlock during splash while muted so reveal starts audibly immediately
+        audio.muted = true;
+        audio.volume = 0;
+        void audio.play().catch(() => {});
+        return;
       }
-    };
-
-    // If browser policy blocks audible autoplay, the first normal interaction
-    // anywhere in the storefront starts the soundtrack (no separate music-button tap).
-    const onFirstGesture = () => {
-      userGestureRef.current = true;
-      if (!splashFinishedRef.current || pauseReasonsRef.current.size > 0) return;
-      if (audio.paused || audio.muted) {
-        audio.muted = false;
-        audio.volume = volumeRef.current;
-        void audio.play().then(() => {}).catch(() => {});
-      }
+      void syncPlayback();
     };
 
     audio.addEventListener("play", onPlay);
     audio.addEventListener("pause", onPause);
     audio.addEventListener("error", onError);
-    window.addEventListener(TOGGLE_EVENT, onToggle);
+    window.addEventListener(SPLASH_EVENT, onSplashFinished);
     window.addEventListener("guli_music_pause_reason", onPauseReason);
-    window.addEventListener(SPLASH_EVENT, onSplashFinished, { once: true });
-    document.addEventListener("pointerdown", onFirstGesture, true);
-    document.addEventListener("touchstart", onFirstGesture, true);
-    document.addEventListener("keydown", onFirstGesture, true);
+    window.addEventListener(TOGGLE_EVENT, onToggleEvent);
+    document.addEventListener("visibilitychange", onVisibility);
+    document.addEventListener("pointerdown", onFirstUnlockGesture, true);
+    document.addEventListener("touchstart", onFirstUnlockGesture, true);
+    document.addEventListener("touchend", onFirstUnlockGesture, true);
+    document.addEventListener("click", onFirstUnlockGesture, true);
+    document.addEventListener("keydown", onFirstUnlockGesture, true);
 
-    startSilent();
+    // Attempt immediate pre-warm / autoplay on entry
+    void syncPlayback();
+
+    const splashSafetyTimer = window.setTimeout(() => {
+      if (!splashFinishedRef.current && !document.querySelector(".guliSplash")) {
+        onSplashFinished();
+      }
+    }, 6000);
 
     return () => {
+      window.clearTimeout(splashSafetyTimer);
       audio.removeEventListener("play", onPlay);
       audio.removeEventListener("pause", onPause);
       audio.removeEventListener("error", onError);
-      window.removeEventListener(TOGGLE_EVENT, onToggle);
-      window.removeEventListener("guli_music_pause_reason", onPauseReason);
       window.removeEventListener(SPLASH_EVENT, onSplashFinished);
-      document.removeEventListener("pointerdown", onFirstGesture, true);
-      document.removeEventListener("touchstart", onFirstGesture, true);
-      document.removeEventListener("keydown", onFirstGesture, true);
+      window.removeEventListener("guli_music_pause_reason", onPauseReason);
+      window.removeEventListener(TOGGLE_EVENT, onToggleEvent);
+      document.removeEventListener("visibilitychange", onVisibility);
+      document.removeEventListener("pointerdown", onFirstUnlockGesture, true);
+      document.removeEventListener("touchstart", onFirstUnlockGesture, true);
+      document.removeEventListener("touchend", onFirstUnlockGesture, true);
+      document.removeEventListener("click", onFirstUnlockGesture, true);
+      document.removeEventListener("keydown", onFirstUnlockGesture, true);
     };
-  }, [play]);
+  }, [handleToggleSound, syncPlayback]);
 
-  useEffect(() => {
-    volumeRef.current = volume;
-    const audio = audioRef.current;
-    if (audio && !audio.muted) audio.volume = volume;
-  }, [volume]);
-
+  // Close expanded top-right capsule on outside tap or Escape
   useEffect(() => {
     if (!expanded) return;
     const onOutsidePointer = (event: PointerEvent) => {
-      if (event.target instanceof Node && !panelRef.current?.contains(event.target)) setExpanded(false);
+      if (event.target instanceof Node && !panelRef.current?.contains(event.target)) {
+        setExpanded(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setExpanded(false);
+      }
     };
     document.addEventListener("pointerdown", onOutsidePointer, true);
-    return () => document.removeEventListener("pointerdown", onOutsidePointer, true);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onOutsidePointer, true);
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, [expanded]);
+
+  const getStickerBounds = useCallback(() => {
+    const width =
+      typeof document !== "undefined"
+        ? document.documentElement.clientWidth || window.innerWidth || viewportSize.width
+        : viewportSize.width;
+    const height =
+      typeof window !== "undefined" ? window.innerHeight || viewportSize.height : viewportSize.height;
+
+    const topbarEl = typeof document !== "undefined" ? document.querySelector(".topbar") : null;
+    const topbarRect = topbarEl?.getBoundingClientRect();
+    const minTop =
+      topbarRect && topbarRect.bottom > 0
+        ? Math.max(STICKER_MIN_TOP, Math.round(topbarRect.bottom + 8))
+        : STICKER_MIN_TOP;
+
+    const bottomNavEl =
+      typeof document !== "undefined" ? document.querySelector(".bottomNav") : null;
+    const bottomNavRect = bottomNavEl?.getBoundingClientRect();
+    const bottomMargin =
+      bottomNavRect && bottomNavRect.height > 0 && bottomNavRect.top < height
+        ? Math.max(STICKER_BOTTOM_MARGIN, Math.round(height - bottomNavRect.top + 10))
+        : STICKER_BOTTOM_MARGIN;
+
+    return { width, height, minTop, bottomMargin };
+  }, [viewportSize.height, viewportSize.width]);
+
+  // Keep viewport dimensions and safe top/bottom bounds synced across layouts & resizes
+  useEffect(() => {
+    const updateViewport = () => {
+      const bounds = getStickerBounds();
+      setViewportSize({ width: bounds.width, height: bounds.height });
+      setSafeBounds((prev) =>
+        prev.minTop === bounds.minTop && prev.bottomMargin === bounds.bottomMargin
+          ? prev
+          : { minTop: bounds.minTop, bottomMargin: bounds.bottomMargin }
+      );
+    };
+    updateViewport();
+    window.addEventListener("resize", updateViewport);
+    window.visualViewport?.addEventListener("resize", updateViewport);
+    return () => {
+      window.removeEventListener("resize", updateViewport);
+      window.visualViewport?.removeEventListener("resize", updateViewport);
+    };
+  }, [getStickerBounds, splashFinished, expanded]);
+
+  useEffect(() => {
+    return () => {
+      if (snapTimerRef.current !== null) window.clearTimeout(snapTimerRef.current);
+      if (snapRafRef.current !== null) window.cancelAnimationFrame(snapRafRef.current);
+    };
+  }, []);
+
+  const handleTriggerPointerDown = (event: React.PointerEvent<HTMLButtonElement>) => {
+    if (event.button !== 0 && event.pointerType === "mouse") return;
+    event.stopPropagation();
+
+    if (snapTimerRef.current !== null) {
+      window.clearTimeout(snapTimerRef.current);
+      snapTimerRef.current = null;
+      setIsSnapping(false);
+    }
+    if (snapRafRef.current !== null) {
+      window.cancelAnimationFrame(snapRafRef.current);
+      snapRafRef.current = null;
+    }
+
+    const rect = event.currentTarget.getBoundingClientRect();
+    triggerDragRef.current = {
+      pointerId: event.pointerId,
+      startClientX: event.clientX,
+      startClientY: event.clientY,
+      startLeft: rect.left,
+      startTop: rect.top,
+      didDrag: false,
+      latestLeft: rect.left,
+      latestTop: rect.top,
+    };
+  };
+
+  const handleTriggerPointerMove = (event: React.PointerEvent<HTMLButtonElement>) => {
+    const drag = triggerDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+
+    const dx = event.clientX - drag.startClientX;
+    const dy = event.clientY - drag.startClientY;
+
+    if (!drag.didDrag) {
+      if (Math.hypot(dx, dy) < 6) return;
+      drag.didDrag = true;
+      suppressNextClickRef.current = true;
+      setIsDragging(true);
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      } catch {}
+    }
+
+    event.preventDefault();
+    const bounds = getStickerBounds();
+    const nextCoords = clampStickerPosition({
+      left: drag.startLeft + dx,
+      top: drag.startTop + dy,
+      viewportWidth: bounds.width,
+      viewportHeight: bounds.height,
+      triggerSize: STICKER_TRIGGER_SIZE,
+      edgeMargin: STICKER_EDGE_MARGIN,
+      minTop: bounds.minTop,
+      bottomMargin: bounds.bottomMargin,
+    });
+    drag.latestLeft = nextCoords.left;
+    drag.latestTop = nextCoords.top;
+    setDragCoords(nextCoords);
+  };
+
+  const finishTriggerDrag = (event: React.PointerEvent<HTMLButtonElement>) => {
+    const drag = triggerDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    triggerDragRef.current = null;
+
+    if (!drag.didDrag) return;
+
+    try {
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+    } catch {}
+
+    const bounds = getStickerBounds();
+    const snapped = snapStickerToEdge({
+      left: drag.latestLeft,
+      top: drag.latestTop,
+      viewportWidth: bounds.width,
+      viewportHeight: bounds.height,
+      triggerSize: STICKER_TRIGGER_SIZE,
+      edgeMargin: STICKER_EDGE_MARGIN,
+      minTop: bounds.minTop,
+      bottomMargin: bounds.bottomMargin,
+    });
+
+    const nextPos: StickerPosition = { side: snapped.side, top: snapped.top };
+    setStickerPos(nextPos);
+    saveStickerPos(typeof localStorage !== "undefined" ? localStorage : null, nextPos);
+
+    setIsDragging(false);
+    setIsSnapping(true);
+    setDragCoords({ left: drag.latestLeft, top: drag.latestTop });
+
+    snapRafRef.current = window.requestAnimationFrame(() => {
+      snapRafRef.current = null;
+      setDragCoords({ left: snapped.left, top: snapped.top });
+    });
+
+    snapTimerRef.current = window.setTimeout(() => {
+      snapTimerRef.current = null;
+      setIsSnapping(false);
+      setDragCoords(null);
+    }, 310);
+
+    window.setTimeout(() => {
+      suppressNextClickRef.current = false;
+    }, 80);
+  };
+
+  const updateSliderFromPointer = (clientY: number) => {
+    const el = trackRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const nextVol = computeVerticalSliderValue(clientY, rect.top, rect.height);
+    applySliderVolume(nextVol);
+  };
+
+  const handleSliderPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    draggingSliderRef.current = true;
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {}
+    updateSliderFromPointer(event.clientY);
+  };
+
+  const handleSliderPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!draggingSliderRef.current) return;
+    event.preventDefault();
+    updateSliderFromPointer(event.clientY);
+  };
+
+  const handleSliderPointerEnd = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!draggingSliderRef.current) return;
+    draggingSliderRef.current = false;
+    try {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    } catch {}
+  };
+
+  const handleSliderKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    let next: number | null = null;
+    if (event.key === "ArrowUp" || event.key === "ArrowRight") next = volume + 0.05;
+    else if (event.key === "ArrowDown" || event.key === "ArrowLeft") next = volume - 0.05;
+    else if (event.key === "PageUp") next = volume + 0.15;
+    else if (event.key === "PageDown") next = volume - 0.15;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = 1;
+
+    if (next !== null) {
+      event.preventDefault();
+      applySliderVolume(next);
+    }
+  };
+
+  const volumePercent = Math.round(volume * 100);
+  const displayPercent = userEnabled ? volumePercent : 0;
+  const isAudiblyActive = userEnabled && volume > 0 && playing;
+  const isMuted = !userEnabled || volume === 0;
+  const isContextHidden = !splashFinished || pauseReasonCount > 0 || pageHidden;
+
+  const clampedIdleTop = clampStickerPosition({
+    left: stickerPos.side === "left" ? STICKER_EDGE_MARGIN : viewportSize.width - STICKER_TRIGGER_SIZE - STICKER_EDGE_MARGIN,
+    top: stickerPos.top || DEFAULT_STICKER_TOP,
+    viewportWidth: viewportSize.width,
+    viewportHeight: viewportSize.height,
+    triggerSize: STICKER_TRIGGER_SIZE,
+    edgeMargin: STICKER_EDGE_MARGIN,
+    minTop: safeBounds.minTop,
+    bottomMargin: safeBounds.bottomMargin,
+  }).top;
+
+  const dockPlacement = computeExpandedDockTop({
+    stickerTop: clampedIdleTop,
+    viewportHeight: viewportSize.height,
+    dockHeight: STICKER_DOCK_HEIGHT,
+    minTop: safeBounds.minTop,
+    bottomMargin: safeBounds.bottomMargin,
+  });
+
+  const containerStyle: React.CSSProperties =
+    dragCoords !== null
+      ? {
+          left: `${dragCoords.left}px`,
+          right: "auto",
+          top: `${dragCoords.top}px`,
+        }
+      : {
+          top: `${expanded ? dockPlacement.top : clampedIdleTop}px`,
+          ...(stickerPos.side === "left"
+            ? { left: `max(${STICKER_EDGE_MARGIN}px, env(safe-area-inset-left))`, right: "auto" }
+            : { right: `max(${STICKER_EDGE_MARGIN}px, env(safe-area-inset-right))`, left: "auto" }),
+        };
+
+  const renderVolumeIcon = () => {
+    if (isMuted) {
+      return <VolumeX size={19} strokeWidth={2.2} aria-hidden="true" />;
+    }
+    if (volume < 0.45) {
+      return <Volume1 size={19} strokeWidth={2.2} aria-hidden="true" />;
+    }
+    return <Volume2 size={19} strokeWidth={2.2} aria-hidden="true" />;
+  };
 
   return (
     <>
       <audio ref={audioRef} src={MUSIC_SRC} preload="auto" loop />
-      <div ref={panelRef} className={`guliGlobalMusic${playing ? " isPlaying" : ""}${expanded ? " isExpanded" : ""}`}
-        role="group" aria-label="GULI MARKET yangi yil musiqasi"
-        onPointerDown={(event) => event.stopPropagation()}>
+      <div
+        ref={panelRef}
+        style={containerStyle}
+        className={`guliGlobalMusic${stickerPos.side === "left" ? " isSideLeft" : " isSideRight"}${expanded && dockPlacement.openUpward ? " isOpenUpward" : ""}${isDragging ? " isDragging" : ""}${isSnapping ? " isSnapping" : ""}${isAudiblyActive ? " isPlaying" : ""}${isMuted ? " isMuted" : ""}${expanded ? " isExpanded" : ""}${isContextHidden ? " isHidden" : ""}`}
+        role="region"
+        aria-label="Musiqa boshqaruvi"
+        onPointerDown={(event) => event.stopPropagation()}
+      >
         {!expanded ? (
-          <button type="button" className="guliMusicSticker" onClick={() => setExpanded(true)}
-            aria-label="Musiqa sozlamalarini ochish" title="Musiqa">
-            <span aria-hidden="true">♫</span>
-            {playing ? <i className="guliMusicStickerPulse" /> : null}
+          <button
+            type="button"
+            className="guliMusicTrigger"
+            onPointerDown={handleTriggerPointerDown}
+            onPointerMove={handleTriggerPointerMove}
+            onPointerUp={finishTriggerDrag}
+            onPointerCancel={finishTriggerDrag}
+            onClick={() => {
+              if (suppressNextClickRef.current) return;
+              // If autoplay was waiting for first tap and user tapped the music sticker, start audibly too
+              if (userEnabledRef.current && !userExplicitlyPausedRef.current && audioRef.current?.paused) {
+                void syncPlayback();
+              }
+              setExpanded(true);
+            }}
+            aria-label={
+              isAudiblyActive
+                ? "Musiqa sozlamalarini ochish (ijro etilmoqda)"
+                : isMuted
+                  ? "Musiqa sozlamalarini ochish (o‘chirilgan)"
+                  : "Musiqa sozlamalarini ochish (tayyor)"
+            }
+            aria-expanded={false}
+            title="Musiqa"
+          >
+            {isAudiblyActive ? (
+              <span className="guliMusicEq" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+                <i />
+              </span>
+            ) : !isMuted ? (
+              <Music size={18} strokeWidth={2.2} aria-hidden="true" />
+            ) : (
+              <MusicOffIcon size={19} />
+            )}
           </button>
         ) : (
-          <div className="guliMusicExpandedPanel">
-            <div className="guliMusicVolumeCard">
-              <div className="guliMusicCardHeader" aria-hidden="true"><i /><i /><i /></div>
-              <label className="guliMusicVerticalVolume" aria-label="Musiqa ovozi">
-                <input type="range" min="0" max="1" step="0.05" value={volume}
-                  onChange={(event) => setVolume(Number(event.target.value))} style={{ "--volume-level": `${volume * 100}%` } as React.CSSProperties} aria-label="Musiqa ovozi" />
-              </label>
-              <span className="guliMusicNote" aria-hidden="true">♫</span>
+          <div className="guliMusicDock" role="group" aria-label="Ovoz va ijro boshqaruvi">
+            <button
+              type="button"
+              className="guliMusicDockBtn is-close"
+              onClick={() => setExpanded(false)}
+              aria-label="Musiqa panelini yopish"
+              title="Yopish"
+            >
+              <ChevronUp size={18} strokeWidth={2.4} aria-hidden="true" />
+            </button>
+
+            <span className="guliMusicVolReadout" aria-live="polite">
+              {displayPercent}%
+            </span>
+
+            <div
+              ref={trackRef}
+              className="guliMusicPhoneSlider"
+              role="slider"
+              tabIndex={0}
+              aria-label="Musiqa ovoz balandligi"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={displayPercent}
+              onPointerDown={handleSliderPointerDown}
+              onPointerMove={handleSliderPointerMove}
+              onPointerUp={handleSliderPointerEnd}
+              onPointerCancel={handleSliderPointerEnd}
+              onKeyDown={handleSliderKeyDown}
+            >
+              <div
+                className="guliMusicPhoneSliderFill"
+                style={{ height: `${displayPercent}%` }}
+                aria-hidden="true"
+              >
+                {displayPercent >= 14 ? <span className="guliMusicPhoneSliderNotch" /> : null}
+              </div>
             </div>
-            <button type="button" className={`guliMusicPowerButton${playing ? " isOn" : ""}`}
-              onClick={toggle} aria-label={playing ? "Musiqani o‘chirish" : "Musiqani yoqish"}
-              aria-pressed={playing}>
-              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5c-7.2 0-12 5.8-12 13v7.2c0 2.2-.8 4.2-2.3 5.8L5 36h38l-4.7-5c-1.5-1.6-2.3-3.6-2.3-5.8V18C36 10.8 31.2 5 24 5Zm-4 34a4 4 0 0 0 8 0h-8Z" fill="currentColor"/></svg>
+
+            <button
+              type="button"
+              className={`guliMusicDockBtn is-power ${userEnabled && volume > 0 ? "is-on" : "is-off"}`}
+              onClick={handleToggleSound}
+              aria-label={userEnabled && volume > 0 ? "Musiqani o‘chirish" : "Musiqani yoqish"}
+              aria-pressed={userEnabled && volume > 0}
+            >
+              {renderVolumeIcon()}
             </button>
           </div>
         )}
