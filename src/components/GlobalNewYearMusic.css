@@ -4,9 +4,9 @@
 .guliMusicStickerPulse{position:absolute;right:4px;bottom:4px;width:9px;height:9px;border:2px solid #fff;border-radius:50%;background:#35ad70}
 .guliGlobalMusic.isPlaying .guliMusicSticker>span{animation:guliMusicPulse 1.4s ease-in-out infinite}
 /* Expanded control mirrors the tall Android media-volume overlay in the reference. */
-.guliGlobalMusic.isExpanded{inset:0;right:auto;bottom:auto;width:100vw;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;pointer-events:none}
-.guliMusicExpandedPanel{display:flex;flex-direction:column;align-items:center;gap:4vh;width:min(58vw,320px);pointer-events:auto}
-.guliMusicVolumeCard{position:relative;display:flex;flex-direction:column;align-items:center;width:100%;height:78vh;height:78dvh;min-height:440px;max-height:calc(100dvh - 190px);overflow:hidden;border:1px solid rgba(80,80,80,.08);border-radius:clamp(42px,9vw,76px);background:#fff;box-shadow:0 8px 30px rgba(0,0,0,.10)}
+.guliGlobalMusic.isExpanded{position:fixed;inset:0;right:auto;bottom:auto;width:100vw;height:100vh;height:100dvh;display:flex;align-items:flex-start;justify-content:center;padding-top:1vh;padding-top:1dvh;box-sizing:border-box;pointer-events:none}
+.guliMusicExpandedPanel{display:flex;flex-direction:column;align-items:center;gap:4vh;gap:4dvh;width:min(57vw,318px);pointer-events:auto}
+.guliMusicVolumeCard{position:relative;display:flex;flex-direction:column;align-items:center;width:100%;height:76vh;height:76dvh;min-height:440px;max-height:calc(100dvh - 230px);overflow:hidden;border:1px solid rgba(80,80,80,.08);border-radius:clamp(42px,9vw,76px);background:#fff;box-shadow:0 8px 30px rgba(0,0,0,.10)}
 .guliMusicCardHeader{position:absolute;top:0;left:0;right:0;height:20%;display:flex;align-items:center;justify-content:center;gap:clamp(10px,2.2vw,18px);border-radius:inherit;border-bottom-left-radius:0;border-bottom-right-radius:0;background:#a2a2a4}
 .guliMusicCardHeader i{display:block;width:clamp(10px,3.4vw,21px);height:clamp(10px,3.4vw,21px);border-radius:50%;background:#77797b}
 .guliMusicVerticalVolume{position:absolute;inset:21% 0 18%;display:flex;align-items:center;justify-content:center}
@@ -16,5 +16,5 @@
 .guliMusicPowerButton svg{width:clamp(44px,10vw,68px);height:clamp(44px,10vw,68px)}
 .guliMusicPowerButton.isOn{background:#a2a2a4;color:#fff}
 @keyframes guliMusicPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.16)}}
-@media(max-height:650px){.guliMusicExpandedPanel{gap:2vh}.guliMusicVolumeCard{height:70vh;height:70dvh;min-height:300px}.guliMusicVerticalVolume input{width:58vh;width:58dvh}.guliMusicPowerButton{height:12vh;height:12dvh}}
+@media(max-height:650px){.guliGlobalMusic.isExpanded{padding-top:1vh}.guliMusicExpandedPanel{gap:2vh;width:min(57vw,270px)}.guliMusicVolumeCard{height:70vh;height:70dvh;min-height:300px}.guliMusicVerticalVolume input{width:58vh;width:58dvh}.guliMusicPowerButton{height:12vh;height:12dvh}}
 @media(prefers-reduced-motion:reduce){.guliGlobalMusic.isPlaying .guliMusicSticker>span{animation:none}}
