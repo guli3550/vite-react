@@ -1,84 +1,14 @@
-.guliGlobalMusic {
-  position: fixed;
-  z-index: 999998;
-  right: max(12px, env(safe-area-inset-right));
-  bottom: calc(86px + env(safe-area-inset-bottom));
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  max-width: calc(100vw - 24px);
-  padding: 7px 10px;
-  border: 1px solid rgba(156, 49, 80, 0.2);
-  border-radius: 999px;
-  background: rgba(255, 250, 251, 0.96);
-  color: #8f2945;
-  box-shadow: 0 5px 20px rgba(92, 34, 52, 0.14);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-}
-
-.guliGlobalMusicToggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-  padding: 5px 7px;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 11px;
-  font-weight: 750;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.guliGlobalMusicToggle span:first-child {
-  font-size: 18px;
-  line-height: 1;
-}
-
-.guliGlobalMusic.isPlaying .guliGlobalMusicToggle span:first-child {
-  animation: guliMusicPulse 1.4s ease-in-out infinite;
-}
-
-.guliGlobalMusicVolume {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 3px;
-  color: #9c3150;
-}
-
-.guliGlobalMusicVolume input {
-  width: 58px;
-  height: 4px;
-  accent-color: #bd4e6b;
-  cursor: pointer;
-}
-
-@keyframes guliMusicPulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.16); }
-}
-
-@media (max-width: 360px) {
-  .guliGlobalMusic {
-    right: 8px;
-    bottom: calc(80px + env(safe-area-inset-bottom));
-    gap: 4px;
-    padding: 6px 7px;
-  }
-  .guliGlobalMusicToggle {
-    font-size: 10px;
-  }
-  .guliGlobalMusicVolume input {
-    width: 44px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .guliGlobalMusic.isPlaying .guliGlobalMusicToggle span:first-child {
-    animation: none;
-  }
-}
+.guliGlobalMusic{position:fixed;z-index:999998;right:max(14px,env(safe-area-inset-right));bottom:calc(86px + env(safe-area-inset-bottom));display:flex;align-items:flex-end;justify-content:center;color:#8f2945;-webkit-tap-highlight-color:transparent}
+.guliMusicSticker{position:relative;display:grid;place-items:center;width:48px;height:48px;border:1px solid rgba(156,49,80,.24);border-radius:50%;background:linear-gradient(145deg,#fff,#ffe8ee);color:#a93656;box-shadow:0 5px 18px rgba(92,34,52,.2);cursor:pointer}
+.guliMusicSticker>span{font-size:25px;line-height:1;font-weight:800}
+.guliMusicStickerPulse{position:absolute;right:4px;bottom:4px;width:9px;height:9px;border:2px solid #fff;border-radius:50%;background:#35ad70}
+.guliGlobalMusic.isPlaying .guliMusicSticker>span{animation:guliMusicPulse 1.4s ease-in-out infinite}
+.guliMusicExpandedPanel{display:flex;flex-direction:column;align-items:center;gap:11px;min-width:54px;padding:10px 8px 9px;border:1px solid rgba(156,49,80,.22);border-radius:28px;background:rgba(255,250,251,.97);color:#8f2945;box-shadow:0 6px 22px rgba(92,34,52,.2);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.guliMusicPowerButton,.guliMusicCloseButton{display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:50%;background:#f9e6eb;color:#96344f;font-size:21px;font-weight:800;cursor:pointer}
+.guliMusicPowerButton.isOn{background:linear-gradient(145deg,#d96b86,#a93656);color:#fff;box-shadow:0 3px 10px rgba(169,54,86,.25)}
+.guliMusicVerticalVolume{display:flex;align-items:center;justify-content:center;height:94px;width:30px}
+.guliMusicVerticalVolume input{width:90px;height:5px;margin:0;accent-color:#bd4e6b;cursor:pointer;transform:rotate(-90deg);transform-origin:center}
+.guliMusicCloseButton{width:27px;height:27px;background:transparent;color:#b27b8b;font-size:21px;font-weight:500}
+@keyframes guliMusicPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.16)}}
+@media(max-width:360px){.guliGlobalMusic{right:10px;bottom:calc(80px + env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce){.guliGlobalMusic.isPlaying .guliMusicSticker>span{animation:none}}
