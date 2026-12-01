@@ -75,6 +75,42 @@ function useIsActive(el: HTMLElement | null): boolean {
   return inView && pageVisible;
 }
 
+/**
+ * One shared, passive scroll listener for all marquee rows. While the page (or
+ * any scroll container) is being scrolled, <html data-guli-scrolling="1"> is set
+ * and socialPromoPerf.css pauses the marquee tracks, so the compositor only has
+ * to scroll the page. The attribute is cleared 180 ms after the last scroll event.
+ */
+let scrollPauseUsers = 0;
+let scrollPauseTimer = 0;
+
+function onAnyScroll(): void {
+  const root = document.documentElement;
+  if (root.dataset.guliScrolling !== "1") root.dataset.guliScrolling = "1";
+  window.clearTimeout(scrollPauseTimer);
+  scrollPauseTimer = window.setTimeout(() => {
+    delete root.dataset.guliScrolling;
+  }, 180);
+}
+
+function useScrollPause(): void {
+  useEffect(() => {
+    if (typeof document === "undefined" || typeof window === "undefined") return;
+    scrollPauseUsers += 1;
+    if (scrollPauseUsers === 1) {
+      document.addEventListener("scroll", onAnyScroll, { capture: true, passive: true });
+    }
+    return () => {
+      scrollPauseUsers -= 1;
+      if (scrollPauseUsers === 0) {
+        document.removeEventListener("scroll", onAnyScroll, { capture: true });
+        window.clearTimeout(scrollPauseTimer);
+        delete document.documentElement.dataset.guliScrolling;
+      }
+    };
+  }, []);
+}
+
 export const SocialPromoMarqueeRow: React.FC<SocialPromoMarqueeRowProps> = ({
   rowNumber,
   items,
@@ -87,6 +123,7 @@ export const SocialPromoMarqueeRow: React.FC<SocialPromoMarqueeRowProps> = ({
   const [containerEl, setContainerEl] = useState<HTMLDivElement | null>(null);
   const isActive = useIsActive(containerEl);
   const viewportWidth = useViewportWidth();
+  useScrollPause();
 
   // Admin value (seconds) -> safe 5-180 range; DB value always beats the code default.
   const resolved = resolveRowSetting(setting, rowNumber);
