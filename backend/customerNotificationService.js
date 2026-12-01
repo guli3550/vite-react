@@ -178,6 +178,21 @@ async function notifyCustomerAdminChat(message, req) {
   const telegramMediaUrl = String(message?.telegramMediaUrl || meta.telegramMediaUrl || meta.telegram_media_url || "").trim();
   const mediaType = String(message?.type || meta.type || "").toLowerCase();
   const mimeType = String(message?.mimeType || meta.mimeType || "").toLowerCase();
+  // Queue a browser push for verified Telegram and browser-guest identities.
+  // Negative guest IDs intentionally have no Telegram chat_id but can still own a web-push subscription.
+  if (Number.isSafeInteger(telegramId) && telegramId !== 0 && (textBody || mediaUrlRaw)) {
+    const pushBody = textBody || (mediaType === "image" ? "Sizga rasm yuborildi" : mediaType === "video" ? "Sizga video yuborildi" : "Sizga yangi fayl yuborildi");
+    Promise.resolve(globalThis.__GULI_WEB_PUSH_NOTIFY__ && globalThis.__GULI_WEB_PUSH_NOTIFY__({
+      subscriberId: String(telegramId),
+      eventId: "admin-chat:" + (messageId || String(message.created_at || Date.now())),
+      notification: {
+        title: "GULI MARKET — yangi xabar",
+        body: String(pushBody).slice(0, 180),
+        url: "/",
+        tag: "guli-chat-" + (messageId || telegramId),
+      },
+    })).catch((error) => console.warn("[Web Push] admin chat notification:", error.message));
+  }
   // Negative IDs are browser guests who have no Telegram chat_id.
   if (!Number.isSafeInteger(telegramId) || telegramId <= 0 || (!textBody && !mediaUrlRaw)) {
     return { sent: false, reason: "not_applicable" };
