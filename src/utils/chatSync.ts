@@ -195,12 +195,22 @@ export function resolveBackendCustomerId(user?: { id?: number | string }): strin
   return "guest-user";
 }
 
+function customerChatAliasFromUuid(value: string): string | null {
+  const uuid = String(value || "").trim().toLowerCase();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(uuid)) return null;
+  const prefix = Number.parseInt(uuid.replace(/-/g, "").slice(0, 12), 16);
+  return Number.isSafeInteger(prefix) ? String(-(4000000000000000 + prefix)) : null;
+}
+
 export function matchesCustomerChatScope(msgUserId: unknown, scopeUserId?: string | number): boolean {
   if (!scopeUserId) return true;
   const scope = String(scopeUserId);
   const target = msgUserId !== undefined && msgUserId !== null ? String(msgUserId) : "";
   if (!target) return true;
   if (target === scope) return true;
+  // Registered browser accounts use their UUID in the UI and a deterministic
+  // negative BIGINT alias in the legacy chat_messages table.
+  if (customerChatAliasFromUuid(scope) === target) return true;
   const storedGuest =
     typeof localStorage !== "undefined" ? String(localStorage.getItem(GUEST_ID_KEY) || "").trim() : "";
   const isScopeGuest = scope === "guest-user" || Number(scope) < 0;
