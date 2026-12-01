@@ -69,7 +69,14 @@ export function NotificationModal({
 
   useEffect(() => {
     if (!isWebPushSupported() || Notification.permission !== "granted") return;
-    syncExistingGuliWebPush().catch((error) => {
+    navigator.serviceWorker.ready.then(async (registration) => {
+      const subscription = await registration.pushManager.getSubscription();
+      if (!subscription) {
+        setPushEnabled(false);
+        return;
+      }
+      await syncExistingGuliWebPush();
+    }).catch((error) => {
       console.warn("[GULI Web Push] Existing subscription sync failed:", error);
     });
   }, []);
@@ -286,7 +293,7 @@ export function NotificationModal({
             {isWebPushSupported() && (
               <button
                 type="button"
-                className="notifClearAllIconBtn"
+                className="notifClearAllIconBtn notifPushEnableBtn"
                 onClick={handleEnablePush}
                 disabled={pushBusy || pushEnabled}
                 title={pushError || (pushEnabled ? "Push bildirishnomalari yoqilgan" : "Telefon bildirishnomalarini yoqish")}
