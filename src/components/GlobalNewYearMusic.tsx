@@ -67,15 +67,17 @@ export function GlobalNewYearMusic() {
     audio.addEventListener("error", onError);
     window.addEventListener(TOGGLE_EVENT, onToggle);
 
-    // Attempt once on storefront entry. If the browser blocks audible autoplay,
-    // the persistent player remains available for a user-initiated start.
-    void play();
+    // Start only after the startup overlay is gone, so music belongs to the
+    // storefront rather than the loading screen. Browser autoplay may be blocked.
+    const onSplashFinished = () => { void play(); };
+    window.addEventListener("guli_splash_finished", onSplashFinished, { once: true });
 
     return () => {
       audio.removeEventListener("play", onPlay);
       audio.removeEventListener("pause", onPause);
       audio.removeEventListener("error", onError);
       window.removeEventListener(TOGGLE_EVENT, onToggle);
+      window.removeEventListener("guli_splash_finished", onSplashFinished);
       // Do not pause here: this player is mounted at the storefront root and
       // intentionally survives the startup splash overlay disappearing.
     };
