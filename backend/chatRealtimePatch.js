@@ -50,7 +50,15 @@ function verifyTelegram(initData) { if (!BOT_TOKEN || !initData) return null; tr
 function verifyLoginUrlPayload(payload) { if (!BOT_TOKEN || !payload?.id || !payload?.auth_date || !payload?.hash) return null; try { const authDate = Number(payload.auth_date); if (!Number.isFinite(authDate) || Math.abs(Math.floor(Date.now() / 1000) - authDate) > 86400) return null; const pairs = Object.entries(payload).filter(([key]) => key !== "hash" && payload[key] !== undefined && payload[key] !== null && payload[key] !== "").map(([key, value]) => `${key}=${value}`).sort(); const secret = crypto.createHash("sha256").update(BOT_TOKEN).digest(); const calc = crypto.createHmac("sha256", secret).update(pairs.join("\n")).digest("hex"); if (!safeEqual(calc, payload.hash)) return null; return { id: Number(payload.id), username: payload.username || null, first_name: payload.first_name || null, last_name: payload.last_name || null, photo_url: payload.photo_url || null }; } catch { return null; } }
 function verifyAdmin(req) { const h = req.headers.authorization || ""; if (!h.startsWith("Bearer ") || !ADMIN_SECRET) return false; try { const [body, sig] = h.slice(7).split("."); if (!body || !sig) return false; const expected = crypto.createHmac("sha256", ADMIN_SECRET).update(body).digest("base64url"); if (!safeEqual(sig, expected)) return false; const p = JSON.parse(Buffer.from(body, "base64url").toString("utf8")); return p.role === "admin" && Number(p.exp) > Date.now(); } catch { return false; } }
 function customer(req) { return verifyTelegram(req.headers["x-telegram-init-data"] || ""); }
-function authorizedForUser(req, id) { const n = Number(id); const u = customer(req); return (!!u && Number(u.id) === n) || verifyLinked(req, n) || (n < 0 && verifyGuest(req, n)); }
+function authorizedForUser(req, id) {
+  const n = Number(id);
+  if (!Number.isSafeInteger(n) || n === 0) return false;
+  // Use the same verified identity resolver as the message-send boundary.
+  // This supports the canonical JWT issued after the existing Telegram bot
+  // /start + contact verification flow, as well as Mini App, linked, and guest sessions.
+  const identity = resolveChatIdentity(req);
+  return Boolean(identity?.verified && Number(identity.telegramId) === n);
+}
 function sseSend(client, event, data) { try { client.res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); } catch {} }
 function deliverToClients(message) { for (const c of clients) { if (c.admin || Number(c.chatId) === Number(message?.telegram_id)) sseSend(c, "message", message); } }
 function telegramMiniAppOnline(telegramId) { const id = Number(telegramId); return Number.isFinite(id) && [...clients].some(c => c.telegramMiniApp && Number(c.chatId) === id); }
