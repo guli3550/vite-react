@@ -58,6 +58,21 @@ export function readSavedMusicPrefs(storage?: MusicStorageLike | null): {
   }
 }
 
+/**
+ * Resolves initial playback state when entering Guli Market: always enabled on
+ * fresh entry while preserving the user's preferred non-zero volume.
+ */
+export function readEntryMusicPrefs(storage?: MusicStorageLike | null): {
+  enabled: boolean;
+  volume: number;
+} {
+  const saved = readSavedMusicPrefs(storage);
+  return {
+    enabled: true,
+    volume: saved.volume > 0 ? saved.volume : DEFAULT_BGM_VOLUME,
+  };
+}
+
 export function saveMusicPrefs(
   storage: MusicStorageLike | null | undefined,
   prefs: { enabled?: boolean; volume?: number }
@@ -93,7 +108,6 @@ export function computeVerticalSliderValue(
 }
 
 export function shouldBackgroundMusicPlay(ctx: MusicPlaybackContext): boolean {
-  if (!ctx.splashFinished) return false;
   if (!ctx.userEnabled) return false;
   if (ctx.pauseReasonsCount > 0) return false;
   if (ctx.pageHidden) return false;

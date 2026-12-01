@@ -26,7 +26,7 @@ export interface SnowPalette {
   crystalRim: string;
 }
 
-export const SNOW_FADE_IN_RATE = 1.65; // ~0.6s crisp fade in
+export const SNOW_FADE_IN_RATE = 0.62; // ~1.61s gentle, gradual fade in
 export const SNOW_FADE_OUT_RATE = 0.85; // ~1.18s gentle fade out when paused
 
 export function clampSnowDelta(rawDeltaSeconds: number): number {
@@ -65,6 +65,20 @@ export function computeSnowMasterOpacity(
     ? safeCurrent + SNOW_FADE_IN_RATE * safeDt
     : safeCurrent - SNOW_FADE_OUT_RATE * safeDt;
   return Math.min(1, Math.max(0, Math.round(next * 1000) / 1000));
+}
+
+export function shouldSnowfallRender(params: {
+  splashFinished: boolean;
+  isAudiblyActive: boolean;
+  userEnabled: boolean;
+  volume: number;
+  pauseReasonCount: number;
+  pageHidden: boolean;
+}): boolean {
+  if (params.pageHidden || params.pauseReasonCount > 0) return false;
+  if (!params.userEnabled || clampSnowDelta(params.volume) <= 0) return false;
+  if (!params.splashFinished) return true;
+  return params.isAudiblyActive;
 }
 
 export function resolveSnowPalette(theme: SnowTheme): SnowPalette {

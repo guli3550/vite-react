@@ -12,7 +12,7 @@ import {
   computeExpandedDockTop,
   computeVerticalSliderValue,
   nextToggleState,
-  readSavedMusicPrefs,
+  readEntryMusicPrefs,
   readSavedStickerPos,
   saveMusicPrefs,
   saveStickerPos,
@@ -20,6 +20,7 @@ import {
   snapStickerToEdge,
   type StickerPosition,
 } from "../utils/musicPlayerLogic";
+import { shouldSnowfallRender } from "../utils/snowSimulation";
 import { SnowfallOverlay } from "./SnowfallOverlay";
 import "./GlobalNewYearMusic.css";
 
@@ -59,7 +60,7 @@ export function GlobalNewYearMusic() {
   const trackRef = useRef<HTMLDivElement | null>(null);
 
   const [savedPrefs] = useState(() =>
-    readSavedMusicPrefs(typeof localStorage !== "undefined" ? localStorage : null)
+    readEntryMusicPrefs(typeof localStorage !== "undefined" ? localStorage : null)
   );
   const [stickerPos, setStickerPos] = useState<StickerPosition>(() =>
     readSavedStickerPos(typeof localStorage !== "undefined" ? localStorage : null)
@@ -135,20 +136,6 @@ export function GlobalNewYearMusic() {
     });
 
     if (!allowPlay) {
-      // Warm-up silently during splash ONLY if user wants music on, so playback starts instantaneously on reveal
-      if (
-        !splashFinishedRef.current &&
-        userEnabledRef.current &&
-        pauseReasonsRef.current.size === 0 &&
-        !(typeof document !== "undefined" && document.hidden) &&
-        audio.paused
-      ) {
-        audio.muted = true;
-        audio.volume = 0;
-        void audio.play().catch(() => {});
-        return;
-      }
-
       if (!audio.paused) audio.pause();
       setPlaying(false);
       return;
@@ -157,10 +144,9 @@ export function GlobalNewYearMusic() {
     audio.muted = false;
     audio.volume = clampVolume(volumeRef.current);
     try {
-      if (audio.paused) {
+      if (audio.paused || !autoplayUnlockedRef.current) {
         await audio.play();
       }
-      // Some strict browsers auto-pause immediately when unmuting without a gesture; verify audible state
       if (!audio.paused && !audio.muted) {
         autoplayUnlockedRef.current = true;
         setPlaying(true);
@@ -168,10 +154,6 @@ export function GlobalNewYearMusic() {
         setPlaying(false);
       }
     } catch {
-      // Fallback: keep muted warm-up paused until first gesture unlocks audible playback
-      if (!audio.paused && audio.muted) {
-        audio.pause();
-      }
       setPlaying(false);
     }
   }, []);
@@ -252,10 +234,13 @@ export function GlobalNewYearMusic() {
 
     audio.loop = true;
     audio.preload = "auto";
+    audio.autoplay = userEnabledRef.current;
+    audio.muted = false;
     audio.volume = clampVolume(volumeRef.current);
 
     const onPlay = () => {
-      if (!audio.muted && userEnabledRef.current && splashFinishedRef.current) {
+      if (!audio.muted && userEnabledRef.current) {
+        autoplayUnlockedRef.current = true;
         setPlaying(true);
       }
     };
@@ -264,7 +249,6 @@ export function GlobalNewYearMusic() {
       if (
         !userExplicitlyPausedRef.current &&
         userEnabledRef.current &&
-        splashFinishedRef.current &&
         pauseReasonsRef.current.size === 0 &&
         !document.hidden
       ) {
@@ -273,10 +257,24 @@ export function GlobalNewYearMusic() {
     };
     const onError = () => setPlaying(false);
 
+    const onCanPlay = () => {
+      if (
+        audio.paused &&
+        !userExplicitlyPausedRef.current &&
+        userEnabledRef.current &&
+        pauseReasonsRef.current.size === 0 &&
+        !document.hidden
+      ) {
+        void syncPlayback();
+      }
+    };
+
     const onSplashFinished = () => {
       splashFinishedRef.current = true;
       setSplashFinished(true);
-      void syncPlayback();
+      if (audio.paused) {
+        void syncPlayback();
+      }
     };
 
     const onPauseReason = (event: Event) => {
@@ -313,30 +311,31 @@ export function GlobalNewYearMusic() {
       }
       if (event.target instanceof Node && panelRef.current?.contains(event.target)) return;
       if (pauseReasonsRef.current.size > 0 || document.hidden) return;
-      if (!splashFinishedRef.current) {
-        // Pre-unlock during splash while muted so reveal starts audibly immediately
-        audio.muted = true;
-        audio.volume = 0;
-        void audio.play().catch(() => {});
-        return;
-      }
       void syncPlayback();
     };
 
     audio.addEventListener("play", onPlay);
+    audio.addEventListener("playing", onPlay);
+    audio.addEventListener("loadeddata", onCanPlay);
+    audio.addEventListener("canplay", onCanPlay);
     audio.addEventListener("pause", onPause);
     audio.addEventListener("error", onError);
     window.addEventListener(SPLASH_EVENT, onSplashFinished);
     window.addEventListener("guli_music_pause_reason", onPauseReason);
     window.addEventListener(TOGGLE_EVENT, onToggleEvent);
+    window.addEventListener("pageshow", onCanPlay);
+    window.addEventListener("focus", onCanPlay);
     document.addEventListener("visibilitychange", onVisibility);
     document.addEventListener("pointerdown", onFirstUnlockGesture, true);
+    document.addEventListener("pointerup", onFirstUnlockGesture, true);
+    document.addEventListener("mousedown", onFirstUnlockGesture, true);
     document.addEventListener("touchstart", onFirstUnlockGesture, true);
     document.addEventListener("touchend", onFirstUnlockGesture, true);
     document.addEventListener("click", onFirstUnlockGesture, true);
     document.addEventListener("keydown", onFirstUnlockGesture, true);
+    document.addEventListener("wheel", onFirstUnlockGesture, { capture: true, passive: true });
 
-    // Attempt immediate pre-warm / autoplay on entry
+    // Attempt immediate audible autoplay on entry
     void syncPlayback();
 
     const splashSafetyTimer = window.setTimeout(() => {
@@ -348,17 +347,25 @@ export function GlobalNewYearMusic() {
     return () => {
       window.clearTimeout(splashSafetyTimer);
       audio.removeEventListener("play", onPlay);
+      audio.removeEventListener("playing", onPlay);
+      audio.removeEventListener("loadeddata", onCanPlay);
+      audio.removeEventListener("canplay", onCanPlay);
       audio.removeEventListener("pause", onPause);
       audio.removeEventListener("error", onError);
       window.removeEventListener(SPLASH_EVENT, onSplashFinished);
       window.removeEventListener("guli_music_pause_reason", onPauseReason);
       window.removeEventListener(TOGGLE_EVENT, onToggleEvent);
+      window.removeEventListener("pageshow", onCanPlay);
+      window.removeEventListener("focus", onCanPlay);
       document.removeEventListener("visibilitychange", onVisibility);
       document.removeEventListener("pointerdown", onFirstUnlockGesture, true);
+      document.removeEventListener("pointerup", onFirstUnlockGesture, true);
+      document.removeEventListener("mousedown", onFirstUnlockGesture, true);
       document.removeEventListener("touchstart", onFirstUnlockGesture, true);
       document.removeEventListener("touchend", onFirstUnlockGesture, true);
       document.removeEventListener("click", onFirstUnlockGesture, true);
       document.removeEventListener("keydown", onFirstUnlockGesture, true);
+      document.removeEventListener("wheel", onFirstUnlockGesture, true);
     };
   }, [handleToggleSound, syncPlayback]);
 
@@ -440,6 +447,10 @@ export function GlobalNewYearMusic() {
     if (event.button !== 0 && event.pointerType === "mouse") return;
     event.stopPropagation();
 
+    if (userEnabledRef.current && !userExplicitlyPausedRef.current && audioRef.current?.paused) {
+      void syncPlayback();
+    }
+
     if (snapTimerRef.current !== null) {
       window.clearTimeout(snapTimerRef.current);
       snapTimerRef.current = null;
@@ -498,6 +509,14 @@ export function GlobalNewYearMusic() {
   };
 
   const finishTriggerDrag = (event: React.PointerEvent<HTMLButtonElement>) => {
+    if (
+      userEnabledRef.current &&
+      !userExplicitlyPausedRef.current &&
+      (audioRef.current?.paused || !autoplayUnlockedRef.current)
+    ) {
+      void syncPlayback();
+    }
+
     const drag = triggerDragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
     triggerDragRef.current = null;
@@ -598,6 +617,14 @@ export function GlobalNewYearMusic() {
   const isAudiblyActive = userEnabled && volume > 0 && playing;
   const isMuted = !userEnabled || volume === 0;
   const isContextHidden = !splashFinished || pauseReasonCount > 0 || pageHidden;
+  const snowActive = shouldSnowfallRender({
+    splashFinished,
+    isAudiblyActive,
+    userEnabled,
+    volume,
+    pauseReasonCount,
+    pageHidden,
+  });
 
   const clampedIdleTop = clampStickerPosition({
     left: stickerPos.side === "left" ? STICKER_EDGE_MARGIN : viewportSize.width - STICKER_TRIGGER_SIZE - STICKER_EDGE_MARGIN,
@@ -644,12 +671,12 @@ export function GlobalNewYearMusic() {
 
   return (
     <>
-      <audio ref={audioRef} src={MUSIC_SRC} preload="auto" loop />
-      <SnowfallOverlay active={isAudiblyActive && !isContextHidden} />
+      <audio ref={audioRef} src={MUSIC_SRC} preload="auto" loop playsInline />
+      <SnowfallOverlay active={snowActive} forceLightTheme={!splashFinished} />
       <div
         ref={panelRef}
         style={containerStyle}
-        className={`guliGlobalMusic${stickerPos.side === "left" ? " isSideLeft" : " isSideRight"}${expanded && dockPlacement.openUpward ? " isOpenUpward" : ""}${isDragging ? " isDragging" : ""}${isSnapping ? " isSnapping" : ""}${isAudiblyActive ? " isPlaying" : ""}${isMuted ? " isMuted" : ""}${expanded ? " isExpanded" : ""}${isContextHidden ? " isHidden" : ""}`}
+        className={`guliGlobalMusic${stickerPos.side === "left" ? " isSideLeft" : " isSideRight"}${expanded && dockPlacement.openUpward ? " isOpenUpward" : ""}${isDragging ? " isDragging" : ""}${isSnapping ? " isSnapping" : ""}${isAudiblyActive ? " isPlaying" : !isMuted ? " isWaitingUnlock" : ""}${isMuted ? " isMuted" : ""}${expanded ? " isExpanded" : ""}${isContextHidden ? " isHidden" : ""}`}
         role="region"
         aria-label="Musiqa boshqaruvi"
         onPointerDown={(event) => event.stopPropagation()}
@@ -665,7 +692,11 @@ export function GlobalNewYearMusic() {
             onClick={() => {
               if (suppressNextClickRef.current) return;
               // If autoplay was waiting for first tap and user tapped the music sticker, start audibly too
-              if (userEnabledRef.current && !userExplicitlyPausedRef.current && audioRef.current?.paused) {
+              if (
+                userEnabledRef.current &&
+                !userExplicitlyPausedRef.current &&
+                (audioRef.current?.paused || !autoplayUnlockedRef.current)
+              ) {
                 void syncPlayback();
               }
               setExpanded(true);

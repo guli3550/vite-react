@@ -12,6 +12,7 @@ import {
   computeExpandedDockTop,
   computeVerticalSliderValue,
   nextToggleState,
+  readEntryMusicPrefs,
   readSavedMusicPrefs,
   readSavedStickerPos,
   saveMusicPrefs,
@@ -108,6 +109,18 @@ describe("musicPlayerLogic playback state & user toggle", () => {
       }),
       true
     );
+
+    // Starts immediately on entry even before splash finishes
+    assert.equal(
+      shouldBackgroundMusicPlay({
+        splashFinished: false,
+        userEnabled: true,
+        pauseReasonsCount: 0,
+        pageHidden: false,
+        volume: 0.45,
+      }),
+      true
+    );
   });
 
   it("toggles cleanly and restores audible volume when turning back on from 0%", () => {
@@ -134,6 +147,17 @@ describe("musicPlayerLogic playback state & user toggle", () => {
     assert.deepEqual(readSavedMusicPrefs(storage), {
       enabled: false,
       volume: 0.28,
+    });
+
+    // Fresh entry to Guli Market re-enables autoplay with preserved audible volume
+    assert.deepEqual(readEntryMusicPrefs(storage), {
+      enabled: true,
+      volume: 0.28,
+    });
+    saveMusicPrefs(storage, { enabled: false, volume: 0 });
+    assert.deepEqual(readEntryMusicPrefs(storage), {
+      enabled: true,
+      volume: DEFAULT_BGM_VOLUME,
     });
   });
 });

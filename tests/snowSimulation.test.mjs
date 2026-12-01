@@ -7,6 +7,7 @@ import {
   computeWindVelocity,
   createSnowflake,
   resolveSnowPalette,
+  shouldSnowfallRender,
   stepSnowflake,
 } from "../src/utils/snowSimulation.ts";
 
@@ -29,9 +30,16 @@ describe("snowSimulation density, opacity envelope, and delta safety", () => {
     assert.equal(clampSnowDelta(Number.NaN), 0);
   });
 
-  it("fades snow in smoothly when music starts and fades out gracefully when paused", () => {
+  it("fades snow in gradually when active and fades out gracefully when paused", () => {
     let opacity = 0;
-    for (let i = 0; i < 60; i++) {
+    // After ~0.5s (30 frames), snow is still gently emerging
+    for (let i = 0; i < 30; i++) {
+      opacity = computeSnowMasterOpacity(opacity, true, 0.016);
+    }
+    assert.ok(opacity > 0.2 && opacity < 0.45);
+
+    // By ~1.8s (115 frames total), snow reaches full opacity smoothly
+    for (let i = 0; i < 85; i++) {
       opacity = computeSnowMasterOpacity(opacity, true, 0.016);
     }
     assert.equal(opacity, 1);
@@ -44,6 +52,56 @@ describe("snowSimulation density, opacity envelope, and delta safety", () => {
       opacity = computeSnowMasterOpacity(opacity, false, 0.05);
     }
     assert.equal(opacity, 0);
+  });
+
+  it("renders snow on the loading splash screen and syncs with active playback afterward", () => {
+    assert.equal(
+      shouldSnowfallRender({
+        splashFinished: false,
+        isAudiblyActive: false,
+        userEnabled: true,
+        volume: 0.45,
+        pauseReasonCount: 0,
+        pageHidden: false,
+      }),
+      true
+    );
+
+    assert.equal(
+      shouldSnowfallRender({
+        splashFinished: true,
+        isAudiblyActive: true,
+        userEnabled: true,
+        volume: 0.45,
+        pauseReasonCount: 0,
+        pageHidden: false,
+      }),
+      true
+    );
+
+    assert.equal(
+      shouldSnowfallRender({
+        splashFinished: true,
+        isAudiblyActive: false,
+        userEnabled: true,
+        volume: 0.45,
+        pauseReasonCount: 0,
+        pageHidden: false,
+      }),
+      false
+    );
+
+    assert.equal(
+      shouldSnowfallRender({
+        splashFinished: false,
+        isAudiblyActive: false,
+        userEnabled: true,
+        volume: 0.45,
+        pauseReasonCount: 0,
+        pageHidden: true,
+      }),
+      false
+    );
   });
 });
 

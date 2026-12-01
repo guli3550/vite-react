@@ -13,6 +13,7 @@ import "./SnowfallOverlay.css";
 
 interface SnowfallOverlayProps {
   active: boolean;
+  forceLightTheme?: boolean;
 }
 
 interface SpriteSet {
@@ -20,8 +21,8 @@ interface SpriteSet {
   crystal: HTMLCanvasElement;
 }
 
-function getDocumentTheme(): SnowTheme {
-  if (typeof document === "undefined") return "light";
+function getDocumentTheme(forceLight = false): SnowTheme {
+  if (forceLight || typeof document === "undefined") return "light";
   return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
 }
 
@@ -88,9 +89,10 @@ function buildSnowSprites(palette: SnowPalette): SpriteSet {
   return { glow, crystal };
 }
 
-export function SnowfallOverlay({ active }: SnowfallOverlayProps) {
+export function SnowfallOverlay({ active, forceLightTheme = false }: SnowfallOverlayProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const activeRef = useRef(active);
+  const forceLightRef = useRef(forceLightTheme);
   const masterOpacityRef = useRef(0);
   const flakesRef = useRef<Snowflake[]>([]);
   const spritesRef = useRef<SpriteSet | null>(null);
@@ -104,6 +106,13 @@ export function SnowfallOverlay({ active }: SnowfallOverlayProps) {
     activeRef.current = active;
   }, [active]);
 
+  useEffect(() => {
+    forceLightRef.current = forceLightTheme;
+    if (typeof document !== "undefined") {
+      spritesRef.current = buildSnowSprites(resolveSnowPalette(getDocumentTheme(forceLightTheme)));
+    }
+  }, [forceLightTheme]);
+
   // Setup canvas dimensions, theme sprite cache, and reduced-motion detection
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -112,7 +121,9 @@ export function SnowfallOverlay({ active }: SnowfallOverlayProps) {
     reducedMotionRef.current = Boolean(motionQuery?.matches);
 
     const refreshSprites = () => {
-      spritesRef.current = buildSnowSprites(resolveSnowPalette(getDocumentTheme()));
+      spritesRef.current = buildSnowSprites(
+        resolveSnowPalette(getDocumentTheme(forceLightRef.current))
+      );
     };
     refreshSprites();
 
@@ -178,10 +189,6 @@ export function SnowfallOverlay({ active }: SnowfallOverlayProps) {
     if (typeof window === "undefined") return;
     if (!active && masterOpacityRef.current <= 0) return;
 
-    if (active && masterOpacityRef.current <= 0) {
-      masterOpacityRef.current = 0.25;
-    }
-
     if (flakesRef.current.length === 0) {
       const { width, height } = sizeRef.current;
       const count = computeFlakeCount(width, height);
@@ -231,12 +238,14 @@ export function SnowfallOverlay({ active }: SnowfallOverlayProps) {
 
       const flakes = flakesRef.current;
       const timeSec = timeSecRef.current;
+      const easedMasterOpacity =
+        nextOpacity * nextOpacity * (3 - 2 * nextOpacity);
 
       for (let i = 0; i < flakes.length; i++) {
         const flake = flakes[i];
         stepSnowflake(flake, motionDt, timeSec, width, height);
 
-        const drawAlpha = flake.alpha * nextOpacity;
+        const drawAlpha = flake.alpha * easedMasterOpacity;
         if (drawAlpha <= 0.01) continue;
 
         ctx.globalAlpha = drawAlpha;

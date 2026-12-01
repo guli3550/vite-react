@@ -16,8 +16,12 @@
   transition: opacity 0.3s ease;
 }
 
-/* Hide cleanly while Splash, Reels, Chat, Settings Hub, or Modals are active */
-body:has(.guliSplash) .guliSnowCanvas,
+/* Float gracefully over the loading splash screen (z-index: 999999) */
+body:has(.guliSplash) .guliSnowCanvas {
+  z-index: 1000000;
+}
+
+/* Hide cleanly while Reels, Chat, Settings Hub, or Modals are active */
 body:has(.reelsPageActive) .guliSnowCanvas,
 body:has(.chatPageActive) .guliSnowCanvas,
 body:has(.profileSettingsPage) .guliSnowCanvas,

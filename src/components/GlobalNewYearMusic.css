@@ -161,6 +161,11 @@ html[data-theme="dark"] .guliGlobalMusic.isPlaying .guliMusicTrigger {
   }
 }
 
+.guliGlobalMusic.isWaitingUnlock .guliMusicTrigger {
+  border-color: var(--gm-border-strong);
+  color: var(--gm-accent);
+}
+
 .guliGlobalMusic.isMuted .guliMusicTrigger {
   background: var(--gm-surface);
   border-color: var(--gm-border);
