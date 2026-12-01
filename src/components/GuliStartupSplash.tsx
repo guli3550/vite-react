@@ -20,6 +20,7 @@ export function GuliStartupSplash() {
   const initial = getStartupProgressState();
   const [mounted, setMounted] = useState(true);
   const [musicEnabled, setMusicEnabled] = useState(false);
+  const [musicNeedsTap, setMusicNeedsTap] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [targetProgress, setTargetProgress] = useState(() => Math.max(15, initial.progress));
   const [progress, setProgress] = useState(() => Math.max(12, Math.min(100, initial.progress || 12)));
@@ -92,6 +93,39 @@ export function GuliStartupSplash() {
     };
   }, [targetProgress, progress, mountedAt]);
 
+  // Attempt autoplay when GULI opens. Browsers may block audible autoplay;
+  // if blocked, reveal the tap-to-play fallback without delaying the splash.
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    let active = true;
+    audio.volume = 0.45;
+    audio.loop = true;
+    audio.preload = "auto";
+
+    void audio.play().then(() => {
+      if (!active) {
+        audio.pause();
+        audio.currentTime = 0;
+        return;
+      }
+      setMusicEnabled(true);
+      setMusicNeedsTap(false);
+    }).catch(() => {
+      if (active) {
+        setMusicEnabled(false);
+        setMusicNeedsTap(true);
+      }
+    });
+
+    return () => {
+      active = false;
+      audio.pause();
+      audio.currentTime = 0;
+    };
+  }, []);
+
   const toggleMusic = async () => {
     const audio = audioRef.current;
     if (!audio) return;
@@ -104,8 +138,10 @@ export function GuliStartupSplash() {
     try {
       await audio.play();
       setMusicEnabled(true);
+      setMusicNeedsTap(false);
     } catch {
       setMusicEnabled(false);
+      setMusicNeedsTap(true);
     }
   };
 
@@ -133,7 +169,7 @@ export function GuliStartupSplash() {
       <audio
         ref={audioRef}
         src="/audio/gulii-market-new-year.mp3"
-        preload="none"
+        preload="auto"
         loop
       />
 
@@ -161,7 +197,7 @@ export function GuliStartupSplash() {
           aria-pressed={musicEnabled}
         >
           <span aria-hidden="true">{musicEnabled ? "♫" : "♪"}</span>
-          <span>{musicEnabled ? "Musiqa yoqildi · O‘chirish" : "Yangi yil musiqasini tinglash"}</span>
+          <span>{musicEnabled ? "Musiqani o‘chirish" : musicNeedsTap ? "Musiqani yoqish" : "Yangi yil musiqasi"}</span>
         </button>
 
         <div className="guliSplashBenefits">
