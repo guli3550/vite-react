@@ -18,9 +18,9 @@ function safeEqual(a, b) {
 function customerChatIdFromSubject(subject) {
   const value = String(subject || "").trim().toLowerCase();
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value)) return null;
-  const digest = crypto.createHash("sha256").update("guli-chat-customer:" + value).digest();
-  const offset = Number(digest.readBigUInt64BE(0) % 4000000000000000n);
-  const id = -(4000000000000000 + offset);
+  const compact = value.replace(/-/g, "");
+  const prefix = Number.parseInt(compact.slice(0, 12), 16);
+  const id = -(4000000000000000 + prefix);
   return Number.isSafeInteger(id) ? id : null;
 }
 
