@@ -114,8 +114,10 @@ export function getChatAuthHeaders(role?: "customer" | "admin"): Record<string, 
   const linkedToken = String(localStorage.getItem(LINKED_TOKEN_KEY) || "").trim();
   const accessToken = String(localStorage.getItem("guli_access_token") || "").trim();
   const guestToken = String(localStorage.getItem(GUEST_TOKEN_KEY) || "").trim();
-  if (linkedToken) headers["X-Guli-Linked-Token"] = linkedToken;
-  else if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  // Prefer the canonical Telegram-authenticated customer JWT over an old
+  // browser-link token so the header identity matches the active account.
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  else if (linkedToken) headers["X-Guli-Linked-Token"] = linkedToken;
   else if (guestToken) headers["X-Guli-Guest-Token"] = guestToken;
   return headers;
 }
@@ -152,6 +154,13 @@ export async function ensureGuestChatSession(): Promise<{ guestId: string; token
   if (window.location.pathname.replace(/\/$/, "") === "/admin") return null;
   const tgInit = String((window as any).Telegram?.WebApp?.initData || "");
   if (tgInit) return null;
+  // A browser session created by the existing Telegram bot /start flow is
+  // already a customer session; never mint a guest identity for it.
+  const accessToken = String(localStorage.getItem("guli_access_token") || "").trim();
+  try {
+    const authUser = JSON.parse(localStorage.getItem("guli_auth_user") || "{}");
+    if (accessToken && Number.isSafeInteger(Number(authUser?.telegram_id)) && Number(authUser.telegram_id) > 0) return null;
+  } catch {}
   const linkedId = String(localStorage.getItem(LINKED_ID_KEY) || "").trim();
   const linkedToken = String(localStorage.getItem(LINKED_TOKEN_KEY) || "").trim();
   if (linkedId && linkedToken) return null;
@@ -176,12 +185,18 @@ export async function ensureGuestChatSession(): Promise<{ guestId: string; token
 }
 
 export function resolveBackendCustomerId(user?: { id?: number | string }): string {
-  if (user?.id !== undefined && user?.id !== null && String(user.id).trim() && String(user.id) !== "guest-user") {
-    return String(user.id);
-  }
   if (typeof window !== "undefined") {
+    // Chat rows use Telegram's numeric ID (the same key used by the bot and
+    // chat_messages.telegram_id), never the canonical users.id UUID.
+    const suppliedId = String(user?.id ?? "").trim();
+    if (/^\d+$/.test(suppliedId) && Number(suppliedId) > 0) return suppliedId;
     const tgUserId = (window as any).Telegram?.WebApp?.initDataUnsafe?.user?.id;
-    if (tgUserId) return String(tgUserId);
+    if (tgUserId && Number.isSafeInteger(Number(tgUserId)) && Number(tgUserId) > 0) return String(tgUserId);
+    try {
+      const authUser = JSON.parse(localStorage.getItem("guli_auth_user") || "{}");
+      const telegramId = String(authUser?.telegram_id ?? "").trim();
+      if (/^\d+$/.test(telegramId) && Number(telegramId) > 0) return telegramId;
+    } catch {}
     const linkedId = String(localStorage.getItem(LINKED_ID_KEY) || "").trim();
     if (/^\d+$/.test(linkedId)) return linkedId;
     const storedGuest = Number(localStorage.getItem(GUEST_ID_KEY) || 0);

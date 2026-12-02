@@ -26,6 +26,7 @@ import { type Language } from "../utils/translations";
 import {
   type ChatMessage,
   getStoredChatMessages,
+  resolveBackendCustomerId,
   sendUserMessage,
   markMessagesAsRead,
   subscribeToChat,
@@ -103,7 +104,9 @@ export function OnlineChatView({
   user,
   onShowToast,
 }: OnlineChatViewProps) {
-  const userId = user?.id ? String(user.id) : "guest-user";
+  // In browser mode, recover the verified Telegram ID from the existing
+  // bot-authenticated customer session instead of treating the customer as a guest.
+  const userId = user?.id ? String(user.id) : resolveBackendCustomerId();
   const [messages, setMessages] = useState<ChatMessage[]>(() =>
     getStoredChatMessages(userId)
   );
