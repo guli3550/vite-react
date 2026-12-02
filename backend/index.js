@@ -1,6 +1,7 @@
 const express = require("express");
 const cors = require("cors");
 const crypto = require("crypto");
+const { uploadMedia, deleteMedia } = require("./r2StorageRuntime");
 const { createClient } = require("@supabase/supabase-js");
 let sharp = null;
 try {
@@ -421,27 +422,15 @@ app.post("/api/admin/upload-image", requireAdmin, async (req, res) => {
       return res.status(413).json({ success: false, message: "Rasm hajmi juda katta" });
     }
 
-    const bucket = "product-images";
-    const existing = await supabase.storage.getBucket(bucket);
-    if (existing.error) {
-      const created = await supabase.storage.createBucket(bucket, {
-        public: true,
-        allowedMimeTypes: ["image/*"],
-        fileSizeLimit: "3MB",
-      });
-      if (created.error && !/already exists|duplicate/i.test(created.error.message || "")) {
-        throw created.error;
-      }
-    }
-
+    // Product images go to Cloudflare R2. Banner uploads deliberately retain
+    // their existing Supabase path; this change is product-only.
     const cleanFolder = folder === "banners" ? "banners" : "products";
     const baseName = `${cleanFolder}/${Date.now()}-${crypto.randomBytes(6).toString("hex")}`;
     const inputBuffer = Buffer.from(data, "base64");
-
-    // Server-side normalization: create responsive WebP derivatives once.
-    // Keep the 1600px URL as the backward-compatible primary image.
     const widths = [400, 800, 1600];
     const variants = {};
+    const uploadedR2Paths = [];
+
     for (const width of widths) {
       const optimizedBuffer = await sharp(inputBuffer, { limitInputPixels: 40_000_000 })
         .rotate()
@@ -450,15 +439,41 @@ app.post("/api/admin/upload-image", requireAdmin, async (req, res) => {
         .toBuffer();
 
       const variantPath = `${baseName}-${width}.webp`;
-      const { error } = await supabase.storage.from(bucket).upload(variantPath, optimizedBuffer, {
-        contentType: "image/webp",
-        cacheControl: "31536000",
-        upsert: false,
-      });
-      if (error) throw error;
-
-      const { data: variantPublic } = supabase.storage.from(bucket).getPublicUrl(variantPath);
-      variants[width] = variantPublic.publicUrl;
+      if (cleanFolder === "products") {
+        try {
+          const uploaded = await uploadMedia("product-images", variantPath, optimizedBuffer, {
+            contentType: "image/webp",
+            cacheControl: "public, max-age=31536000, immutable",
+          });
+          variants[width] = uploaded.url;
+          uploadedR2Paths.push(variantPath);
+        } catch (uploadError) {
+          await Promise.allSettled(uploadedR2Paths.map((path) => deleteMedia("product-images", path)));
+          throw uploadError;
+        }
+      } else {
+        // Preserve the existing banner uploader and storage behavior.
+        const bucket = "product-images";
+        const existing = await supabase.storage.getBucket(bucket);
+        if (existing.error) {
+          const created = await supabase.storage.createBucket(bucket, {
+            public: true,
+            allowedMimeTypes: ["image/*"],
+            fileSizeLimit: "3MB",
+          });
+          if (created.error && !/already exists|duplicate/i.test(created.error.message || "")) {
+            throw created.error;
+          }
+        }
+        const { error } = await supabase.storage.from(bucket).upload(variantPath, optimizedBuffer, {
+          contentType: "image/webp",
+          cacheControl: "31536000",
+          upsert: false,
+        });
+        if (error) throw error;
+        const { data: variantPublic } = supabase.storage.from(bucket).getPublicUrl(variantPath);
+        variants[width] = variantPublic.publicUrl;
+      }
     }
 
     res.json({
