@@ -678,11 +678,18 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
         }
       }
     } catch {}
+    // The Telegram bot login can populate telegramUser.photo_url even when
+    // the canonical auth profile has not yet received its avatar fields.
+    // Use that same R2-backed Telegram avatar as a final server-side fallback.
     const serverCandidate = String(
-      canonicalAvatar || authUser?.telegram_photo_url || authUser?.avatar_url || ""
+      canonicalAvatar ||
+      authUser?.telegram_photo_url ||
+      authUser?.avatar_url ||
+      telegramUser?.photo_url ||
+      ""
     );
     return isR2AvatarUrl(serverCandidate) ? serverCandidate : "";
-  }, [canonicalAvatar, authUser?.telegram_photo_url, authUser?.avatar_url, userKey]);
+  }, [canonicalAvatar, authUser?.telegram_photo_url, authUser?.avatar_url, telegramUser?.photo_url, userKey]);
 
   const [currentAvatar, setCurrentAvatar] = useState<string>(() => resolveEffectiveAvatar());
   const [editAvatar, setEditAvatar] = useState<string>(() => resolveEffectiveAvatar());
