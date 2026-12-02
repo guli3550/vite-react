@@ -42,7 +42,7 @@ async function listProductObjects(storage) {
       const entries = Array.isArray(data) ? data : [];
       for (const entry of entries) {
         const name = String(entry?.name || "");
-        if (!name || name === "." || name === ".." || name.includes("\\") || /[\\u0000-\\u001f\\u007f]/.test(name)) {
+        if (!name || name === "." || name === ".." || name.includes("\\") || /[\u0000-\u001f\u007f]/.test(name)) {
           throw new Error("Unsafe product image object name");
         }
         if (isFolder(entry)) {
