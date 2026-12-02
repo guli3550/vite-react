@@ -25,7 +25,9 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - name: Install backend dependencies
-        run: npm ci --prefix backend
+        # This isolated migration runner uses package.json directly because the
+        # repository's backend lockfile is currently out of sync with package.json.
+        run: npm install --prefix backend --no-package-lock --no-audit --no-fund
       - name: Inventory or copy product images
         working-directory: backend
         env:
