@@ -1274,7 +1274,16 @@ app.post("/api/chat/messages", async (req, res) => {
 
     res.status(201).json({ success: true, data });
   } catch (error) {
-    res.status(500).json({ success: false, message: "Xabar yuborishda xatolik" });
+    // Keep the customer-facing response generic, but retain the database error
+    // in Render logs so queued chat messages can be diagnosed without exposing
+    // schema or infrastructure details to the browser.
+    console.error("[Chat] customer message persistence failed", {
+      code: error?.code || null,
+      message: String(error?.message || "unknown").slice(0, 500),
+      details: String(error?.details || "").slice(0, 500),
+      hint: String(error?.hint || "").slice(0, 300),
+    });
+    res.status(500).json({ success: false, message: "Xabar yuborishda xatolik", code: "CHAT_MESSAGE_PERSIST_FAILED" });
   }
 });
 
