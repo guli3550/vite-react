@@ -31,9 +31,11 @@ export function isAdminWebPushSupported(): boolean {
 }
 
 async function adminApi<T>(path: string, token: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(adminHeaders(token, Boolean(init.body)));
+  new Headers(init.headers || {}).forEach((value, key) => headers.set(key, value));
   const response = await fetch(buildApiUrl(path), {
     ...init,
-    headers: { ...adminHeaders(token, Boolean(init.body)), ...(init.headers || {}) },
+    headers,
     cache: "no-store",
   });
   const result = await response.json().catch(() => null);
