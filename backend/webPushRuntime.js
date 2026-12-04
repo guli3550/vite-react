@@ -81,6 +81,34 @@ function identity(req) {
   }
   return null;
 }
+function adminAuthorized(req) {
+  const header=String(req.headers.authorization||"");
+  if(!header.startsWith("Bearer ")||!process.env.ADMIN_SECRET) return false;
+  try {
+    const [body,sig]=header.slice(7).trim().split(".");
+    if(!body||!sig) return false;
+    const expected=crypto.createHmac("sha256",String(process.env.ADMIN_SECRET).trim()).update(body).digest("base64url");
+    if(!eq(sig,expected)) return false;
+    const claims=JSON.parse(Buffer.from(body,"base64url").toString("utf8"));
+    return claims.role==="admin"&&Number(claims.exp)>Date.now();
+  } catch { return false; }
+}
+function adminPayload(req) {
+  const header=String(req.headers.authorization||"");
+  if(!header.startsWith("Bearer ")||!process.env.ADMIN_SECRET) return null;
+  try {
+    const [body,sig]=header.slice(7).trim().split(".");
+    const expected=crypto.createHmac("sha256",String(process.env.ADMIN_SECRET).trim()).update(body).digest("base64url");
+    if(!body||!sig||!eq(sig,expected)) return null;
+    const claims=JSON.parse(Buffer.from(body,"base64url").toString("utf8"));
+    return claims.role==="admin"&&Number(claims.exp)>Date.now()?claims:null;
+  } catch { return null; }
+}
+const ADMIN_SUBSCRIBER_ID="admin";
+async function queueAdminPush(eventId,notification) {
+  if(!globalThis.__GULI_WEB_PUSH_NOTIFY__) return {queued:false,reason:"not_configured"};
+  return globalThis.__GULI_WEB_PUSH_NOTIFY__({subscriberId:ADMIN_SUBSCRIBER_ID,eventId,notification});
+}
 function valid(s) {
   try { return new URL(s.endpoint).protocol==="https:" && String(s.endpoint).length<=2048 && dec(s.keys.p256dh).length===65 && dec(s.keys.auth).length===16; }
   catch { return false; }
@@ -89,13 +117,59 @@ install("get","/api/web-push/vapid-public-key",(req,res)=>{
   if(!PUB||!PRIV) return res.status(503).json({success:false,code:"WEB_PUSH_NOT_CONFIGURED"});
   res.set("Cache-Control","public, max-age=300").json({success:true,data:{publicKey:PUB}});
 });
+install("get","/api/admin/web-push/status",async(req,res)=>{
+  if(!adminAuthorized(req)) return res.status(401).json({success:false,message:"Admin sessiyasi tasdiqlanmadi."});
+  try {
+    const {data,error}=await db().from("web_push_subscriptions").select("id").eq("subscriber_id",ADMIN_SUBSCRIBER_ID).eq("auth_type","admin").limit(50);
+    if(error) throw error;
+    res.json({success:true,data:{devices:(data||[]).length,subscribed:(data||[]).length>0}});
+  } catch(e) { console.error("[Admin WebPush status]",e.message); res.status(500).json({success:false,message:"Admin push holatini olishda xatolik."}); }
+});
+install("post","/api/admin/web-push/subscribe",async(req,res)=>{
+  if(!adminAuthorized(req)) return res.status(401).json({success:false,message:"Admin sessiyasi tasdiqlanmadi."});
+  const s=req.body&&req.body.subscription;
+  if(!valid(s)) return res.status(400).json({success:false,message:"Push obunasi noto‘g‘ri."});
+  try {
+    const endpoint=new URL(s.endpoint).href;
+    const {error}=await db().from("web_push_subscriptions").upsert({
+      subscriber_id:ADMIN_SUBSCRIBER_ID,auth_type:"admin",endpoint,
+      p256dh:s.keys.p256dh,auth:s.keys.auth,
+      expiration_time:s.expirationTime?new Date(s.expirationTime).toISOString():null,
+      user_agent:String(req.headers["user-agent"]||"").slice(0,500),
+      updated_at:new Date().toISOString(),last_seen_at:new Date().toISOString()
+    },{onConflict:"subscriber_id,endpoint"});
+    if(error) throw error;
+    res.status(201).json({success:true});
+  } catch(e) { console.error("[Admin WebPush subscribe]",e.message); res.status(500).json({success:false,message:"Admin qurilmasini ro‘yxatdan o‘tkazib bo‘lmadi."}); }
+});
+install("delete","/api/admin/web-push/subscribe",async(req,res)=>{
+  if(!adminAuthorized(req)) return res.status(401).json({success:false,message:"Admin sessiyasi tasdiqlanmadi."});
+  const endpoint=String(req.body&&req.body.endpoint||"");
+  if(!endpoint||endpoint.length>2048) return res.status(400).json({success:false});
+  try {
+    const {error}=await db().from("web_push_subscriptions").delete().eq("subscriber_id",ADMIN_SUBSCRIBER_ID).eq("endpoint",endpoint);
+    if(error) throw error;
+    res.json({success:true});
+  } catch(e) { console.error("[Admin WebPush unsubscribe]",e.message); res.status(500).json({success:false}); }
+});
+install("post","/api/admin/web-push/test",async(req,res)=>{
+  if(!adminAuthorized(req)) return res.status(401).json({success:false,message:"Admin sessiyasi tasdiqlanmadi."});
+  const result=await queueAdminPush("admin-test:"+crypto.randomUUID(),{
+    title:"GULI MARKET — test bildirishnomasi",
+    body:"Admin qurilmangiz Web Push xabarlarini qabul qilishga tayyor! 🌸",
+    url:"/admin",
+    tag:"guli-admin-push-test"
+  });
+  if(!result?.queued) return res.status(502).json({success:false,message:"Test bildirishnomasi navbatga qo‘yilmadi."});
+  res.json({success:true,message:"Test bildirishnomasi yuborish navbatiga qo‘yildi."});
+});
 install("post","/api/web-push/subscribe",async(req,res)=>{
   const who=identity(req), s=req.body&&req.body.subscription;
   if(!who) return res.status(401).json({success:false,message:"Mijoz sessiyasi tasdiqlanmadi."});
   if(!valid(s)) return res.status(400).json({success:false,message:"Push obunasi noto‘g‘ri."});
   try {
     const endpoint=new URL(s.endpoint).href;
-    const existing=await db().from("web_push_subscriptions").select("id,subscriber_id").eq("endpoint",endpoint).maybeSingle();
+    const existing=await db().from("web_push_subscriptions") .select("id,subscriber_id").eq("endpoint",endpoint).eq("subscriber_id",who.id).maybeSingle();
     if(existing.error) throw existing.error;
     if(existing.data && String(existing.data.subscriber_id)!==who.id) return res.status(409).json({success:false,message:"Bu brauzer obunasi boshqa mijoz akkauntiga bog‘langan."});
     if(!existing.data) {
@@ -107,7 +181,7 @@ install("post","/api/web-push/subscribe",async(req,res)=>{
       subscriber_id:who.id,auth_type:who.type,endpoint,
       p256dh:s.keys.p256dh,auth:s.keys.auth,expiration_time:s.expirationTime?new Date(s.expirationTime).toISOString():null,
       user_agent:String(req.headers["user-agent"]||"").slice(0,500),updated_at:new Date().toISOString(),last_seen_at:new Date().toISOString()
-    },{onConflict:"endpoint"});
+    },{onConflict:"subscriber_id,endpoint"});
     if(error) throw error;
     res.status(201).json({success:true});
   } catch(e) { console.error("[WebPush subscribe]",e.message); res.status(500).json({success:false,message:"Obunani saqlab bo‘lmadi."}); }
@@ -175,6 +249,33 @@ function pushOrderUpdate(req,res,next) {
   };
   next();
 }
+const originalPost = express.application.post;
+express.application.post = function webPushAdminOrderRoute(path, ...handlers) {
+  if (path === "/api/orders" && handlers.length) {
+    const wrapped = handlers.map((handler, index) => {
+      if (index !== handlers.length - 1) return handler;
+      return async function notifyAdminOnNewOrder(req,res,next) {
+        const originalJson=res.json.bind(res);
+        res.json=function(body) {
+          if(body&&body.success&&body.data&&Number(res.statusCode||200)<400) {
+            const order=body.data;
+            const orderNo=String(order.order_number||order.id||"");
+            Promise.resolve(queueAdminPush("admin-new-order:"+orderNo+":"+String(order.created_at||Date.now()),{
+              title:"GULI MARKET — yangi buyurtma 🛍️",
+              body:"Buyurtma № "+orderNo+" • "+Math.round(Number(order.total||0)).toLocaleString("uz-UZ")+" so‘m",
+              url:"/admin",
+              tag:"guli-admin-order-"+orderNo
+            })).catch(e=>console.warn("[Admin WebPush order]",e.message));
+          }
+          return originalJson(body);
+        };
+        return handler(req,res,next);
+      };
+    });
+    return originalPost.call(this,path,...wrapped);
+  }
+  return originalPost.call(this,path,...handlers);
+};
 const originalPut = express.application.put;
 express.application.put = function webPushOrderRoute(path, ...handlers) {
   if (path === "/api/admin/orders/:id" || path === "/api/admin/orders/:id/payment") {
