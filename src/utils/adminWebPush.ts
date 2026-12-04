@@ -52,7 +52,7 @@ export async function getAdminWebPushStatus(token: string): Promise<AdminWebPush
   const result = await adminApi<{ success: boolean; data: { devices: number; subscribed: boolean } }>(
     "/api/admin/web-push/status", token
   );
-  const registration = await navigator.serviceWorker.getRegistration("/admin/");
+  const registration = await navigator.serviceWorker.getRegistration("/admin");
   const subscription = await registration?.pushManager.getSubscription();
   return {
     supported: true,
@@ -76,7 +76,7 @@ export async function enableAdminWebPush(token: string): Promise<void> {
     "/api/web-push/vapid-public-key", token
   );
   if (!keyResult.data?.publicKey) throw new Error("VAPID public key topilmadi.");
-  const registration = await navigator.serviceWorker.register("/admin-sw.js", { scope: "/admin/" });
+  const registration = await navigator.serviceWorker.register("/admin-sw.js", { scope: "/admin" });
   const worker = registration.installing || registration.waiting || registration.active;
   if (worker && worker.state !== "activated") {
     await new Promise<void>((resolve, reject) => {
@@ -100,7 +100,7 @@ export async function enableAdminWebPush(token: string): Promise<void> {
 }
 
 export async function disableAdminWebPush(token: string): Promise<void> {
-  const registration = await navigator.serviceWorker.getRegistration("/admin/");
+  const registration = await navigator.serviceWorker.getRegistration("/admin");
   const subscription = await registration?.pushManager.getSubscription();
   if (!subscription) return;
   // Admin uses its own service-worker scope, so this unsubscribe does not
