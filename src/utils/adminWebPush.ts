@@ -52,7 +52,7 @@ export async function getAdminWebPushStatus(token: string): Promise<AdminWebPush
   const result = await adminApi<{ success: boolean; data: { devices: number; subscribed: boolean } }>(
     "/api/admin/web-push/status", token
   );
-  const registration = await navigator.serviceWorker.getRegistration("/");
+  const registration = await navigator.serviceWorker.getRegistration("/admin/");
   const subscription = await registration?.pushManager.getSubscription();
   return {
     supported: true,
@@ -76,8 +76,16 @@ export async function enableAdminWebPush(token: string): Promise<void> {
     "/api/web-push/vapid-public-key", token
   );
   if (!keyResult.data?.publicKey) throw new Error("VAPID public key topilmadi.");
-  const registration = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
-  await navigator.serviceWorker.ready;
+  const registration = await navigator.serviceWorker.register("/admin-sw.js", { scope: "/admin/" });
+  const worker = registration.installing || registration.waiting || registration.active;
+  if (worker && worker.state !== "activated") {
+    await new Promise<void>((resolve, reject) => {
+      worker.addEventListener("statechange", () => {
+        if (worker.state === "activated") resolve();
+        else if (worker.state === "redundant") reject(new Error("Admin service worker ishga tushmadi."));
+      });
+    });
+  }
   let subscription = await registration.pushManager.getSubscription();
   if (!subscription) {
     subscription = await registration.pushManager.subscribe({
@@ -101,6 +109,7 @@ export async function disableAdminWebPush(token: string): Promise<void> {
     method: "DELETE",
     body: JSON.stringify({ endpoint: subscription.endpoint }),
   });
+  await subscription.unsubscribe();
 }
 
 export async function sendAdminWebPushTest(token: string): Promise<void> {
