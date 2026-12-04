@@ -181,7 +181,7 @@ install("post","/api/web-push/subscribe",async(req,res)=>{
       subscriber_id:who.id,auth_type:who.type,endpoint,
       p256dh:s.keys.p256dh,auth:s.keys.auth,expiration_time:s.expirationTime?new Date(s.expirationTime).toISOString():null,
       user_agent:String(req.headers["user-agent"]||"").slice(0,500),updated_at:new Date().toISOString(),last_seen_at:new Date().toISOString()
-    },{onConflict:"subscriber_id,endpoint"});
+    },{onConflict:"endpoint"});
     if(error) throw error;
     res.status(201).json({success:true});
   } catch(e) { console.error("[WebPush subscribe]",e.message); res.status(500).json({success:false,message:"Obunani saqlab bo‘lmadi."}); }
