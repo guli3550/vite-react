@@ -137,7 +137,7 @@ install("post","/api/admin/web-push/subscribe",async(req,res)=>{
       expiration_time:s.expirationTime?new Date(s.expirationTime).toISOString():null,
       user_agent:String(req.headers["user-agent"]||"").slice(0,500),
       updated_at:new Date().toISOString(),last_seen_at:new Date().toISOString()
-    },{onConflict:"subscriber_id,endpoint"});
+    },{onConflict:"endpoint"});
     if(error) throw error;
     res.status(201).json({success:true});
   } catch(e) { console.error("[Admin WebPush subscribe]",e.message); res.status(500).json({success:false,message:"Admin qurilmasini ro‘yxatdan o‘tkazib bo‘lmadi."}); }
@@ -169,9 +169,9 @@ install("post","/api/web-push/subscribe",async(req,res)=>{
   if(!valid(s)) return res.status(400).json({success:false,message:"Push obunasi noto‘g‘ri."});
   try {
     const endpoint=new URL(s.endpoint).href;
-    const existing=await db().from("web_push_subscriptions") .select("id,subscriber_id").eq("endpoint",endpoint).eq("subscriber_id",who.id).maybeSingle();
+    const existing=await db().from("web_push_subscriptions")  .select("id,subscriber_id").eq("endpoint",endpoint).maybeSingle();
     if(existing.error) throw existing.error;
-    if(existing.data && String(existing.data.subscriber_id)!==who.id) return res.status(409).json({success:false,message:"Bu brauzer obunasi boshqa mijoz akkauntiga bog‘langan."});
+    if(existing.data && String(existing.data.subscriber_id)!==who.id) return res.status(409).json({success:false,message:"Bu brauzer obunasi boshqa akkauntga bog‘langan."});
     if(!existing.data) {
       const {data:owned,error:countError}=await db().from("web_push_subscriptions").select("id").eq("subscriber_id",who.id).limit(20);
       if(countError) throw countError;
