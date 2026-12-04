@@ -100,11 +100,11 @@ export async function enableAdminWebPush(token: string): Promise<void> {
 }
 
 export async function disableAdminWebPush(token: string): Promise<void> {
-  const registration = await navigator.serviceWorker.getRegistration("/");
+  const registration = await navigator.serviceWorker.getRegistration("/admin/");
   const subscription = await registration?.pushManager.getSubscription();
   if (!subscription) return;
-  // Remove only the admin recipient mapping. Keep the browser PushSubscription
-  // alive because this same device may also be subscribed to customer alerts.
+  // Admin uses its own service-worker scope, so this unsubscribe does not
+  // affect the customer's root-scope PushSubscription.
   await adminApi("/api/admin/web-push/subscribe", token, {
     method: "DELETE",
     body: JSON.stringify({ endpoint: subscription.endpoint }),
