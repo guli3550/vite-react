@@ -50,7 +50,7 @@ const toArray = (value) => {
 
 const toProduct = (row) => ({
   id: row.id,
-  product_code: /^\d{6}$/.test(String(row.product_code || "")) ? String(row.product_code) : undefined,
+  product_code: String(row.product_code || "").trim() || undefined,
   name: row.name,
   category: row.category,
   price: Number(row.price || 0),
