@@ -33,6 +33,8 @@ import {
 } from "./components/AdminQrPromoModal";
 import { AdminQrScannerPanel } from "./components/AdminQrScannerPanel";
 
+import { ADMIN_FULL_REFRESH_INTERVAL_MS, isAdminRefreshDue } from "./utils/adminRefreshPolicy";
+
 import "./AdminPro.css";
 import "./ReviewsNav.css";
 
@@ -616,8 +618,10 @@ export default function AdminPro() {
 
   const load = useCallback(async (silent = false) => {
     if (!token || document.visibilityState === "hidden" || loadInFlight.current) return;
-    if (silent && Date.now() - lastFullLoadAtRef.current < 20_000) return;
+    if (silent && !isAdminRefreshDue(lastFullLoadAtRef.current, Date.now(), ADMIN_FULL_REFRESH_INTERVAL_MS)) return;
     loadInFlight.current = true;
+    // Record the attempt immediately so timer + visibility events cannot create a burst.
+    lastFullLoadAtRef.current = Date.now();
     if (!silent) setBusy(true);
     const errors: string[] = [];
     try {
@@ -665,7 +669,6 @@ export default function AdminPro() {
           }`
         );
 
-      lastFullLoadAtRef.current = Date.now();
       if (errors.length) {
         if (!silent) notify(errors.join(" • "));
       } else {
@@ -719,7 +722,7 @@ export default function AdminPro() {
     load(false);
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") void load(true);
-    }, 90_000);
+    }, ADMIN_FULL_REFRESH_INTERVAL_MS);
     const onVisibilityChange = () => {
       if (document.visibilityState === "visible") void load(true);
     };
