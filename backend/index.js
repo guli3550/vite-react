@@ -200,14 +200,23 @@ function productPayload(body) {
     price: Number(body.price) || 0, old_price: body.old_price == null || body.old_price === "" ? null : Number(body.old_price), image: String(body.image || ""),
     images: Array.isArray(body.images) ? body.images : [], sizes: Array.isArray(body.sizes) ? body.sizes : [], colors: Array.isArray(body.colors) ? body.colors : [],
     rating: Number(body.rating) || 0, reviews: Number(body.reviews) || 0, stock: Math.max(0, Number(body.stock) || 0), featured: Boolean(body.featured), active: body.active !== false,
-    sort_order: Number(body.sort_order) || 0, product_code: /^\d{6}$/.test(String(body.product_code || "")) ? String(body.product_code) : "", updated_at: new Date().toISOString()
+    sort_order: Number(body.sort_order) || 0, product_code: String(body.product_code ?? "").trim().slice(0, 80), updated_at: new Date().toISOString()
   };
 }
 async function generateSixDigitCode(table, column, prefix = "") {
   for (let i = 0; i < 40; i++) { const code = String(Math.floor(100000 + Math.random() * 900000)); const { data, error } = await supabase.from(table).select(column).eq(column, prefix + code).maybeSingle(); if (error && !/column|schema cache/i.test(error.message || "")) throw error; if (!data) return prefix + code; }
   throw new Error("6 xonali kod yaratilmadi");
 }
-async function ensureProductCode(payload) { if (/^\d{6}$/.test(String(payload.product_code || ""))) return payload.product_code; return generateSixDigitCode("products", "product_code"); }
+async function ensureProductCode(payload, excludeId = null) {
+  const requested = String(payload.product_code || "").trim().slice(0, 80);
+  if (!requested) return generateSixDigitCode("products", "product_code");
+  let query = supabase.from("products").select("id").eq("product_code", requested).limit(1);
+  if (excludeId != null) query = query.neq("id", excludeId);
+  const { data, error } = await query.maybeSingle();
+  if (error) throw error;
+  if (data) throw Object.assign(new Error("Bu mahsulot kodi boshqa mahsulotda ishlatilgan"), { status: 409 });
+  return requested;
+}$/.test(String(payload.product_code || ""))) return payload.product_code; return generateSixDigitCode("products", "product_code"); }
 
 app.get("/", (req, res) => res.json({ success: true, message: "GULI Premium API ishlayapti 🌷" }));
 app.get("/api/health", (req, res) => res.json({ success: true, status: "online" }));
@@ -517,8 +526,8 @@ app.post("/api/admin/login", (req, res) => {
 });
 app.get("/api/admin/dashboard", requireAdmin, async (req, res) => { try { const [{ count: productsCount }, { count: ordersCount }, { count: usersCount }, revenueResult, todayResult, statusResult, lowStockResult, recentResult] = await Promise.all([supabase.from("products").select("id", { count: "exact", head: true }).eq("active", true),supabase.from("orders").select("id", { count: "exact", head: true }),supabase.from("telegram_users").select("telegram_id", { count: "exact", head: true }),supabase.from("orders").select("total"),supabase.from("orders").select("total").gte("created_at", new Date(new Date().setHours(0,0,0,0)).toISOString()),supabase.from("orders").select("status"),supabase.from("products").select("id,name,stock").eq("active", true).lt("stock", 5).order("stock", { ascending: true }).limit(10),supabase.from("orders").select("*").order("created_at", { ascending: false }).limit(8)]); const sum=rows=>(rows||[]).reduce((n,r)=>n+Number(r.total||0),0); const statusCounts=(statusResult.data||[]).reduce((a,r)=>{a[r.status||"Noma’lum"]=(a[r.status||"Noma’lum"]||0)+1;return a},{}); res.json({success:true,data:{productsCount:productsCount||0,ordersCount:ordersCount||0,usersCount:usersCount||0,revenue:sum(revenueResult.data),todayRevenue:sum(todayResult.data),statusCounts,lowStock:lowStockResult.data||[],recentOrders:recentResult.data||[]}}); } catch(error){console.error("Admin dashboard error:",error);res.status(500).json({success:false,message:"Dashboardni yuklashda xatolik"})} });
 app.get("/api/admin/products", requireAdmin, async (req,res)=>{try{const {data,error}=await supabase.from("products").select("*").order("sort_order",{ascending:true}).order("created_at",{ascending:false}).limit(Math.min(Number(req.query.limit)||200,500));if(error)throw error;res.json({success:true,data:data||[]})}catch(error){res.status(500).json({success:false,message:"Admin mahsulotlarini yuklashda xatolik"})}});
-app.post("/api/admin/products",requireAdmin,async(req,res)=>{try{const payload=productPayload(req.body);payload.product_code=await ensureProductCode(payload);if(!payload.name||payload.price<0)return res.status(400).json({success:false,message:"Mahsulot nomi va narxi noto‘g‘ri"});const {data,error}=await supabase.from("products").insert([payload]).select("*").single();if(error)throw error;res.status(201).json({success:true,data})}catch(error){console.error(error);res.status(500).json({success:false,message:"Mahsulot yaratishda xatolik"})}});
-app.put("/api/admin/products/:id",requireAdmin,async(req,res)=>{try{const payload=productPayload(req.body);payload.product_code=await ensureProductCode(payload);const {data,error}=await supabase.from("products").update(payload).eq("id",req.params.id).select("*").single();if(error)throw error;res.json({success:true,data})}catch(error){console.error(error);res.status(500).json({success:false,message:"Mahsulotni yangilashda xatolik"})}});
+app.post("/api/admin/products",requireAdmin,async(req,res)=>{try{const payload=productPayload(req.body);payload.product_code=await ensureProductCode(payload);if(!payload.name||payload.price<0)return res.status(400).json({success:false,message:"Mahsulot nomi va narxi noto‘g‘ri"});const {data,error}=await supabase.from("products").insert([payload]).select("*").single();if(error){if(error.code==="23505")return res.status(409).json({success:false,message:"Bu mahsulot kodi boshqa mahsulotda ishlatilgan"});throw error;}res.status(201).json({success:true,data})}catch(error){console.error(error);res.status(500).json({success:false,message:"Mahsulot yaratishda xatolik"})}});
+app.put("/api/admin/products/:id",requireAdmin,async(req,res)=>{try{const payload=productPayload(req.body);payload.product_code=await ensureProductCode(payload,req.params.id);const {data,error}=await supabase.from("products").update(payload).eq("id",req.params.id).select("*").single();if(error){if(error.code==="23505")return res.status(409).json({success:false,message:"Bu mahsulot kodi boshqa mahsulotda ishlatilgan"});throw error;}res.json({success:true,data})}catch(error){console.error(error);res.status(500).json({success:false,message:"Mahsulotni yangilashda xatolik"})}});
 app.delete("/api/admin/products/:id",requireAdmin,async(req,res)=>{try{const {data,error}=await supabase.from("products").update({active:false,updated_at:new Date().toISOString()}).eq("id",req.params.id).select("*").single();if(error)throw error;res.json({success:true,data})}catch(error){res.status(500).json({success:false,message:"Mahsulotni yashirishda xatolik"})}});
 function normalizeAdminItems(items) {
   if (!items) return [];
