@@ -34,7 +34,7 @@ export const translations = {
     // Catalog Page
     catalog_title: "Katalog",
     catalog_sub: "O‘zingizga mosini toping.",
-    search_placeholder: "Mahsulot nomi, kategoriya yoki 6 xonali kod...",
+    search_placeholder: "Mahsulot nomi, kategoriya yoki kodi...",
     all_categories: "Barchasi",
     product_not_found: "Mahsulot topilmadi",
     product_not_found_desc: "Boshqa qidiruv yoki kategoriya tanlang.",
