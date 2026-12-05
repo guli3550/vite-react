@@ -533,6 +533,39 @@ export default function App() {
   const startupBannersReportedRef = useRef(false);
   const [productsError, setProductsError] = useState("");
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  // Keep the review callback stable while rating/count updates rerender App.
+  // It only changes when the selected product identity changes.
+  const handleRatingUpdate = useCallback((newRating: number, newCount: number) => {
+    const productId = selectedProduct?.id;
+    if (productId == null) return;
+
+    setSelectedProduct((prev) =>
+      prev && prev.id === productId &&
+      (prev.rating !== newRating || prev.reviews !== newCount)
+        ? { ...prev, rating: newRating, reviews: newCount }
+        : prev
+    );
+    setProducts((prev) => {
+      let changed = false;
+      const next = prev.map((product) => {
+        if (product.id !== productId ||
+            (product.rating === newRating && product.reviews === newCount)) return product;
+        changed = true;
+        return { ...product, rating: newRating, reviews: newCount };
+      });
+      return changed ? next : prev;
+    });
+    setHomeCatalogSnapshot((prev) => {
+      let changed = false;
+      const next = prev.map((product) => {
+        if (product.id !== productId ||
+            (product.rating === newRating && product.reviews === newCount)) return product;
+        changed = true;
+        return { ...product, rating: newRating, reviews: newCount };
+      });
+      return changed ? next : prev;
+    });
+  }, [selectedProduct?.id]);
   const [brandProfileProductQueue, setBrandProfileProductQueue] = useState<Product[]>([]);
   const [selectedCategory, setSelectedCategory] = useState("Barchasi");
   const [homeVideoAds, setHomeVideoAds] = useState<VideoAd[]>([]);
@@ -4836,12 +4869,6 @@ export default function App() {
             if (el) {
               el.scrollIntoView({ behavior: "smooth", block: "start" });
             }
-          };
-
-          const handleRatingUpdate = (newRating: number, newCount: number) => {
-            setSelectedProduct((prev) => prev ? { ...prev, rating: newRating, reviews: newCount } : prev);
-            setProducts((prev) => prev.map((p) => p.id === selectedProduct.id ? { ...p, rating: newRating, reviews: newCount } : p));
-            setHomeCatalogSnapshot((prev) => prev.map((p) => p.id === selectedProduct.id ? { ...p, rating: newRating, reviews: newCount } : p));
           };
 
           const brandQueueIdx =
