@@ -51,7 +51,7 @@ async function calculateOrder(body) {
     throw Object.assign(new Error("Buyurtma mahsulotlari noto‘g‘ri"), { status: 400 });
   }
   const ids = [...new Set(body.items.map(itemProductId).filter((id) => id !== null && id !== undefined && id !== ""))];
-  const codes = [...new Set(body.items.map((item) => String(item?.product?.product_code || item?.product_code || "").trim()).filter((code) => /^\d{6}$/.test(code)))];
+  const codes = [...new Set(body.items.map((item) => String(item?.product?.product_code || item?.product_code || "").trim()).filter((code) => Boolean(code) && code.length <= 80))];
   if (!ids.length && !codes.length) throw Object.assign(new Error("Mahsulot identifikatori topilmadi"), { status: 400 });
   const [byId, byCode] = await Promise.all([
     ids.length ? supabase.from("products").select("id,product_code,name,title,price,old_price,stock,active").in("id", ids) : Promise.resolve({ data: [], error: null }),
