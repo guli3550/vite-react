@@ -200,7 +200,7 @@ function productPayload(body) {
     price: Number(body.price) || 0, old_price: body.old_price == null || body.old_price === "" ? null : Number(body.old_price), image: String(body.image || ""),
     images: Array.isArray(body.images) ? body.images : [], sizes: Array.isArray(body.sizes) ? body.sizes : [], colors: Array.isArray(body.colors) ? body.colors : [],
     rating: Number(body.rating) || 0, reviews: Number(body.reviews) || 0, stock: Math.max(0, Number(body.stock) || 0), featured: Boolean(body.featured), active: body.active !== false,
-    sort_order: Number(body.sort_order) || 0, product_code: String(body.product_code ?? "").trim().slice(0, 80), updated_at: new Date().toISOString()
+    sort_order: Number(body.sort_order) || 0, product_code: String(body.product_code ?? "").trim(), updated_at: new Date().toISOString()
   };
 }
 async function generateSixDigitCode(table, column, prefix = "") {
@@ -208,7 +208,7 @@ async function generateSixDigitCode(table, column, prefix = "") {
   throw new Error("6 xonali kod yaratilmadi");
 }
 async function ensureProductCode(payload, excludeId = null) {
-  const requested = String(payload.product_code || "").trim().slice(0, 80);
+  const requested = String(payload.product_code || "").trim();
   if (!requested) return generateSixDigitCode("products", "product_code");
   let query = supabase.from("products").select("id").eq("product_code", requested).limit(1);
   if (excludeId != null) query = query.neq("id", excludeId);
