@@ -143,7 +143,7 @@ export function AdminCategoriesTab({ notify }: { notify: (m: string) => void }) 
           active: !category.active,
         }),
       });
-      await loadCategories(true);
+      await loadCategories(true, true);
       notify(category.active ? "Kategoriya o‘chirildi ✓" : "Kategoriya qayta yoqildi ✓");
     } catch (error) {
       notify(error instanceof Error ? error.message : "Kategoriya holatini o‘zgartirib bo‘lmadi");
