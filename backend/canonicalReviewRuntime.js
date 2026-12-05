@@ -178,7 +178,7 @@ async function verifiedOrder(telegramId, productId, productCode) {
 install('get', '/api/reviews', async (req, res) => {
   try {
     const code = String(req.query.product_code || '').trim();
-    if (!code || code.length > 80) return res.status(400).json({ success: false, message: 'Mahsulot kodi noto‘g‘ri' });
+    if (!code) return res.status(400).json({ success: false, message: 'Mahsulot kodi noto‘g‘ri' });
     const { data: product, error: productError } = await supabase.from('products').select('id,product_code,rating,reviews').eq('product_code', code).maybeSingle();
     if (productError) throw productError;
     if (!product) return res.status(404).json({ success: false, message: 'Mahsulot topilmadi' });
@@ -204,7 +204,7 @@ install('get', '/api/reviews', async (req, res) => {
 install('get', '/api/reviews/can-review', requireCustomer, async (req, res) => {
   try {
     const code = String(req.query.product_code || '').trim();
-    if (!code || code.length > 80) return res.status(400).json({ success: false, message: 'Mahsulot kodi noto‘g‘ri' });
+    if (!code) return res.status(400).json({ success: false, message: 'Mahsulot kodi noto‘g‘ri' });
     const { data: product, error } = await supabase.from('products').select('id,product_code,name').eq('product_code', code).maybeSingle();
     if (error) throw error;
     if (!product) return res.status(404).json({ success: false, message: 'Mahsulot topilmadi' });
@@ -224,7 +224,7 @@ install('post', '/api/reviews', requireCustomer, async (req, res) => {
     const code = String(req.body?.product_code || '').trim();
     const rating = Number(req.body?.rating);
     const comment = String(req.body?.comment || '').trim();
-    if (!code || code.length > 80) return res.status(400).json({ success: false, message: 'Mahsulot kodi noto‘g‘ri' });
+    if (!code) return res.status(400).json({ success: false, message: 'Mahsulot kodi noto‘g‘ri' });
     if (!Number.isInteger(rating) || rating < 1 || rating > 5) return res.status(400).json({ success: false, message: 'Baho 1 dan 5 gacha bo‘lishi kerak' });
     if (comment.length < 3 || comment.length > 1200) return res.status(400).json({ success: false, message: 'Sharh 3–1200 belgi bo‘lishi kerak' });
     const { data: product, error: productError } = await supabase.from('products').select('id,product_code,name').eq('product_code', code).maybeSingle();
