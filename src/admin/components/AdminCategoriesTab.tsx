@@ -1,6 +1,7 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { EmptyState } from "./AdminUIComponents";
 import { getApiBaseUrl } from "../../lib/apiOrigin";
+import { ADMIN_SECTION_REFRESH_INTERVAL_MS, isAdminRefreshDue } from "../utils/adminRefreshPolicy";
 
 export type Category = {
   id: string;
@@ -48,7 +49,15 @@ export function AdminCategoriesTab({ notify }: { notify: (m: string) => void }) 
     return json;
   };
 
-  const loadCategories = async (silent = false) => {
+  const loadInFlightRef = useRef(false);
+  const lastLoadAtRef = useRef(0);
+
+  const loadCategories = async (silent = false, force = false) => {
+    if (document.visibilityState === "hidden" || loadInFlightRef.current) return;
+    const now = Date.now();
+    if (!force && !isAdminRefreshDue(lastLoadAtRef.current, now, ADMIN_SECTION_REFRESH_INTERVAL_MS)) return;
+    loadInFlightRef.current = true;
+    lastLoadAtRef.current = now;
     if (!silent) setLoading(true);
     try {
       const json = await adminRequest("/api/admin/categories");
@@ -59,14 +68,22 @@ export function AdminCategoriesTab({ notify }: { notify: (m: string) => void }) 
         notify(error instanceof Error ? error.message : "Kategoriyalarni yuklashda xatolik");
       }
     } finally {
+      loadInFlightRef.current = false;
       if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
-    void loadCategories();
-    const interval = window.setInterval(() => void loadCategories(true), 15000);
-    return () => window.clearInterval(interval);
+    void loadCategories(false, true);
+    const interval = window.setInterval(() => void loadCategories(true), ADMIN_SECTION_REFRESH_INTERVAL_MS);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") void loadCategories(true);
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
   }, []);
 
   const handleOpenAdd = () => {
@@ -109,7 +126,7 @@ export function AdminCategoriesTab({ notify }: { notify: (m: string) => void }) 
         notify("Yangi kategoriya qo‘shildi ✓");
       }
       setModalOpen(false);
-      await loadCategories(true);
+      await loadCategories(true, true);
     } catch (error) {
       notify(error instanceof Error ? error.message : "Kategoriya saqlanmadi");
     }
