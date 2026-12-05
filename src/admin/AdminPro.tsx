@@ -32,6 +32,7 @@ import {
   type PromoRecord,
 } from "./components/AdminQrPromoModal";
 import { AdminQrScannerPanel } from "./components/AdminQrScannerPanel";
+import CustomerAvatar from "./components/CustomerAvatar";
 
 import { ADMIN_FULL_REFRESH_INTERVAL_MS, isAdminRefreshDue } from "./utils/adminRefreshPolicy";
 
@@ -70,6 +71,8 @@ type Order = {
   dob?: string;
   telegram_photo?: string;
   photo_url?: string;
+  avatar_url?: string | null;
+  customer_photo_url?: string | null;
   phone?: string;
   total: number;
   subtotal: number;
@@ -153,20 +156,19 @@ type User = {
   total_spent?: number;
 };
 
-function getResolvedCustomerPhoto(u: any, photosMap?: Record<string | number, string>): string {
+// The admin API attaches the canonical R2 avatar as avatar_url / customer_photo_url.
+// CustomerAvatar itself ignores anything that is not an R2 avatar URL.
+function getResolvedCustomerPhoto(u: any): string {
   if (!u) return "";
-  const tgId = u.telegram_id ? String(u.telegram_id) : "";
-  const fromMap = tgId && photosMap ? (photosMap[tgId] || (photosMap as any)[u.telegram_id]) : "";
-  const direct =
+  return (
     u.customer_photo_url ||
-    u.telegram_photo_url ||
     u.avatar_url ||
+    u.telegram_photo_url ||
     u.photo_url ||
-    fromMap ||
     u.telegram_photo ||
     u.customer_avatar ||
-    "";
-  return direct || "";
+    ""
+  );
 }
 
 type Promo = PromoRecord;
@@ -356,7 +358,6 @@ export default function AdminPro() {
   // Online Chat Unread Count & Bell 3D Animation State
   const [unreadChatCount, setUnreadChatCount] = useState<number>(() => getTotalUnreadChatCount());
   const [isBellRinging, setIsBellRinging] = useState<boolean>(false);
-  const [userPhotosMap, setUserPhotosMap] = useState<Record<number, string>>({});
   const [orderStreamOpen, setOrderStreamOpen] = useState(false);
   const [unreadOrderStreamCount, setUnreadOrderStreamCount] = useState(0);
   const [isOrderStreamPulsing, setIsOrderStreamPulsing] = useState(false);
@@ -500,37 +501,6 @@ export default function AdminPro() {
       window.removeEventListener("guli_settings_updated", applyTheme);
     };
   }, []);
-
-  // Mijozlarning Telegram profil rasmlarini sinxronlashtirish
-  useEffect(() => {
-    let cancelled = false;
-    const adminToken = sessionStorage.getItem("guli_admin_token") || "";
-    const base = (sessionStorage.getItem("guli_custom_api_url") || API).replace(/\/$/, "");
-    if (!adminToken || !users.length) return;
-
-    const missingUsers = users.filter((u) => u.telegram_id && !getResolvedCustomerPhoto(u, userPhotosMap));
-    if (!missingUsers.length) return;
-
-    missingUsers.slice(0, 30).forEach((u) => {
-      fetch(`${base}/api/admin/users/${u.telegram_id}/details`, {
-        headers: { Authorization: `Bearer ${adminToken}` },
-      })
-        .then((r) => r.json().catch(() => null))
-        .then((j) => {
-          if (!cancelled && j?.success && j?.data?.photos?.length) {
-            const pUrl = j.data.photos[0]?.url;
-            if (pUrl && u.telegram_id) {
-              setUserPhotosMap((prev) => ({ ...prev, [String(u.telegram_id)]: pUrl }));
-            }
-          }
-        })
-        .catch(() => {});
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [users, token]);
 
   useEffect(() => {
     let prevCount = getTotalUnreadChatCount();
@@ -1530,10 +1500,19 @@ ${orderListHint}`;
                         <b>{o.order_number || o.id}</b>
                       </td>
                       <td>
-                        <b>{o.first_name || "Mijoz"}</b>
-                        <small>
-                          {o.username ? `@${o.username}` : o.phone || ""}
-                        </small>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                          <CustomerAvatar
+                            src={getResolvedCustomerPhoto(o)}
+                            name={o.first_name || o.username}
+                            size={32}
+                          />
+                          <div>
+                            <b>{o.first_name || "Mijoz"}</b>
+                            <small>
+                              {o.username ? `@${o.username}` : o.phone || ""}
+                            </small>
+                          </div>
+                        </div>
                       </td>
                       <td>
                         {o.items?.[0]?.product?.name || "Buyurtma"}
@@ -1762,39 +1741,21 @@ ${orderListHint}`;
                       >
                         <td>
                           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                            <div
-                              className="avatarMini"
+                            <span
                               style={{
-                                width: 38,
-                                height: 38,
+                                display: "inline-flex",
                                 borderRadius: "50%",
-                                overflow: "hidden",
-                                display: "inline-grid",
-                                placeItems: "center",
-                                background: "#f8fafc",
                                 border: provider === "google" ? "1.5px solid #0284c7" : provider === "email" ? "1.5px solid #d97706" : "1.5px solid #be123c",
                                 boxShadow: "0 2px 6px rgba(0,0,0,0.08)",
-                                padding: 0,
                                 flexShrink: 0,
                               }}
                             >
-                              {getResolvedCustomerPhoto(u, userPhotosMap) ? (
-                                <img
-                                  src={getResolvedCustomerPhoto(u, userPhotosMap)}
-                                  alt={u.first_name || ""}
-                                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                                  onError={(e) => {
-                                    const image = e.currentTarget as HTMLImageElement;
-                                    image.onerror = null;
-                                    image.src = "/guli-logo.png";
-                                  }}
-                                />
-                              ) : (
-                                <span style={{ fontSize: 14, fontWeight: 800, color: provider === "google" ? "#0284c7" : provider === "email" ? "#d97706" : "#be123c" }}>
-                                  {(u.first_name || u.username || u.email || "G").slice(0, 1).toUpperCase()}
-                                </span>
-                              )}
-                            </div>
+                              <CustomerAvatar
+                                src={getResolvedCustomerPhoto(u)}
+                                name={[u.first_name, u.last_name].filter(Boolean).join(" ") || u.username || u.email}
+                                size={38}
+                              />
+                            </span>
                             <div>
                               <b style={{ display: "block", fontSize: 14 }}>
                                 {[u.first_name, u.last_name].filter(Boolean).join(" ") ||
@@ -2305,7 +2266,16 @@ function OrderTable({
               <td>
                 <b>{o.order_number || o.id}</b>
               </td>
-              <td>{o.first_name || o.username || "Mijoz"}</td>
+              <td>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <CustomerAvatar
+                    src={getResolvedCustomerPhoto(o)}
+                    name={o.first_name || o.username}
+                    size={28}
+                  />
+                  <span>{o.first_name || o.username || "Mijoz"}</span>
+                </div>
+              </td>
               <td>
                 <b>{money(o.total)}</b>
               </td>
@@ -2364,6 +2334,9 @@ function OrderDrawer({
         .then((j) => {
           if (!cancelled && j?.success && j?.data) {
             setCurrentOrder(j.data);
+            // The admin API attaches the canonical R2 avatar to this response.
+            const resolved = getResolvedCustomerPhoto(j.data);
+            if (resolved) setCustomerPhoto(resolved);
           }
         })
         .catch(() => {});
@@ -2406,43 +2379,6 @@ function OrderDrawer({
 
   const receiptImg = realReceiptUrl || (order as any).receiptUrl || (order as any).receipt_url || "";
 
-  useEffect(() => {
-    let cancelled = false;
-    const orderNum = order.order_number || String(order.id || "");
-    const adminToken = sessionStorage.getItem("guli_admin_token") || "";
-    const base = (sessionStorage.getItem("guli_custom_api_url") || API).replace(/\/$/, "");
-
-    if (orderNum) {
-      fetch(`${base}/api/admin/order/${encodeURIComponent(orderNum)}/customer-photos`, {
-        headers: { Authorization: `Bearer ${adminToken}` },
-      })
-        .then((r) => r.json().catch(() => null))
-        .then((j) => {
-          if (!cancelled && j?.success && j?.data?.photos?.length) {
-            const photoUrl = j.data.photos[0]?.url;
-            if (photoUrl) setCustomerPhoto(photoUrl);
-          }
-        })
-        .catch(() => {});
-    } else if (order.telegram_id) {
-      fetch(`${base}/api/admin/users/${order.telegram_id}/details`, {
-        headers: { Authorization: `Bearer ${adminToken}` },
-      })
-        .then((r) => r.json().catch(() => null))
-        .then((j) => {
-          if (!cancelled && j?.success && j?.data?.photos?.length) {
-            const photoUrl = j.data.photos[0]?.url;
-            if (photoUrl) setCustomerPhoto(photoUrl);
-          }
-        })
-        .catch(() => {});
-    }
-
-    return () => {
-      cancelled = true;
-    };
-  }, [order.id, order.order_number, order.telegram_id]);
-
   const customerFullName =
     [order.first_name, order.last_name].filter(Boolean).join(" ") ||
     order.customer_name ||
@@ -2467,35 +2403,17 @@ function OrderDrawer({
           {/* Mijoz Profil Card (Telegram Avatar + Ism Familiya + Username + Aloqa) */}
           <div className="orderDetailCard">
             <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-              <div
+              <span
                 style={{
-                  width: 54,
-                  height: 54,
+                  display: "inline-flex",
                   borderRadius: "50%",
-                  overflow: "hidden",
-                  background: "linear-gradient(135deg, #f43f5e 0%, #fb7185 100%)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  color: "#ffffff",
-                  fontSize: 22,
-                  fontWeight: 700,
                   boxShadow: "0 3px 10px rgba(244, 63, 94, 0.25)",
-                  flexShrink: 0,
                   border: "2px solid #ffffff",
+                  flexShrink: 0,
                 }}
               >
-                {customerPhoto ? (
-                  <img
-                    src={customerPhoto}
-                    alt={customerFullName}
-                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                    onError={() => setCustomerPhoto("")}
-                  />
-                ) : (
-                  customerFullName.slice(0, 1).toUpperCase()
-                )}
-              </div>
+                <CustomerAvatar src={customerPhoto} name={customerFullName} size={54} />
+              </span>
 
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
@@ -3068,9 +2986,8 @@ function UserDrawer({
   onClose: () => void;
   onOrder: (o: Order) => void;
 }) {
-  const [userPhoto, setUserPhoto] = useState<string>(
-    getResolvedCustomerPhoto(user)
-  );
+  // The admin API already attaches the canonical R2 avatar to each customer row.
+  const userPhoto = getResolvedCustomerPhoto(user);
   const mine = orders.filter(
     (o) =>
       (user.telegram_id && o.telegram_id === user.telegram_id) ||
@@ -3090,29 +3007,6 @@ function UserDrawer({
     mine.find((o) => o.birth_date || (o as any).dob)?.birth_date ||
     (mine.find((o) => (o as any).dob) as any)?.dob ||
     "";
-
-  useEffect(() => {
-    let cancelled = false;
-    if (!user.telegram_id) return;
-    const adminToken = sessionStorage.getItem("guli_admin_token") || "";
-    const base = (sessionStorage.getItem("guli_custom_api_url") || API).replace(/\/$/, "");
-
-    fetch(`${base}/api/admin/users/${user.telegram_id}/details`, {
-      headers: { Authorization: `Bearer ${adminToken}` },
-    })
-      .then((r) => r.json().catch(() => null))
-      .then((j) => {
-        if (!cancelled && j?.success && j?.data?.photos?.length) {
-          const photoUrl = j.data.photos[0]?.url;
-          if (photoUrl) setUserPhoto(photoUrl);
-        }
-      })
-      .catch(() => {});
-
-    return () => {
-      cancelled = true;
-    };
-  }, [user.telegram_id]);
 
   return (
     <div className="drawerShade" onMouseDown={onClose}>
@@ -3138,35 +3032,21 @@ function UserDrawer({
         <div className="drawerBody">
           <div className="orderDetailCard">
             <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-              <div
+              <span
                 style={{
-                  width: 56,
-                  height: 56,
+                  display: "inline-flex",
                   borderRadius: "50%",
-                  overflow: "hidden",
-                  background: user.provider === "google" ? "linear-gradient(135deg, #0284c7 0%, #38bdf8 100%)" : user.provider === "email" ? "linear-gradient(135deg, #d97706 0%, #fbbf24 100%)" : "linear-gradient(135deg, #f43f5e 0%, #fb7185 100%)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  color: "#ffffff",
-                  fontSize: 22,
-                  fontWeight: 700,
                   boxShadow: "0 3px 10px rgba(0,0,0,0.15)",
-                  flexShrink: 0,
                   border: "2px solid #ffffff",
+                  flexShrink: 0,
                 }}
               >
-                {userPhoto ? (
-                  <img
-                    src={userPhoto}
-                    alt={userFullName}
-                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                    onError={() => setUserPhoto("")}
-                  />
-                ) : (
-                  (user.first_name || user.username || user.email || "G").slice(0, 1).toUpperCase()
-                )}
-              </div>
+                <CustomerAvatar
+                  src={userPhoto}
+                  name={userFullName}
+                  size={56}
+                />
+              </span>
               <div>
                 <b style={{ fontSize: 16 }}>{user.phone || user.telegram_phone || user.email || userFullName}</b>
                 <small style={{ color: "var(--muted, #64748b)", display: "block", marginTop: 2 }}>
