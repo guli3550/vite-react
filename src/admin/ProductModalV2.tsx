@@ -230,7 +230,6 @@ export default function ProductModalV2({
               <input
                 value={value.product_code || ""}
                 placeholder="Bo‘sh qoldirilsa avtomatik 6 xonali kod"
-                maxLength={80}
                 onChange={(e) => set("product_code", e.target.value)}
               />
             </label>
