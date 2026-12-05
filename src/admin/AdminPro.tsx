@@ -1462,7 +1462,7 @@ ${orderListHint}`;
               <div>
                 <span className="proEyebrow">ORDERS</span>
                 <h2>{ordersFiltered.length} ta buyurtma</h2>
-                <small>6 xonali mahsulot kodi bo‘yicha ham qidirish faol</small>
+                <small>mahsulot kodi bo‘yicha ham qidirish faol</small>
               </div>
               <button
                 type="button"

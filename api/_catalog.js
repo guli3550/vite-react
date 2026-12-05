@@ -36,7 +36,7 @@ function toArray(value) {
 export function toProduct(row) {
   return {
     id: row.id,
-    product_code: /^\d{6}$/.test(String(row.product_code || "")) ? String(row.product_code) : undefined,
+    product_code: String(row.product_code || "").trim() || undefined,
     name: row.name || row.title || "",
     title: row.title || row.name || "",
     category: row.category || "",

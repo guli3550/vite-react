@@ -229,8 +229,8 @@ export default function ProductModalV2({
               Mahsulot kodi
               <input
                 value={value.product_code || ""}
-                placeholder="Saqlaganda avtomatik 6 xonali kod"
-                readOnly
+                placeholder="Bo‘sh qoldirilsa avtomatik 6 xonali kod"
+                onChange={(e) => set("product_code", e.target.value)}
               />
             </label>
             <label>
