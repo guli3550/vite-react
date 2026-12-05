@@ -13,6 +13,10 @@ const clients = new Set();
 const REALTIME_CHANNEL = "guli-chat-realtime";
 let realtimeStarted = false;
 let realtimeChannel = null;
+// Only Cloudflare R2 avatar URLs may reach the admin chat. Client-supplied or
+// legacy (t.me, Supabase, signed proxy) photo URLs are dropped.
+const R2_AVATAR_URL_RE = /^https:\/\/(?:media\.gulii\.uz|pub-[a-z0-9-]+\.r2\.dev)\/avatars\//i;
+function r2Avatar(value) { const url = String(value ?? "").trim(); return R2_AVATAR_URL_RE.test(url) ? url : null; }
 function safeEqual(a, b) { const x = Buffer.from(String(a)); const y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); }
 function signGuest(id, exp) { return crypto.createHmac("sha256", ADMIN_SECRET || BOT_TOKEN).update(`${id}.${exp}`).digest("base64url"); }
 function createGuestToken(id) { const exp = Date.now() + 30 * 24 * 60 * 60 * 1000; return `${id}.${exp}.${signGuest(id, exp)}`; }
@@ -108,11 +112,13 @@ async function loadCustomerProfile(telegramId) {
 
   const customer = {};
   let latestOrder = null;
+  // customers.telegram_photo_url is the R2 avatar fallback when users has none.
+  let customerFallbackAvatar = null;
   try {
     const [{ data: user }, { data: canonicalUser }, { data: customerRow }, { data: latestOrderRow }] = await Promise.all([
       supabase?.from("telegram_users").select("telegram_id,username,first_name,last_name,telegram_phone,profile_photos").eq("telegram_id", telegramId).maybeSingle(),
       supabase?.from("users").select("telegram_id,phone_number,full_name,telegram_username,telegram_photo_url").eq("telegram_id", telegramId).maybeSingle(),
-      supabase?.from("customers").select("telegram_id,phone,full_name").eq("telegram_id", telegramId).maybeSingle(),
+      supabase?.from("customers").select("telegram_id,phone,full_name,telegram_photo_url").eq("telegram_id", telegramId).maybeSingle(),
       supabase?.from("orders").select("order_number,username,first_name,phone,telegram_phone,status,total,created_at").eq("telegram_id", telegramId).order("created_at", { ascending: false }).limit(1).maybeSingle()
     ]);
     latestOrder = latestOrderRow;
@@ -127,6 +133,7 @@ async function loadCustomerProfile(telegramId) {
     if (customerRow) {
       if (!customer.phone) customer.phone = customerRow.phone || null;
       if (!customer.full_name) customer.full_name = customerRow.full_name || null;
+      customerFallbackAvatar = customerRow.telegram_photo_url || null;
     }
     if (latestOrder) {
       if (!customer.phone) customer.phone = latestOrder.phone || latestOrder.telegram_phone || null;
@@ -197,8 +204,8 @@ async function loadCustomerProfile(telegramId) {
     }
   }
 
-  const canonicalAvatar = String(customer.telegram_photo_url || "");
-  customer.photoUrl = /^https:\/\/(?:media\.gulii\.uz|pub-[a-z0-9-]+\.r2\.dev)\/avatars\//i.test(canonicalAvatar) ? canonicalAvatar : null;
+  // users.telegram_photo_url is canonical; customers.telegram_photo_url is the fallback.
+  customer.photoUrl = r2Avatar(customer.telegram_photo_url) || r2Avatar(customerFallbackAvatar);
 
   try {
     const { count } = await supabase.from("orders").select("id", { count: "exact", head: true }).eq("telegram_id", telegramId);
@@ -243,16 +250,19 @@ async function enrichCustomerMessage(message) {
   const messageMeta = flat.metadata && typeof flat.metadata === "object" ? flat.metadata : {};
   if (telegramId < 0) {
     const guestName = flat.userName || messageMeta.userName || `Web Mijoz #${Math.abs(telegramId).toString().slice(-4)}`;
+    // Browser guests have no verified Telegram avatar; never trust a client-supplied URL.
+    const guestPhoto = r2Avatar(flat.userPhoto) || r2Avatar(messageMeta.userPhoto);
     return {
       ...flat,
       userName: guestName,
-      userPhoto: flat.userPhoto || messageMeta.userPhoto || null,
+      userPhoto: guestPhoto,
       phone: messageMeta.phone || null,
       telegramUsername: messageMeta.telegramUsername || null,
       metadata: {
         ...messageMeta,
         source: messageMeta.source || "webapp",
         userName: guestName,
+        userPhoto: guestPhoto,
       },
     };
   }
@@ -264,7 +274,8 @@ async function enrichCustomerMessage(message) {
   if (!enrichedCustomer.username && messageMeta.telegramUsername) enrichedCustomer.username = String(messageMeta.telegramUsername).replace(/^@+/, "");
   if (!enrichedCustomer.phone && messageMeta.phone) enrichedCustomer.phone = String(messageMeta.phone);
   if (!enrichedCustomer.telegram_phone && messageMeta.phone) enrichedCustomer.telegram_phone = String(messageMeta.phone);
-  if (!enrichedCustomer.photoUrl && messageMeta.userPhoto) enrichedCustomer.photoUrl = String(messageMeta.userPhoto);
+  // A client-supplied photo is only accepted when it is already an R2 avatar URL.
+  if (!enrichedCustomer.photoUrl && messageMeta.userPhoto) enrichedCustomer.photoUrl = r2Avatar(messageMeta.userPhoto);
   const fullName = [enrichedCustomer.first_name, enrichedCustomer.last_name].filter(Boolean).join(" ").trim();
   const phone = enrichedCustomer.phone || enrichedCustomer.telegram_phone || null;
   const telegramUsername = enrichedCustomer.username || null;
