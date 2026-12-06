@@ -89,6 +89,7 @@ import {
   markMessagesAsRead,
   matchesCustomerChatScope,
   subscribeToChat,
+  resolveBackendCustomerId,
 } from "./utils/chatSync";
 import {
   dismissNotificationIdsStorage,
@@ -537,9 +538,12 @@ export default function App() {
     "GULI mijozi";
   const avatarCandidate = String(authUser?.telegram_photo_url || authUser?.avatar_url || "");
   const avatar = /^https:\/\/(?:media\.gulii\.uz|pub-[a-z0-9-]+\.r2\.dev)\/avatars\//i.test(avatarCandidate) ? avatarCandidate : "";
-  const currentUserId = telegramUser?.id
-    ? String(telegramUser.id)
-    : authUser?.id || "guest-user";
+  // Chat, in-app notifications and web-push subscriptions share the backend
+  // customer identity: Telegram numeric ID or persisted negative guest ID.
+  // Never use the canonical users.id UUID for these customer-facing feeds.
+  const currentUserId = resolveBackendCustomerId({
+    id: telegramUser?.id ?? authUser?.telegram_id,
+  });
 
   const [page, setPage] = useState<Page>(() => {
     try {
