@@ -92,6 +92,37 @@ function mapOrder(row) {
   };
 }
 
+// Ownership filter for a verified JWT subject. Identity comes ONLY from the
+// verified token and the canonical users row, never from client input.
+// The verified phone may claim only legacy orders that no identity owns yet
+// (telegram_id and auth_user_id both NULL); it must never pull in an order
+// that belongs to a different Telegram/auth identity.
+async function authOwnershipFilter(user) {
+  let linkedUserId = user.id;
+  let linkedTelegramId = null;
+  let verifiedPhone = String(user.phone_number || '').trim();
+  const { data: canonicalUser, error: canonicalUserError } = await supabase
+    .from('users')
+    .select('id,telegram_id,phone_number')
+    .eq('id', user.id)
+    .maybeSingle();
+  if (canonicalUserError) throw canonicalUserError;
+  if (canonicalUser) {
+    linkedUserId = canonicalUser.id || linkedUserId;
+    linkedTelegramId = canonicalUser.telegram_id ?? user.telegram_id ?? null;
+    verifiedPhone = String(canonicalUser.phone_number || verifiedPhone).trim();
+  } else {
+    linkedTelegramId = user.telegram_id ?? null;
+  }
+  const clauses = [`auth_user_id.eq.${linkedUserId}`];
+  if (linkedTelegramId) clauses.push(`telegram_id.eq.${Number(linkedTelegramId)}`);
+  const safePhone = verifiedPhone.replace(/[^0-9+]/g, '');
+  if (safePhone.length >= 7) {
+    clauses.push(`and(phone.eq.${safePhone},telegram_id.is.null,auth_user_id.is.null)`);
+  }
+  return clauses.join(',');
+}
+
 async function listOrders(req, res) {
   const user = customer(req);
   if (!user || !['auth', 'telegram'].includes(user.type)) {
@@ -103,28 +134,7 @@ async function listOrders(req, res) {
       .select('id,order_number,first_name,phone,items,subtotal,delivery,discount,total,address,payment,payment_status,payment_receipt_path,status,created_at,updated_at')
       .order('created_at', { ascending: false }).limit(100);
     if (user.type === 'auth') {
-      // Resolve JWT subject against canonical users row on every request.
-      // Do not rely solely on potentially stale Telegram claims in the token.
-      let linkedUserId = user.id;
-      let linkedTelegramId = null;
-      let verifiedPhone = String(user.phone_number || '').trim();
-      const { data: canonicalUser, error: canonicalUserError } = await supabase
-        .from('users')
-        .select('id,telegram_id,phone_number')
-        .eq('id', user.id)
-        .maybeSingle();
-      if (canonicalUserError) throw canonicalUserError;
-      if (canonicalUser) {
-        linkedUserId = canonicalUser.id || linkedUserId;
-        linkedTelegramId = canonicalUser.telegram_id ?? user.telegram_id ?? null;
-        verifiedPhone = String(canonicalUser.phone_number || verifiedPhone).trim();
-      } else {
-        linkedTelegramId = user.telegram_id ?? null;
-      }
-      const clauses = [`auth_user_id.eq.${linkedUserId}`];
-      if (linkedTelegramId) clauses.push(`telegram_id.eq.${Number(linkedTelegramId)}`);
-      if (verifiedPhone.length >= 7) clauses.push(`phone.eq.${verifiedPhone}`);
-      query = query.or(clauses.join(','));
+      query = query.or(await authOwnershipFilter(user));
     } else {
       query = query.eq('telegram_id', user.id);
     }
@@ -180,28 +190,7 @@ async function listPaymentStatuses(req, res) {
       .select('id,order_number,payment_status,status,total,updated_at,auth_user_id')
       .order('created_at', { ascending: false }).limit(100);
     if (user.type === 'auth') {
-      // Resolve JWT subject against canonical users row on every request.
-      // Do not rely solely on potentially stale Telegram claims in the token.
-      let linkedUserId = user.id;
-      let linkedTelegramId = null;
-      let verifiedPhone = String(user.phone_number || '').trim();
-      const { data: canonicalUser, error: canonicalUserError } = await supabase
-        .from('users')
-        .select('id,telegram_id,phone_number')
-        .eq('id', user.id)
-        .maybeSingle();
-      if (canonicalUserError) throw canonicalUserError;
-      if (canonicalUser) {
-        linkedUserId = canonicalUser.id || linkedUserId;
-        linkedTelegramId = canonicalUser.telegram_id ?? user.telegram_id ?? null;
-        verifiedPhone = String(canonicalUser.phone_number || verifiedPhone).trim();
-      } else {
-        linkedTelegramId = user.telegram_id ?? null;
-      }
-      const clauses = [`auth_user_id.eq.${linkedUserId}`];
-      if (linkedTelegramId) clauses.push(`telegram_id.eq.${Number(linkedTelegramId)}`);
-      if (verifiedPhone.length >= 7) clauses.push(`phone.eq.${verifiedPhone}`);
-      query = query.or(clauses.join(','));
+      query = query.or(await authOwnershipFilter(user));
     } else {
       query = query.eq('telegram_id', user.id);
     }
