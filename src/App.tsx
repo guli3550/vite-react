@@ -899,8 +899,11 @@ export default function App() {
     const syncBanners = async () => {
       try {
         const res = await fetch(`${API_URL}/api/banners`, {
-          cache: "no-store",
-          headers: { Accept: "application/json", "Cache-Control": "no-cache" },
+          // Respect the API's public max-age/stale-while-revalidate headers so
+          // repeat app launches can use the HTTP cache instead of waiting on
+          // the gateway and database again.
+          cache: "default",
+          headers: { Accept: "application/json" },
         });
         if (!res.ok) throw new Error(`Banner API status: ${res.status}`);
         const json = await res.json();
@@ -1966,7 +1969,10 @@ export default function App() {
         queryParams.set("_t", Date.now().toString());
 
         let url = `${API_URL}/api/orders?${queryParams.toString()}`;
-        if (token && !effectiveTgId) {
+        if (token) {
+          // GULI JWT is the canonical identity for native/browser customer sessions.
+          // Do not route token-authenticated users to the legacy /api/orders endpoint
+          // merely because a cached Telegram ID is present in the profile.
           url = `${API_URL}/api/customer/orders?${queryParams.toString()}`;
         }
 
