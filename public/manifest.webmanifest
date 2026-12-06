@@ -13,10 +13,16 @@
   "theme_color": "#fff9fa",
   "icons": [
     {
-      "src": "/guli-launcher-maskable.svg",
+      "src": "/guli-logo.png",
       "sizes": "1024x1024",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/guli-logo.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
