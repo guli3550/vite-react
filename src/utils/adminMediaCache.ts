@@ -114,6 +114,43 @@ function touch(key: string): void {
   writeIndex(index);
 }
 
+/** Synchronous lookup of an object URL that is already loaded in memory. Never touches storage or network. */
+export function peekCachedAdminMedia(key: string): AdminMediaHit | null {
+  return key ? memoryHits.get(key) || null : null;
+}
+
+/**
+ * Loads many cached entries into memory with ONE index read and ONE cache open, so a long list
+ * (e.g. 500 orders) can show cached receipts synchronously through peekCachedAdminMedia.
+ */
+export async function hydrateCachedAdminMedia(keys: string[]): Promise<void> {
+  if (!cacheAvailable()) return;
+  try {
+    const index = readIndex();
+    const now = Date.now();
+    const wanted = Array.from(new Set(keys)).filter((key) => {
+      const entry = key ? index[key] : undefined;
+      return Boolean(entry) && !memoryHits.has(key) && now - (entry as AdminMediaIndexEntry).at <= ADMIN_MEDIA_LIMITS.ttlMs;
+    });
+    if (!wanted.length) return;
+    const cache = await caches.open(ADMIN_MEDIA_CACHE_NAME);
+    await Promise.all(
+      wanted.map(async (key) => {
+        const response = await cache.match(requestFor(key));
+        if (!response) return;
+        const blob = await response.blob();
+        if (memoryHits.has(key)) return;
+        memoryHits.set(key, {
+          url: URL.createObjectURL(blob),
+          type: blob.type || response.headers.get("Content-Type") || "",
+        });
+      }),
+    );
+  } catch {
+    // A failed hydrate only means those items are fetched normally.
+  }
+}
+
 /** Returns the cached object URL for a key, or null. Never touches the network. */
 export async function getCachedAdminMedia(key: string): Promise<AdminMediaHit | null> {
   if (!key || !cacheAvailable()) return null;
