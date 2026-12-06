@@ -103,40 +103,28 @@ async function listOrders(req, res) {
       .select('id,order_number,first_name,phone,items,subtotal,delivery,discount,total,address,payment,payment_status,payment_receipt_path,status,created_at,updated_at')
       .order('created_at', { ascending: false }).limit(100);
     if (user.type === 'auth') {
-      let linkedTelegramId = user.telegram_id;
+      // Resolve the JWT subject against the canonical users table on every request.
+      // This avoids relying on stale Telegram claims after Telegram re-registration.
       let linkedUserId = user.id;
-      if (!linkedTelegramId) {
-        try {
-          const filters = [`id.eq.${user.id}`];
-          if (user.phone_number) {
-            const digits = String(user.phone_number).trim();
-            if (digits.length >= 7) filters.push(`phone_number.eq.${digits}`);
-          }
-          const { data: uData } = await supabase
-            .from('users')
-            .select('id,telegram_id,phone_number')
-            .or(filters.join(','))
-            .limit(5);
-          const match = Array.isArray(uData) ? uData.find(Boolean) : null;
-          if (match) {
-            linkedUserId = match.id || linkedUserId;
-            linkedTelegramId = match.telegram_id || linkedTelegramId;
-          }
-        } catch {}
-      }
-      const verifiedPhone = String(user.phone_number || '').trim();
-      if (linkedTelegramId) {
-        // Include the canonical auth_user_id and verified Telegram identity.
-        // The phone fallback is only derived from the server-verified JWT and
-        // is used for legacy orders created before auth_user_id was populated.
-        const clauses = [`auth_user_id.eq.${linkedUserId}`, `telegram_id.eq.${Number(linkedTelegramId)}`];
-        if (verifiedPhone.length >= 7) clauses.push(`phone.eq.${verifiedPhone}`);
-        query = query.or(clauses.join(','));
+      let linkedTelegramId = null;
+      let verifiedPhone = String(user.phone_number || '').trim();
+      const { data: canonicalUser, error: canonicalUserError } = await supabase
+        .from('users')
+        .select('id,telegram_id,phone_number')
+        .eq('id', user.id)
+        .maybeSingle();
+      if (canonicalUserError) throw canonicalUserError;
+      if (canonicalUser) {
+        linkedUserId = canonicalUser.id || linkedUserId;
+        linkedTelegramId = canonicalUser.telegram_id ?? user.telegram_id ?? null;
+        verifiedPhone = String(canonicalUser.phone_number || verifiedPhone).trim();
       } else {
-        const clauses = [`auth_user_id.eq.${linkedUserId}`];
-        if (verifiedPhone.length >= 7) clauses.push(`phone.eq.${verifiedPhone}`);
-        query = query.or(clauses.join(','));
+        linkedTelegramId = user.telegram_id ?? null;
       }
+      const clauses = [`auth_user_id.eq.${linkedUserId}`];
+      if (linkedTelegramId) clauses.push(`telegram_id.eq.${Number(linkedTelegramId)}`);
+      if (verifiedPhone.length >= 7) clauses.push(`phone.eq.${verifiedPhone}`);
+      query = query.or(clauses.join(','));
     } else {
       query = query.eq('telegram_id', user.id);
     }
@@ -192,25 +180,24 @@ async function listPaymentStatuses(req, res) {
       .select('id,order_number,payment_status,status,total,updated_at,auth_user_id')
       .order('created_at', { ascending: false }).limit(100);
     if (user.type === 'auth') {
-      let linkedTelegramId = user.telegram_id;
+      // Resolve the JWT subject against the canonical users table on every request.
+      // This avoids relying on stale Telegram claims after Telegram re-registration.
       let linkedUserId = user.id;
-      if (!linkedTelegramId) {
-        try {
-          const filters = [`id.eq.${user.id}`];
-          if (user.phone_number) {
-            const digits = String(user.phone_number).trim();
-            if (digits.length >= 7) filters.push(`phone_number.eq.${digits}`);
-          }
-          const { data: uData } = await supabase.from('users')
-            .select('id,telegram_id,phone_number').or(filters.join(',')).limit(5);
-          const match = Array.isArray(uData) ? uData.find(Boolean) : null;
-          if (match) {
-            linkedUserId = match.id || linkedUserId;
-            linkedTelegramId = match.telegram_id || linkedTelegramId;
-          }
-        } catch {}
+      let linkedTelegramId = null;
+      let verifiedPhone = String(user.phone_number || '').trim();
+      const { data: canonicalUser, error: canonicalUserError } = await supabase
+        .from('users')
+        .select('id,telegram_id,phone_number')
+        .eq('id', user.id)
+        .maybeSingle();
+      if (canonicalUserError) throw canonicalUserError;
+      if (canonicalUser) {
+        linkedUserId = canonicalUser.id || linkedUserId;
+        linkedTelegramId = canonicalUser.telegram_id ?? user.telegram_id ?? null;
+        verifiedPhone = String(canonicalUser.phone_number || verifiedPhone).trim();
+      } else {
+        linkedTelegramId = user.telegram_id ?? null;
       }
-      const verifiedPhone = String(user.phone_number || '').trim();
       const clauses = [`auth_user_id.eq.${linkedUserId}`];
       if (linkedTelegramId) clauses.push(`telegram_id.eq.${Number(linkedTelegramId)}`);
       if (verifiedPhone.length >= 7) clauses.push(`phone.eq.${verifiedPhone}`);
