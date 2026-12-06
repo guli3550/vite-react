@@ -1915,7 +1915,13 @@ export default function App() {
       if (!customPhone && ordersInFlightRef.current) {
         return ordersInFlightRef.current;
       }
-      const token = localStorage.getItem("guli_access_token") || "";
+      let token = localStorage.getItem("guli_access_token") || "";
+      // A native app can return from Telegram Browser with the canonical
+      // profile restored while the short-lived access token is absent. Recover
+      // it from the rotated refresh token before deciding that history is empty.
+      if (!token && localStorage.getItem("guli_refresh_token")) {
+        token = await refreshGuliAccessToken();
+      }
       const savedPhone = customPhone || localStorage.getItem("guli_phone") || localStorage.getItem("guli_customer_phone") || localStorage.getItem("guli_last_order_phone") || authUser?.phone || "";
       const cleanPhone = String(savedPhone).replace(/\D/g, "");
       const localOrdersRaw = localStorage.getItem("guli_orders") || localStorage.getItem("orders") || "[]";
@@ -1946,7 +1952,9 @@ export default function App() {
       } catch {}
 
       const effectivePhone = cleanPhone || urlPhone;
-      const effectiveTgId = telegramUser?.id ? String(telegramUser.id) : urlTgId;
+      const effectiveTgId = telegramUser?.id
+        ? String(telegramUser.id)
+        : (authUser?.telegram_id ? String(authUser.telegram_id) : urlTgId);
 
       if (!effectiveTgId && !token && !localOrderNumbers.length && (!effectivePhone || effectivePhone.length < 7)) {
         return [];
