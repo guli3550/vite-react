@@ -79,14 +79,24 @@ export const CustomerAuthModal: React.FC<CustomerAuthModalProps> = ({
   }, [isOpen, initialTab]);
 
   useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return;
     let removeListener: (() => void) | null = null;
-    void App.addListener("appStateChange", ({ isActive }) => {
-      // Android pauses WebView timers while Telegram is foregrounded. Check the
-      // pending auth session immediately when the customer returns to GULI.
-      if (isActive) void pollNowRef.current?.();
-    }).then((handle) => { removeListener = () => { void handle.remove(); }; });
-    return () => { removeListener?.(); };
+    const checkOnResume = () => {
+      if (document.visibilityState === "visible") void pollNowRef.current?.();
+    };
+    // Android may pause WebView timers while Telegram is foregrounded. Resume
+    // the pending check on both Capacitor lifecycle and browser visibility/focus.
+    if (Capacitor.isNativePlatform()) {
+      void App.addListener("appStateChange", ({ isActive }) => {
+        if (isActive) void pollNowRef.current?.();
+      }).then((handle) => { removeListener = () => { void handle.remove(); }; });
+    }
+    document.addEventListener("visibilitychange", checkOnResume);
+    window.addEventListener("focus", checkOnResume);
+    return () => {
+      removeListener?.();
+      document.removeEventListener("visibilitychange", checkOnResume);
+      window.removeEventListener("focus", checkOnResume);
+    };
   }, []);
 
   const completeLogin = (data: any) => {
