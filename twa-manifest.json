@@ -13,8 +13,8 @@
   "backgroundColor": "#fff9fa",
   "enableNotifications": true,
   "startUrl": "/",
-  "iconUrl": "https://gulii.uz/guli-launcher-maskable.svg",
-  "maskableIconUrl": "https://gulii.uz/guli-launcher-maskable.svg",
+  "iconUrl": "https://gulii.uz/guli-logo.png",
+  "maskableIconUrl": "https://gulii.uz/guli-logo.png",
   "splashScreenFadeOutDuration": 300,
   "signingKey": {
     "path": "./android.keystore",
