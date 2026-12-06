@@ -35,15 +35,33 @@ type Status = "idle" | "waiting" | "ready";
 const API = getApiBaseUrl();
 
 async function api(path: string, options: RequestInit = {}) {
-  const response = await fetch(`${API}${path}`, {
-    ...options,
-    headers: { "Content-Type": "application/json", Accept: "application/json", ...(options.headers || {}) },
-    cache: "no-store",
-  });
+  const method = String(options.method || "GET").toUpperCase();
+  const url = `${API}${path}`;
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      ...options,
+      headers: { "Content-Type": "application/json", Accept: "application/json", ...(options.headers || {}) },
+      cache: "no-store",
+    });
+  } catch (cause) {
+    // Native WebView often reduces CORS, DNS, TLS and gateway failures to the
+    // same TypeError("Failed to fetch"). Expose the exact safe endpoint so the
+    // failing hop can be identified without logging tokens or request bodies.
+    let host = "API manzili noma'lum";
+    try { host = new URL(url).host; } catch {}
+    const detail = cause instanceof Error ? cause.message : "NetworkError";
+    console.error("[Telegram auth network]", { method, path, host, detail });
+    throw new Error(`Telegram API ga ulanib bo‘lmadi: ${method} ${path} (${host}). ${detail}`);
+  }
   const text = await response.text();
   let json: any = {};
-  try { json = text ? JSON.parse(text) : {}; } catch { throw new Error("Serverdan noto‘g‘ri javob keldi."); }
-  if (!response.ok || json?.success === false) throw new Error(json?.message || `So‘rov bajarilmadi (${response.status}).`);
+  try { json = text ? JSON.parse(text) : {}; } catch {
+    throw new Error(`Telegram API noto‘g‘ri javob qaytardi: ${method} ${path} (HTTP ${response.status}).`);
+  }
+  if (!response.ok || json?.success === false) {
+    throw new Error(json?.message || `Telegram API xatosi: ${method} ${path} (HTTP ${response.status}).`);
+  }
   return json?.data ?? json;
 }
 
