@@ -11,6 +11,9 @@ const { getReceiptR2SignedUrl } = require('./paymentReceiptR2Storage.js');
 const SUPABASE_URL = String(process.env.SUPABASE_URL || '').trim();
 const SUPABASE_KEY = String(process.env.SUPABASE_SECRET_KEY || '').trim();
 const BOT_TOKEN = String(process.env.TELEGRAM_BOT_TOKEN || process.env.BOT_TOKEN || '').trim();
+// A customer must never silently lose old orders: the previous hard limit of 100
+// cut off the 101st historic order. Keep a generous but bounded ceiling.
+const ORDER_HISTORY_LIMIT = 500;
 const supabase = SUPABASE_URL && SUPABASE_KEY
   ? createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
   : null;
@@ -101,7 +104,7 @@ async function listOrders(req, res) {
   try {
     let query = supabase.from('orders')
       .select('id,order_number,first_name,phone,items,subtotal,delivery,discount,total,address,payment,payment_status,payment_receipt_path,status,created_at,updated_at')
-      .order('created_at', { ascending: false }).limit(100);
+      .order('created_at', { ascending: false }).limit(ORDER_HISTORY_LIMIT);
     if (user.type === 'auth') {
       // Resolve the JWT subject against the canonical users table on every request.
       // This avoids relying on stale Telegram claims after Telegram re-registration.
@@ -178,7 +181,7 @@ async function listPaymentStatuses(req, res) {
   try {
     let query = supabase.from('orders')
       .select('id,order_number,payment_status,status,total,updated_at,auth_user_id')
-      .order('created_at', { ascending: false }).limit(100);
+      .order('created_at', { ascending: false }).limit(ORDER_HISTORY_LIMIT);
     if (user.type === 'auth') {
       // Resolve the JWT subject against the canonical users table on every request.
       // This avoids relying on stale Telegram claims after Telegram re-registration.
