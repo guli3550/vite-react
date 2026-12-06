@@ -3054,15 +3054,24 @@ export default function App() {
       // the order; do not send a large base64 image in the order-create payload.
       promo_code: promoApplied ? promo.trim().toUpperCase() : null,
     };
+    let checkoutStage = "buyurtmani serverda yaratish";
     try {
       const r = await fetch(`${API_URL}/api/customer/orders`, {
         method: "POST",
         headers,
         body: JSON.stringify(payload),
       });
-      const j = await r.json();
-      if (!r.ok || !j.success)
-        throw new Error(j.message || "Buyurtma yuborilmadi");
+      const responseText = await r.text();
+      let j: any = null;
+      try {
+        j = responseText ? JSON.parse(responseText) : null;
+      } catch {
+        j = null;
+      }
+      if (!r.ok || !j?.success) {
+        const detail = j?.message || (responseText ? responseText.slice(0, 180) : "");
+        throw new Error(`Buyurtma API HTTP ${r.status}${detail ? `: ${detail}` : ""}`);
+      }
 
       const createdOrderNumber = String(j.data?.order_number || id);
       const createdOrderId = String(j.data?.id || createdOrderNumber);
@@ -3072,6 +3081,7 @@ export default function App() {
       let receiptUploadFailed = false;
       if (uploadedReceipt) {
         try {
+          checkoutStage = "to‘lov chekini serverga yuklash";
           const receiptResponse = await fetch(
             `${API_URL}/api/orders/${encodeURIComponent(createdOrderNumber)}/receipt`,
             {
@@ -3194,7 +3204,17 @@ export default function App() {
           "error",
         );
       } catch {}
-      showToast(e instanceof Error ? e.message : "Buyurtma yuborilmadi");
+      const errorMessage = e instanceof Error ? e.message : String(e || "Noma’lum xatolik");
+      console.error("[Checkout diagnostic]", {
+        stage: checkoutStage,
+        apiOrigin: API_URL,
+        errorName: e instanceof Error ? e.name : "UnknownError",
+        errorMessage,
+      });
+      const isNetworkFailure = /failed to fetch|network request failed|load failed/i.test(errorMessage);
+      showToast(isNetworkFailure
+        ? `Tarmoq/CORS xatosi: ${checkoutStage} bosqichida serverga ulanilmadi.`
+        : errorMessage);
     }
   };
   const similar = selectedProduct
