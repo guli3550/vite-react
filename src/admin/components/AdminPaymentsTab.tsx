@@ -4,7 +4,7 @@ import { MetricCard } from "./AdminUIComponents";
 import { ADMIN_SECTION_REFRESH_INTERVAL_MS, isAdminRefreshDue } from "../utils/adminRefreshPolicy";
 import { sendAdminTelegramNotification, updateConversationMetadata } from "../../utils/chatSync";
 
-type PaymentTx = { id:string; dbId?:string; telegramId?:number; orderId:string; customerName:string; amount:number; method:"card"|"click"|"payme"; status:"verified"|"pending"|"rejected"; paymentStatus?:string; hasReceipt:boolean; receiptUrl:string; receiptMime?:string; timestamp:string };
+type PaymentTx = { id:string; dbId?:string; telegramId?:number; orderId:string; customerName:string; amount:number; method:"card"|"click"|"payme"; status:"verified"|"pending"|"rejected"; paymentStatus?:string; hasReceipt:boolean; receiptPath:string; receiptUrl:string; receiptMime?:string; timestamp:string };
 const API=getApiBaseUrl();
 const money=(n:number)=>`${Math.round(Number(n)||0).toLocaleString("uz-UZ")} so'm`;
 const methodOf=(v:any):PaymentTx["method"]=>/click/i.test(String(v))?"click":/payme/i.test(String(v))?"payme":"card";
@@ -18,16 +18,18 @@ const mimeOf=(url:string)=>url.toLowerCase().endsWith(".pdf")?"application/pdf":
 const RECEIPT_CACHE_TTL_MS=3*60_000;
 const receiptCache=new Map<string,{at:number;data:any}>();
 const receiptInFlight=new Map<string,Promise<any>>();
-function cachedReceipt(id:string){const hit=receiptCache.get(id);if(!hit)return null;if(Date.now()-hit.at>RECEIPT_CACHE_TTL_MS){receiptCache.delete(id);return null;}return hit.data;}
+function receiptCacheKey(id:string,path:string){return `${id}:${path}`;}
+function cachedReceipt(id:string,path:string){const key=receiptCacheKey(id,path);const hit=receiptCache.get(key);if(!hit)return null;if(Date.now()-hit.at>RECEIPT_CACHE_TTL_MS){receiptCache.delete(key);return null;}return hit.data;}
 
-async function getReceipt(id:string,t:string){
+async function getReceipt(id:string,path:string,t:string){
  if(!id)return null;
- const cached=cachedReceipt(id);
+ const key=receiptCacheKey(id,path);
+ const cached=cachedReceipt(id,path);
  if(cached)return cached;
- const pending=receiptInFlight.get(id);
+ const pending=receiptInFlight.get(key);
  if(pending)return pending;
- const request=(async()=>{try{const r=await fetch(`${API}/api/admin/orders/${encodeURIComponent(id)}/payment-receipt`,{headers:{Authorization:`Bearer ${t}`,"X-Guli-Payment-Context":"payments"}});const j=await r.json().catch(()=>({}));const data=r.ok&&j.success?j.data:null;if(data)receiptCache.set(id,{at:Date.now(),data});return data;}catch{return null;}finally{receiptInFlight.delete(id);}})();
- receiptInFlight.set(id,request);
+ const request=(async()=>{try{const r=await fetch(`${API}/api/admin/orders/${encodeURIComponent(id)}/payment-receipt`,{headers:{Authorization:`Bearer ${t}`,"X-Guli-Payment-Context":"payments"}});const j=await r.json().catch(()=>({}));const data=r.ok&&j.success?j.data:null;if(data)receiptCache.set(key,{at:Date.now(),data});return data;}catch{return null;}finally{receiptInFlight.delete(key);}})();
+ receiptInFlight.set(key,request);
  return request;
 }
 
@@ -36,10 +38,10 @@ export function AdminPaymentsTab({notify}:{notify:(m:string)=>void}){
  const token=()=>sessionStorage.getItem("guli_admin_token")||"";
  const loadInFlightRef=useRef(false);
  const lastLoadAtRef=useRef(0);
- const load=async(force=false)=>{const t=token();if(!t||document.visibilityState==="hidden"||loadInFlightRef.current)return;const now=Date.now();if(!force&&!isAdminRefreshDue(lastLoadAtRef.current,now,ADMIN_SECTION_REFRESH_INTERVAL_MS))return;loadInFlightRef.current=true;lastLoadAtRef.current=now;setLoading(true);try{const r=await fetch(`${API}/api/admin/orders?limit=500`,{headers:{Authorization:`Bearer ${t}`}});const j=await r.json().catch(()=>({}));if(!r.ok||!j.success)throw Error(j.message||`Server xatosi (${r.status})`);const rows=Array.isArray(j.data)?j.data:[];const out=rows.map((o:any)=>{const hasReceipt=Boolean(o.payment_receipt_path)||o.payment_status==="receipt_uploaded";const cached=hasReceipt?cachedReceipt(String(o.id||o.order_number||"")):null;const finalUrl=String(cached?.receipt_url||"");return{id:`TX-${String(o.id||o.order_number).slice(-6)}`,dbId:String(o.id||""),telegramId:Number(o.telegram_id)||undefined,orderId:String(o.order_number||o.id||"—"),customerName:[o.first_name,o.last_name].filter(Boolean).join(" ")||o.customer_name||o.first_name||o.username||o.phone||"Mijoz",amount:Number(o.total||0),method:methodOf(o.payment),status:stateOf(o),paymentStatus:String(o.payment_status||""),hasReceipt,receiptUrl:finalUrl,receiptMime:mimeOf(finalUrl),timestamp:o.created_at||new Date().toISOString()} as PaymentTx;});setPayments(out);}catch(e){notify(e instanceof Error?e.message:"To‘lovlarni yuklashda xatolik");}finally{loadInFlightRef.current=false;setLoading(false);}};
+ const load=async(force=false)=>{const t=token();if(!t||document.visibilityState==="hidden"||loadInFlightRef.current)return;const now=Date.now();if(!force&&!isAdminRefreshDue(lastLoadAtRef.current,now,ADMIN_SECTION_REFRESH_INTERVAL_MS))return;loadInFlightRef.current=true;lastLoadAtRef.current=now;setLoading(true);try{const r=await fetch(`${API}/api/admin/orders?limit=500`,{headers:{Authorization:`Bearer ${t}`}});const j=await r.json().catch(()=>({}));if(!r.ok||!j.success)throw Error(j.message||`Server xatosi (${r.status})`);const rows=Array.isArray(j.data)?j.data:[];const out=rows.map((o:any)=>{const hasReceipt=Boolean(o.payment_receipt_path)||o.payment_status==="receipt_uploaded";const receiptPath=String(o.payment_receipt_path||"");const cached=hasReceipt?cachedReceipt(String(o.id||o.order_number||""),receiptPath):null;const finalUrl=String(cached?.receipt_url||"");return{id:`TX-${String(o.id||o.order_number).slice(-6)}`,dbId:String(o.id||""),telegramId:Number(o.telegram_id)||undefined,orderId:String(o.order_number||o.id||"—"),customerName:[o.first_name,o.last_name].filter(Boolean).join(" ")||o.customer_name||o.first_name||o.username||o.phone||"Mijoz",amount:Number(o.total||0),method:methodOf(o.payment),status:stateOf(o),paymentStatus:String(o.payment_status||""),hasReceipt,receiptPath,receiptUrl:finalUrl,receiptMime:mimeOf(finalUrl),timestamp:o.created_at||new Date().toISOString()} as PaymentTx;});setPayments(out);}catch(e){notify(e instanceof Error?e.message:"To‘lovlarni yuklashda xatolik");}finally{loadInFlightRef.current=false;setLoading(false);}};
  useEffect(()=>{void load(true);const id=window.setInterval(()=>void load(),ADMIN_SECTION_REFRESH_INTERVAL_MS);const onVisibilityChange=()=>{if(document.visibilityState==="visible")void load();};document.addEventListener("visibilitychange",onVisibilityChange);return()=>{window.clearInterval(id);document.removeEventListener("visibilitychange",onVisibilityChange);};},[]);
  // Fetches the receipt of ONE order, only when the admin asks to see it.
- const openPreview=async(tx:PaymentTx)=>{setPreview(tx);if(tx.receiptUrl||!tx.hasReceipt||!tx.dbId)return;setPreviewLoading(true);const rec=await getReceipt(tx.dbId,token());setPreviewLoading(false);const url=String(rec?.receipt_url||"");if(!url)return;const mime=mimeOf(url);setPayments(x=>x.map(p=>p.id===tx.id?{...p,receiptUrl:url,receiptMime:mime}:p));setPreview(p=>p&&p.id===tx.id?{...p,receiptUrl:url,receiptMime:mime}:p);};
+ const openPreview=async(tx:PaymentTx)=>{setPreview(tx);if(tx.receiptUrl||!tx.hasReceipt||!tx.dbId)return;setPreviewLoading(true);const rec=await getReceipt(tx.dbId,tx.receiptPath,token());setPreviewLoading(false);const url=String(rec?.receipt_url||"");if(!url)return;const mime=mimeOf(url);setPayments(x=>x.map(p=>p.id===tx.id?{...p,receiptUrl:url,receiptMime:mime}:p));setPreview(p=>p&&p.id===tx.id?{...p,receiptUrl:url,receiptMime:mime}:p);};
  const changePayment=async(tx:PaymentTx,status:"verified"|"rejected")=>{if(!tx.dbId)return notify("DB ID topilmadi");setBusy(tx.id);try{const t=token();const r=await fetch(`${API}/api/admin/orders/${encodeURIComponent(tx.dbId)}/payment-decision`,{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${t}`},body:JSON.stringify({payment_status:status})});const j=await r.json().catch(()=>({}));if(!r.ok||!j.success)throw Error(j.message||"To‘lov qarorini saqlab bo‘lmadi");const orderStatus=status==="verified"?"Qabul qilindi":"Bekor qilindi";setPayments(x=>x.map(p=>p.id===tx.id?{...p,status,paymentStatus:status}:p));setPreview(p=>p?.id===tx.id?{...p,status,paymentStatus:status}:p);const recipient=tx.telegramId?String(tx.telegramId):"guest-user";const msg=status==="verified"?`🔔 Buyurtmangiz holati yangilandi!
 
 🛒 №${tx.orderId} buyurtmangizning karta to‘lovi tasdiqlandi. Status: "Qabul qilindi". Rahmat! 🌸
