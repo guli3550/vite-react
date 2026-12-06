@@ -49,6 +49,7 @@ import {
 import { getApiBaseUrl } from "./lib/apiOrigin";
 import { resolvePublicMediaUrl } from "./utils/resolvePublicMediaUrl";
 import type { Banner } from "./admin/components/AdminBannersTab";
+import { getCachedBanners, setCachedBanners } from "./utils/bannerCache";
 import { SettingsModal } from "./components/SettingsModal";
 import { HelpSupportModal } from "./components/HelpSupportModal";
 import { NotificationModal } from "./components/NotificationModal";
@@ -724,7 +725,7 @@ export default function App() {
     };
   }, []);
 
-  const [heroBanners, setHeroBanners] = useState<Banner[]>([]);
+  const [heroBanners, setHeroBanners] = useState<Banner[]>(() => getCachedBanners());
 
   const [activeBannerIdx, setActiveBannerIdx] = useState<number>(0);
   const [heroDragOffset, setHeroDragOffset] = useState<number>(0);
@@ -868,11 +869,13 @@ export default function App() {
           throw new Error(json?.message || "Banner API noto‘g‘ri javob qaytardi");
         }
         const active = json.data.filter((b: Banner) => b.active !== false);
+        setCachedBanners(active);
         setHeroBanners(active);
         setActiveBannerIdx(0);
       } catch (error) {
         console.warn("[GULI] Production banner load failed", error);
-        setHeroBanners([]);
+        const cached = getCachedBanners();
+        if (cached.length) setHeroBanners(cached);
         setActiveBannerIdx(0);
       } finally {
         if (!startupBannersReportedRef.current) {
