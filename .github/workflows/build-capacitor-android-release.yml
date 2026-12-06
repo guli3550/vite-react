@@ -97,6 +97,9 @@ jobs:
       - name: Sync Capacitor plugins and web assets
         run: npx cap sync android
 
+      - name: Declare Android runtime permissions
+        run: node scripts/configure-android-permissions.mjs
+
       - name: Set Android app version
         run: |
           set -euo pipefail
