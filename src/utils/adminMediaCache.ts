@@ -104,6 +104,8 @@ const memoryHits = new Map<string, AdminMediaHit>();
 const inFlight = new Map<string, Promise<AdminMediaHit | null>>();
 const failedKeys = new Set<string>();
 let networkFailures = 0;
+// Invalidates downloads that are still in flight when an admin logs out.
+let cacheEpoch = 0;
 
 function touch(key: string): void {
   const index = readIndex();
@@ -194,6 +196,7 @@ export async function fetchAndCacheAdminMedia(
   const pending = inFlight.get(key);
   if (pending) return pending;
 
+  const requestEpoch = cacheEpoch;
   const task = (async (): Promise<AdminMediaHit | null> => {
     try {
       let response: Response;
@@ -221,14 +224,23 @@ export async function fetchAndCacheAdminMedia(
         return null;
       }
       networkFailures = 0;
+      if (requestEpoch !== cacheEpoch) return null;
 
       const cache = await caches.open(ADMIN_MEDIA_CACHE_NAME);
       await cache.put(requestFor(key), new Response(blob, { status: 200, headers: { "Content-Type": type } }));
+      // Logout may happen while Cache Storage is writing. Do not let the old session
+      // repopulate private media after clearAdminMediaCache() has completed.
+      if (requestEpoch !== cacheEpoch) {
+        await cache.delete(requestFor(key));
+        return null;
+      }
       const now = Date.now();
       const index = readIndex();
       index[key] = { at: now, used: now, size: blob.size };
       for (const stale of planAdminMediaEviction(index, now)) {
         delete index[stale];
+        const staleHit = memoryHits.get(stale);
+        if (staleHit) URL.revokeObjectURL(staleHit.url);
         memoryHits.delete(stale);
         await cache.delete(requestFor(stale));
       }
@@ -240,7 +252,7 @@ export async function fetchAndCacheAdminMedia(
     } catch {
       return null;
     } finally {
-      inFlight.delete(key);
+      if (inFlight.get(key) === task) inFlight.delete(key);
     }
   })();
 
@@ -254,6 +266,8 @@ export async function loadAdminMedia(key: string, fetchUrl: string, init?: Reque
 }
 
 export async function clearAdminMediaCache(): Promise<void> {
+  cacheEpoch += 1;
+  inFlight.clear();
   memoryHits.forEach((hit) => {
     try {
       URL.revokeObjectURL(hit.url);
