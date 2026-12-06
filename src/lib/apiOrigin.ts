@@ -19,6 +19,9 @@ export function getApiBaseUrl(): string {
   // Vercel rewrites /api/* to the canonical Cloudflare gateway.
   if (typeof window !== "undefined") {
     const host = String(window.location.hostname || "").toLowerCase();
+    // Capacitor serves the bundled app from localhost; never send native API
+    // requests to the WebView origin or the Cloudflare worker fallback.
+    if (host === "localhost" || host === "127.0.0.1") return "https://gulii.uz";
     const isGuliProductionHost =
       host === "gulii.uz" ||
       host === "www.gulii.uz" ||
