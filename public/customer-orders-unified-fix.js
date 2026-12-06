@@ -21,6 +21,12 @@
 
   const headers = (init) => {
     const h = new Headers((init && init.headers) || {});
+    // The server derives identity only from the verified JWT / Telegram initData.
+    // These client-supplied headers are ignored server-side and are NOT in the
+    // gateway CORS allow-list, so sending them makes the cross-origin preflight
+    // fail in the Capacitor APK (origin https://localhost).
+    h.delete('X-Telegram-Id');
+    h.delete('X-Customer-Phone');
     const tg = window.Telegram?.WebApp;
     if (tg?.initData) {
       h.set('X-Telegram-Init-Data', tg.initData);
