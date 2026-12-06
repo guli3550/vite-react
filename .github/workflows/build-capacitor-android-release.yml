@@ -9,12 +9,12 @@ on:
       version:
         description: "Android release version"
         required: true
-        default: "1.2.8"
+        default: "1.2.9"
         type: string
       version_code:
         description: "Android versionCode (must be greater than the existing TWA versionCode 2)"
         required: true
-        default: "11"
+        default: "12"
         type: string
       publish_release:
         description: "Publish this APK as the latest public GitHub Release"
@@ -29,8 +29,8 @@ jobs:
   build-android:
     runs-on: ubuntu-latest
     env:
-      VERSION: ${{ github.event.inputs.version || '1.2.8' }}
-      VERSION_CODE: ${{ github.event.inputs.version_code || '11' }}
+      VERSION: ${{ github.event.inputs.version || '1.2.9' }}
+      VERSION_CODE: ${{ github.event.inputs.version_code || '12' }}
     timeout-minutes: 45
     steps:
       - name: Checkout latest release branch
