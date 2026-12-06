@@ -7,7 +7,7 @@ function backend(env) {
 function corsHeaders(origin) {
   return {
     "Access-Control-Allow-Origin": origin || "*",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Telegram-Init-Data, X-GULI-Client, X-Guli-Guest-Token, X-Guli-Linked-Token",
+    "Access-Control-Allow-Headers": "Cache-Control, Content-Type, Authorization, X-Telegram-Init-Data, X-GULI-Client, X-Guli-Guest-Token, X-Guli-Linked-Token",
     "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
     "Vary": "Origin",
   };
@@ -91,7 +91,7 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === "/_internal/web-push/enqueue" && request.method === "POST") {
       const expected = String(env.WEB_PUSH_INTERNAL_SECRET || "");
-      const supplied = String(request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+      const supplied = String(request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
       if (!expected || supplied !== expected) {
         return new Response(JSON.stringify({ success: false, message: "Unauthorized" }), {
           status: 401,
