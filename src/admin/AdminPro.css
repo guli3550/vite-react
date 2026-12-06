@@ -2913,3 +2913,68 @@ html[data-theme="dark"] body,
   }
 }
 
+
+/* Compact, single-piece date range selector shared by Orders and Payments. */
+.adminDateRangeScroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 0 8px;
+  margin: 0 0 8px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+.adminDateRangeSegment {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  width: max-content;
+  min-width: max-content;
+  overflow: hidden;
+  border: 1px solid var(--line, #eadde1);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(80, 35, 48, .04);
+}
+.adminDateRangeSegment button {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 8px 13px;
+  margin: 0;
+  border: 0;
+  border-right: 1px solid var(--line, #eadde1);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink, #6e5d64);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.adminDateRangeSegment button:last-child { border-right: 0; }
+.adminDateRangeSegment button.active,
+.adminDateRangeSegment button[aria-pressed="true"] {
+  background: linear-gradient(135deg, #b6536b, #c9687f);
+  color: #fff;
+}
+.adminDateRangeSegment button:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 2px solid var(--rose, #bd526a);
+  outline-offset: -3px;
+}
+[data-theme="dark"] .adminDateRangeSegment {
+  background: #21151a;
+  border-color: #49313a;
+}
+[data-theme="dark"] .adminDateRangeSegment button {
+  color: #f6e8ed;
+  border-color: #49313a;
+}
+[data-theme="dark"] .adminDateRangeSegment button.active,
+[data-theme="dark"] .adminDateRangeSegment button[aria-pressed="true"] {
+  color: #fff;
+}
