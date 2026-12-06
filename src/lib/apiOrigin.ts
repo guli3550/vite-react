@@ -1,3 +1,5 @@
+import { Capacitor } from "@capacitor/core";
+
 /**
  * Canonical GULI API Origin Resolver.
  *
@@ -13,6 +15,10 @@ export const CANONICAL_GATEWAY_URL = "https://guli-gateway.parizodabaxtiyorov.wo
 export const LEGACY_RENDER_ORIGIN = "https://guli-lingerie-api.onrender.com";
 
 export function getApiBaseUrl(): string {
+  // Capacitor WebView runs on https://localhost. Route all native API
+  // traffic through the production GULI origin; never call the WebView itself.
+  if (Capacitor.isNativePlatform()) return "https://gulii.uz";
+
   // Customer-facing production traffic uses the same-origin /api proxy.
   // This avoids browser CORS/network failures when the canonical Worker is
   // healthy but unreachable from a particular browser/network path.
