@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - release/android-capacitor-2026-12-06
+  pull_request:
+    branches:
+      - release/android-capacitor-2026-12-06
   workflow_dispatch:
     inputs:
       version:
