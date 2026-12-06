@@ -27,6 +27,7 @@ import {
   votePollOption,
 } from "../utils/chatSync";
 import { GULI_LOGO_BASE64 } from "../utils/guliLogoBase64";
+import { useAdminCachedChatImage } from "../utils/useAdminCachedMedia";
 
 interface ChatGPTMessageRowProps {
   msg: ChatMessage;
@@ -117,6 +118,9 @@ export const ChatGPTMessageRow: React.FC<ChatGPTMessageRowProps> = ({
   }, [previewDocUrl]);
 
   const effectiveMediaUrl = msg.mediaUrl || hydratedMediaUrl;
+  // Admin panel: a chat image is downloaded once and then shown from the persistent cache.
+  // Outside the admin panel this is the original URL, so customer behaviour is unchanged.
+  const imageDisplayUrl = useAdminCachedChatImage(msg.type === "image" ? effectiveMediaUrl : undefined);
 
   const handleCopy = () => {
     onCopy(msg.text || "");
@@ -325,19 +329,32 @@ export const ChatGPTMessageRow: React.FC<ChatGPTMessageRowProps> = ({
             position: "relative",
           }}
           data-file-name={msg.fileName || "rasm.jpg"}
-          onClick={() => onImageClick?.(effectiveMediaUrl)}
+          onClick={() => onImageClick?.(imageDisplayUrl || effectiveMediaUrl)}
         >
-          <img
-            src={effectiveMediaUrl}
-            alt={msg.fileName || "Rasm"}
-            style={{
-              maxWidth: "100%",
-              maxHeight: isUser ? "260px" : "320px",
-              objectFit: "contain",
-              borderRadius: "12px",
-              display: "block",
-            }}
-          />
+          {imageDisplayUrl ? (
+            <img
+              src={imageDisplayUrl}
+              alt={msg.fileName || "Rasm"}
+              style={{
+                maxWidth: "100%",
+                maxHeight: isUser ? "260px" : "320px",
+                objectFit: "contain",
+                borderRadius: "12px",
+                display: "block",
+              }}
+            />
+          ) : (
+            <div
+              aria-label="Rasm yuklanmoqda"
+              style={{
+                width: "200px",
+                maxWidth: "100%",
+                height: "140px",
+                borderRadius: "12px",
+                background: "#F1F5F9",
+              }}
+            />
+          )}
         </div>
       )}
 
