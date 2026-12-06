@@ -158,8 +158,16 @@ export const CustomerAuthModal: React.FC<CustomerAuthModalProps> = ({
       try { popup = window.open("about:blank", "_blank"); } catch {}
     }
     try {
-      const r = warmSessionDataRef.current || (warmSessionRef.current ? await warmSessionRef.current : await api("/api/v1/auth/init-session", { method: "POST", body: JSON.stringify({}) }));
-      if (!r) throw new Error("Telegram ulanish serveri javob bermadi.");
+      // Reuse a successful pre-warmed session. If pre-warming failed, retry
+      // init-session on the actual button tap instead of reusing a cached null.
+      let r = warmSessionDataRef.current;
+      if (!r && warmSessionRef.current) {
+        try { r = await warmSessionRef.current; } catch { r = null; }
+      }
+      if (!r) {
+        r = await api("/api/v1/auth/init-session", { method: "POST", body: JSON.stringify({}) });
+        warmSessionDataRef.current = r;
+      }
       const id = r?.session_id; const ticket = r?.exchange_ticket; const url = r?.telegram_url || r?.deep_link;
       if (!id || !ticket || !url) throw new Error("Telegram ulanish sessiyasi to‘liq yaratilmadi.");
       if (Capacitor.isNativePlatform()) {
