@@ -1,0 +1,72 @@
+name: GULI Android Production API Smoke
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - release/android-capacitor-2026-12-06
+
+permissions:
+  contents: read
+
+jobs:
+  production-api-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Verify native WebView CORS preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          URL="https://gulii.uz/api/v1/auth/init-session"
+          curl --silent --show-error --fail-with-body --max-time 150 \
+            -D /tmp/guli-preflight.headers -o /dev/null -X OPTIONS "$URL" \
+            -H "Origin: https://localhost" \
+            -H "Access-Control-Request-Method: POST" \
+            -H "Access-Control-Request-Headers: authorization,content-type,x-telegram-init-data,x-guli-linked-token,x-guli-guest-token"
+          grep -Eiq '^access-control-allow-origin: (\*|https://localhost)\s*$' /tmp/guli-preflight.headers
+          grep -Eiq '^access-control-allow-methods:.*POST' /tmp/guli-preflight.headers
+          grep -Eiq '^access-control-allow-headers:.*authorization' /tmp/guli-preflight.headers
+          echo "Native WebView CORS preflight passed."
+
+      - name: Verify auth session endpoint returns JSON
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --silent --show-error --fail-with-body --max-time 150 \
+            --retry 2 --retry-delay 5 --retry-all-errors \
+            -D /tmp/guli-auth.headers -o /tmp/guli-auth.json \
+            -X POST "https://gulii.uz/api/v1/auth/init-session" \
+            -H "Origin: https://localhost" \
+            -H "Content-Type: application/json" \
+            -H "Accept: application/json" \
+            --data '{}'
+          grep -Eiq '^content-type: application/json' /tmp/guli-auth.headers
+          jq -e '.success == true and (.data.session_id | type == "string") and (.data.exchange_ticket | type == "string") and (.data.telegram_url | type == "string")' /tmp/guli-auth.json >/dev/null
+          echo "Auth session endpoint returned valid JSON and required fields."
+
+      - name: Verify new auth session status endpoint
+        shell: bash
+        run: |
+          set -euo pipefail
+          SESSION_ID="$(jq -r '.data.session_id' /tmp/guli-auth.json)"
+          curl --silent --show-error --fail-with-body --max-time 90 \
+            -D /tmp/guli-status.headers -o /tmp/guli-status.json \
+            "https://gulii.uz/api/v1/auth/check-status/$SESSION_ID" \
+            -H "Origin: https://localhost" -H "Accept: application/json"
+          grep -Eiq '^content-type: application/json' /tmp/guli-status.headers
+          jq -e '.success == true and (.data.status | type == "string")' /tmp/guli-status.json >/dev/null
+          echo "Auth session status endpoint returned valid JSON."
+
+      - name: Verify catalog API never returns HTML
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --silent --show-error --fail-with-body --max-time 150 \
+            --retry 2 --retry-delay 5 --retry-all-errors \
+            -D /tmp/guli-products.headers -o /tmp/guli-products.json \
+            "https://gulii.uz/api/products?limit=1" \
+            -H "Origin: https://localhost" -H "Accept: application/json"
+          grep -Eiq '^content-type: application/json' /tmp/guli-products.headers
+          jq -e 'type == "object" or type == "array"' /tmp/guli-products.json >/dev/null
+          echo "Catalog endpoint returned JSON, not an HTML fallback."
