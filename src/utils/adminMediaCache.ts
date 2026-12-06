@@ -197,7 +197,8 @@ export async function fetchAndCacheAdminMedia(
   if (pending) return pending;
 
   const requestEpoch = cacheEpoch;
-  const task = (async (): Promise<AdminMediaHit | null> => {
+  let requestTask: Promise<AdminMediaHit | null> | null = null;
+  const run = async (): Promise<AdminMediaHit | null> => {
     try {
       let response: Response;
       try {
@@ -252,12 +253,13 @@ export async function fetchAndCacheAdminMedia(
     } catch {
       return null;
     } finally {
-      if (inFlight.get(key) === task) inFlight.delete(key);
+      if (requestTask && inFlight.get(key) === requestTask) inFlight.delete(key);
     }
-  })();
+  };
+  requestTask = run();
 
-  inFlight.set(key, task);
-  return task;
+  inFlight.set(key, requestTask);
+  return requestTask;
 }
 
 /** Cache first; downloads only on a miss. */
