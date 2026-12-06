@@ -29,8 +29,8 @@ jobs:
   build-android:
     runs-on: ubuntu-latest
     env:
-      VERSION: ${{ github.event.inputs.version || '1.2.6' }}
-      VERSION_CODE: ${{ github.event.inputs.version_code || '9' }}
+      VERSION: ${{ github.event.inputs.version || '1.2.7' }}
+      VERSION_CODE: ${{ github.event.inputs.version_code || '10' }}
     timeout-minutes: 45
     steps:
       - name: Checkout latest release branch
