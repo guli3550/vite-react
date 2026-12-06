@@ -154,7 +154,7 @@
     if (!button || button.dataset.guliBrowserCardFix === '1') return;
     button.dataset.guliBrowserCardFix = '1';
     button.addEventListener('click', (event) => {
-      if (window.Telegram?.WebApp?.initData) return;
+      if (window.Capacitor?.isNativePlatform?.() || window.Telegram?.WebApp?.initData) return;
       event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation();
       void submitBrowserCardOrder(button);
     }, true);
