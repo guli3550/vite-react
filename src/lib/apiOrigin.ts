@@ -40,6 +40,6 @@ export const API_URL = getApiBaseUrl();
 
 export function buildApiUrl(path: string): string {
   const base = getApiBaseUrl();
-  const cleanPath = path.startsWith("/") ? path : \`/\${path}\`;
-  return \`\${base}\${cleanPath}\`;
+  const cleanPath = path.startsWith("/") ? path : "/" + path;
+  return base + cleanPath;
 }
