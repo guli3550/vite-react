@@ -39,6 +39,39 @@ import { ADMIN_FULL_REFRESH_INTERVAL_MS, isAdminRefreshDue } from "./utils/admin
 import "./AdminPro.css";
 import "./ReviewsNav.css";
 
+type AdminDateRange = "today" | "2d" | "3d" | "7d" | "30d" | "3m" | "6m" | "1y" | "all";
+const ADMIN_DATE_RANGES: Array<{value: AdminDateRange; label: string}> = [
+  { value: "today", label: "Bugun" }, { value: "2d", label: "2 kun" },
+  { value: "3d", label: "3 kun" }, { value: "7d", label: "7 kun" },
+  { value: "30d", label: "30 kun" }, { value: "3m", label: "3 oy" },
+  { value: "6m", label: "6 oy" }, { value: "1y", label: "1 yil" },
+  { value: "all", label: "Barchasi" },
+];
+// Date boundaries follow Uzbekistan time (UTC+5), independent of the device timezone.
+function getAdminDateBounds(range: AdminDateRange) {
+  if (range === "all") return { from: "", to: "" };
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tashkent", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  const year = Number(values.year), month = Number(values.month), day = Number(values.day);
+  const start = new Date(Date.UTC(year, month - 1, day, -5));
+  const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+  if (range.endsWith("d") && range !== "today") {
+    const days = Number(range.slice(0, -1));
+    start.setUTCDate(start.getUTCDate() - (days - 1));
+  } else if (range.endsWith("m")) {
+    start.setUTCMonth(start.getUTCMonth() - Number(range.slice(0, -1)));
+  } else if (range === "1y") {
+    start.setUTCFullYear(start.getUTCFullYear() - 1);
+  }
+  return { from: start.toISOString(), to: end.toISOString() };
+}
+function adminOrdersUrl(from: string, to: string) {
+  const params = new URLSearchParams({ limit: "500" });
+  if (from) params.set("from", from);
+  if (to) params.set("to", to);
+  return `/api/admin/orders?${params.toString()}`;
+}
+
 type Product = {
   id?: number;
   product_code?: string;
@@ -339,6 +372,10 @@ export default function AdminPro() {
   const [dashboard, setDashboard] = useState<any>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [ordersDateRange, setOrdersDateRange] = useState<AdminDateRange>("today");
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const ordersRequestId = useRef(0);
+  const orderDateBounds = useMemo(() => getAdminDateBounds(ordersDateRange), [ordersDateRange]);
   const [users, setUsers] = useState<User[]>([]);
   const [promos, setPromos] = useState<Promo[]>([]);
   const [query, setQuery] = useState("");
@@ -598,11 +635,10 @@ export default function AdminPro() {
       const results = await Promise.allSettled([
         request("/api/admin/dashboard"),
         request("/api/admin/products?limit=500"),
-        request("/api/admin/orders?limit=500"),
         request("/api/admin/users?limit=500"),
         request("/api/admin/promos?limit=500"),
       ]);
-      const [d, p, o, u, pr] = results;
+      const [d, p, u, pr] = results;
       if (d.status === "fulfilled") setDashboard(d.value.data);
       else
         errors.push(
@@ -615,13 +651,6 @@ export default function AdminPro() {
         errors.push(
           `Mahsulotlar: ${
             p.reason instanceof Error ? p.reason.message : "xatolik"
-          }`
-        );
-      if (o.status === "fulfilled") setOrders(o.value.data || []);
-      else
-        errors.push(
-          `Buyurtmalar: ${
-            o.reason instanceof Error ? o.reason.message : "xatolik"
           }`
         );
       if (u.status === "fulfilled") setUsers(u.value.data || []);
@@ -651,6 +680,24 @@ export default function AdminPro() {
       if (!silent) setBusy(false);
     }
   }, [token, request]);
+
+  const loadFilteredOrders = useCallback(async () => {
+    if (!token || document.visibilityState === "hidden") return;
+    const requestId = ++ordersRequestId.current;
+    setOrdersLoading(true);
+    try {
+      const result = await request(adminOrdersUrl(orderDateBounds.from, orderDateBounds.to));
+      if (requestId === ordersRequestId.current) setOrders(result.data || []);
+    } catch (error) {
+      if (requestId === ordersRequestId.current) notify(error instanceof Error ? error.message : "Buyurtmalarni yuklashda xatolik");
+    } finally {
+      if (requestId === ordersRequestId.current) setOrdersLoading(false);
+    }
+  }, [token, request, orderDateBounds.from, orderDateBounds.to]);
+
+  useEffect(() => {
+    if (tab === "orders") void loadFilteredOrders();
+  }, [tab, loadFilteredOrders]);
 
   const handleRealtimeOrder = useCallback((incomingOrder: any, eventType: "INSERT" | "UPDATE") => {
     if (!incomingOrder || (incomingOrder.id == null && !incomingOrder.order_number)) return;
@@ -1419,6 +1466,11 @@ ${orderListHint}`;
         {/* Tab 2: 🛒 Buyurtmalar */}
         {tab === "orders" && (
           <section className="proPanel tablePanel">
+            <div className="filterRow" style={{ flexWrap: "wrap", gap: 8 }}>
+              {ADMIN_DATE_RANGES.map((range) => (
+                <button key={range.value} type="button" className={ordersDateRange === range.value ? "active" : ""} onClick={() => setOrdersDateRange(range.value)}>{range.label}</button>
+              ))}
+            </div>
             <div className="filterRow">
               {["all", ...STATUSES].map((s) => (
                 <button
@@ -1434,7 +1486,7 @@ ${orderListHint}`;
             <div className="panelHead">
               <div>
                 <span className="proEyebrow">ORDERS</span>
-                <h2>{ordersFiltered.length} ta buyurtma</h2>
+                <h2>{ordersFiltered.length} ta buyurtma {ordersLoading ? "⏳" : ""}</h2>
                 <small>mahsulot kodi bo‘yicha ham qidirish faol</small>
               </div>
               <button
@@ -1813,7 +1865,7 @@ ${orderListHint}`;
         )}
 
         {/* Tab 6: 💳 To‘lovlar */}
-        {tab === "payments" && <AdminPaymentsTab notify={notify} />}
+        {tab === "payments" && <AdminPaymentsTab notify={notify} dateRange={ordersDateRange} dateFrom={orderDateBounds.from} dateTo={orderDateBounds.to} onDateRangeChange={setOrdersDateRange} />}
 
         {/* Tab 7: 🎟 Kuponlar & QR kodlar */}
         {tab === "promos" && (() => {
