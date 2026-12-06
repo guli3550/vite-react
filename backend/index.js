@@ -563,9 +563,16 @@ app.get("/api/admin/orders", requireAdmin, async (req, res) => {
   try {
     const limit = Math.min(Math.max(Number(req.query.limit) || 200, 1), 500);
     const offset = Math.max(Number(req.query.offset) || 0, 0);
-    const { data, error, count } = await supabase
-      .from("orders")
-      .select("*", { count: "exact" })
+    const from = req.query.from ? String(req.query.from) : "";
+    const to = req.query.to ? String(req.query.to) : "";
+    const validIso = (value) => !value || (value.length <= 40 && !Number.isNaN(Date.parse(value)) && /^\\d{4}-\\d{2}-\\d{2}T/.test(value));
+    if (!validIso(from) || !validIso(to) || (from && to && Date.parse(from) >= Date.parse(to))) {
+      return res.status(400).json({ success: false, message: "Sana oralig‘i noto‘g‘ri" });
+    }
+    let ordersQuery = supabase.from("orders").select("*", { count: "exact" });
+    if (from) ordersQuery = ordersQuery.gte("created_at", from);
+    if (to) ordersQuery = ordersQuery.lt("created_at", to);
+    const { data, error, count } = await ordersQuery
       .order("created_at", { ascending: false })
       .range(offset, offset + limit - 1);
     if (error) throw error;
