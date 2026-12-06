@@ -565,7 +565,7 @@ app.get("/api/admin/orders", requireAdmin, async (req, res) => {
     const offset = Math.max(Number(req.query.offset) || 0, 0);
     const from = req.query.from ? String(req.query.from) : "";
     const to = req.query.to ? String(req.query.to) : "";
-    const validIso = (value) => !value || (value.length <= 40 && !Number.isNaN(Date.parse(value)) && /^\\d{4}-\\d{2}-\\d{2}T/.test(value));
+    const validIso = (value) => !value || (value.length <= 40 && !Number.isNaN(Date.parse(value)) && /^\d{4}-\d{2}-\d{2}T/.test(value));
     if (!validIso(from) || !validIso(to) || (from && to && Date.parse(from) >= Date.parse(to))) {
       return res.status(400).json({ success: false, message: "Sana oralig‘i noto‘g‘ri" });
     }
