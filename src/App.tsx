@@ -1113,9 +1113,19 @@ export default function App() {
     return () => window.removeEventListener("guli_order_notifications_updated", syncOrderNotificationState);
   }, [orderNotificationsKey]);
 
-  // Initialize platform responsive environment
+  // Initialize platform responsive environment and request Android notification
+  // permission on first launch. Push subscription itself remains user-initiated
+  // from the notification bell so the browser permission and push opt-in stay distinct.
   useEffect(() => {
     initPlatformEnvironment();
+    const platform = detectPlatform();
+    if (platform.isAndroid && "Notification" in window && Notification.permission === "default") {
+      void Notification.requestPermission().then((permission) => {
+        console.info("[GULI permissions] Notification permission:", permission);
+      }).catch((error) => {
+        console.warn("[GULI permissions] Notification permission request failed:", error);
+      });
+    }
   }, []);
 
   // (Supabase Auth and Google Auth blocks removed for canonical Telegram-only auth)
