@@ -49,6 +49,7 @@ import {
 import { getApiBaseUrl } from "./lib/apiOrigin";
 import { resolvePublicMediaUrl } from "./utils/resolvePublicMediaUrl";
 import type { Banner } from "./admin/components/AdminBannersTab";
+import { getCachedBanners, setCachedBanners } from "./utils/bannerCache";
 import { SettingsModal } from "./components/SettingsModal";
 import { HelpSupportModal } from "./components/HelpSupportModal";
 import { NotificationModal } from "./components/NotificationModal";
@@ -218,6 +219,45 @@ type Page =
   | "brand_profile";
 const MAIN_TABS: Page[] = ["home", "catalog", "reels", "cart", "profile"];
 const API_URL = getApiBaseUrl();
+
+// Native WebView sessions can resume after the short-lived 15-minute access
+// JWT has expired. The global fetch stabilizer normally rotates it; this
+// explicit fallback keeps order history reliable if that bridge is unavailable.
+async function refreshGuliAccessToken(): Promise<string> {
+  const refreshToken = localStorage.getItem("guli_refresh_token") || "";
+  if (!refreshToken) return "";
+  try {
+    const response = await fetch(`${API_URL}/api/v1/auth/refresh`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ refresh_token: refreshToken }),
+      cache: "no-store",
+    });
+    const payload = await response.json().catch(() => null);
+    const data = payload?.data;
+    if (!response.ok || payload?.success === false || !data?.access_token) return "";
+    localStorage.setItem("guli_access_token", String(data.access_token));
+    if (data.refresh_token) localStorage.setItem("guli_refresh_token", String(data.refresh_token));
+    if (data.user?.id) {
+      const previous = (() => { try { return JSON.parse(localStorage.getItem("guli_auth_user") || "{}"); } catch { return {}; } })();
+      localStorage.setItem("guli_auth_user", JSON.stringify({
+        ...previous,
+        id: String(data.user.id),
+        phone: data.user.phone_number || previous.phone || null,
+        full_name: data.user.full_name || previous.full_name || null,
+        telegram_id: data.user.telegram_id ?? previous.telegram_id ?? null,
+        telegram_username: data.user.telegram_username || previous.telegram_username || null,
+        avatar_url: data.user.telegram_photo_url || previous.avatar_url || null,
+        telegram_photo_url: data.user.telegram_photo_url || previous.telegram_photo_url || null,
+        provider: "telegram",
+      }));
+    }
+    return String(data.access_token);
+  } catch (error) {
+    console.warn("[Orders] Access-token refresh fallback failed:", error);
+    return "";
+  }
+}
 
 const persistOrdersSafely = (orders: Order[]) => {
   // Receipts can be large data URLs. They must never be persisted in localStorage
@@ -724,7 +764,7 @@ export default function App() {
     };
   }, []);
 
-  const [heroBanners, setHeroBanners] = useState<Banner[]>([]);
+  const [heroBanners, setHeroBanners] = useState<Banner[]>(() => getCachedBanners());
 
   const [activeBannerIdx, setActiveBannerIdx] = useState<number>(0);
   const [heroDragOffset, setHeroDragOffset] = useState<number>(0);
@@ -859,8 +899,11 @@ export default function App() {
     const syncBanners = async () => {
       try {
         const res = await fetch(`${API_URL}/api/banners`, {
-          cache: "no-store",
-          headers: { Accept: "application/json", "Cache-Control": "no-cache" },
+          // Respect the API's public max-age/stale-while-revalidate headers so
+          // repeat app launches can use the HTTP cache instead of waiting on
+          // the gateway and database again.
+          cache: "default",
+          headers: { Accept: "application/json" },
         });
         if (!res.ok) throw new Error(`Banner API status: ${res.status}`);
         const json = await res.json();
@@ -868,11 +911,13 @@ export default function App() {
           throw new Error(json?.message || "Banner API noto‘g‘ri javob qaytardi");
         }
         const active = json.data.filter((b: Banner) => b.active !== false);
+        setCachedBanners(active);
         setHeroBanners(active);
         setActiveBannerIdx(0);
       } catch (error) {
         console.warn("[GULI] Production banner load failed", error);
-        setHeroBanners([]);
+        const cached = getCachedBanners();
+        if (cached.length) setHeroBanners(cached);
         setActiveBannerIdx(0);
       } finally {
         if (!startupBannersReportedRef.current) {
@@ -1870,7 +1915,13 @@ export default function App() {
       if (!customPhone && ordersInFlightRef.current) {
         return ordersInFlightRef.current;
       }
-      const token = localStorage.getItem("guli_access_token") || "";
+      let token = localStorage.getItem("guli_access_token") || "";
+      // A native app can return from Telegram Browser with the canonical
+      // profile restored while the short-lived access token is absent. Recover
+      // it from the rotated refresh token before deciding that history is empty.
+      if (!token && localStorage.getItem("guli_refresh_token")) {
+        token = await refreshGuliAccessToken();
+      }
       const savedPhone = customPhone || localStorage.getItem("guli_phone") || localStorage.getItem("guli_customer_phone") || localStorage.getItem("guli_last_order_phone") || authUser?.phone || "";
       const cleanPhone = String(savedPhone).replace(/\D/g, "");
       const localOrdersRaw = localStorage.getItem("guli_orders") || localStorage.getItem("orders") || "[]";
@@ -1901,7 +1952,9 @@ export default function App() {
       } catch {}
 
       const effectivePhone = cleanPhone || urlPhone;
-      const effectiveTgId = telegramUser?.id ? String(telegramUser.id) : urlTgId;
+      const effectiveTgId = telegramUser?.id
+        ? String(telegramUser.id)
+        : (authUser?.telegram_id ? String(authUser.telegram_id) : urlTgId);
 
       if (!effectiveTgId && !token && !localOrderNumbers.length && (!effectivePhone || effectivePhone.length < 7)) {
         return [];
@@ -1924,7 +1977,10 @@ export default function App() {
         queryParams.set("_t", Date.now().toString());
 
         let url = `${API_URL}/api/orders?${queryParams.toString()}`;
-        if (token && !effectiveTgId) {
+        if (token) {
+          // GULI JWT is the canonical identity for native/browser customer sessions.
+          // Do not route token-authenticated users to the legacy /api/orders endpoint
+          // merely because a cached Telegram ID is present in the profile.
           url = `${API_URL}/api/customer/orders?${queryParams.toString()}`;
         }
 
@@ -1942,6 +1998,17 @@ export default function App() {
         let r: Response | null = null;
         try {
           r = await fetch(url, { headers, signal: controller.signal });
+          // A resumed Android app may still display its cached profile while
+          // its access JWT has expired. Rotate the refresh token once and retry
+          // the same owner-scoped endpoint; never fall back to client-supplied
+          // phone/Telegram IDs as authorization.
+          if (r?.status === 401 && localStorage.getItem("guli_refresh_token")) {
+            const freshToken = await refreshGuliAccessToken();
+            if (freshToken) {
+              headers.Authorization = `Bearer ${freshToken}`;
+              r = await fetch(url, { headers, signal: controller.signal });
+            }
+          }
         } finally {
           clearTimeout(timeoutId);
         }

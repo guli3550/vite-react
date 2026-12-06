@@ -2,6 +2,10 @@ import React, { useEffect, useRef, useState } from "react";
 import type { Language } from "../utils/translations";
 import { getApiBaseUrl } from "../lib/apiOrigin";
 import { GULI_LOGO_BASE64 } from "../utils/guliLogoBase64";
+import { Capacitor } from "@capacitor/core";
+import { App } from "@capacitor/app";
+import { AppLauncher } from "@capacitor/app-launcher";
+import { Browser } from "@capacitor/browser";
 
 export interface AuthUser {
   id: string;
@@ -51,19 +55,49 @@ export const CustomerAuthModal: React.FC<CustomerAuthModalProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const pollRef = useRef<number | null>(null);
-  const popupRef = useRef<Window | null>(null);
   const exchangeInFlightRef = useRef(false);
+  const warmSessionRef = useRef<Promise<any> | null>(null);
+  const warmSessionDataRef = useRef<any>(null);
+  const pollNowRef = useRef<(() => Promise<void>) | null>(null);
+  const pollInFlightRef = useRef(false);
 
   const clearPolling = () => {
     if (pollRef.current) window.clearInterval(pollRef.current);
     pollRef.current = null;
   };
 
-  useEffect(() => () => { clearPolling(); try { popupRef.current?.close(); } catch {} }, []);
+  useEffect(() => () => { clearPolling(); }, []);
   useEffect(() => {
-    if (!isOpen) { clearPolling(); exchangeInFlightRef.current = false; return; }
+    if (!isOpen) { clearPolling(); pollNowRef.current = null; exchangeInFlightRef.current = false; warmSessionDataRef.current = null; return; }
     setStatus("idle"); setError(null); setSuccess(null); setLoading(false); exchangeInFlightRef.current = false;
+    // Pre-create the short-lived Telegram session while the modal is visible.
+    // The tap then opens Telegram without waiting for a cold API request.
+    warmSessionRef.current = api("/api/v1/auth/init-session", { method: "POST", body: JSON.stringify({}) })
+      .then((data) => { warmSessionDataRef.current = data; return data; })
+      .catch(() => null);
+    return () => { warmSessionRef.current = null; };
   }, [isOpen, initialTab]);
+
+  useEffect(() => {
+    let removeListener: (() => void) | null = null;
+    const checkOnResume = () => {
+      if (document.visibilityState === "visible") void pollNowRef.current?.();
+    };
+    // Android may pause WebView timers while Telegram is foregrounded. Resume
+    // the pending check on both Capacitor lifecycle and browser visibility/focus.
+    if (Capacitor.isNativePlatform()) {
+      void App.addListener("appStateChange", ({ isActive }) => {
+        if (isActive) void pollNowRef.current?.();
+      }).then((handle) => { removeListener = () => { void handle.remove(); }; });
+    }
+    document.addEventListener("visibilitychange", checkOnResume);
+    window.addEventListener("focus", checkOnResume);
+    return () => {
+      removeListener?.();
+      document.removeEventListener("visibilitychange", checkOnResume);
+      window.removeEventListener("focus", checkOnResume);
+    };
+  }, []);
 
   const completeLogin = (data: any) => {
     const rawUsername = String(data?.user?.telegram_username || data?.user?.username || "").trim().replace(/^@+/, "");
@@ -85,7 +119,7 @@ export const CustomerAuthModal: React.FC<CustomerAuthModalProps> = ({
     localStorage.setItem("guli_auth_user", JSON.stringify(user));
     setSuccess("✅ Muvaffaqiyatli kirdingiz! GULI hisobingiz ochilmoqda...");
     setStatus("idle");
-    try { popupRef.current?.close(); } catch {}
+    if (Capacitor.isNativePlatform()) void Browser.close().catch(() => {});
     onSuccess(user, data.access_token);
     window.setTimeout(() => window.location.reload(), 450);
   };
@@ -118,33 +152,55 @@ export const CustomerAuthModal: React.FC<CustomerAuthModalProps> = ({
     if (loading || status === "waiting" || status === "ready" || exchangeInFlightRef.current) return;
     setLoading(true); setError(null); setSuccess(null); clearPolling(); exchangeInFlightRef.current = false;
     let popup: Window | null = null;
-    try { popup = window.open("about:blank", "_blank"); } catch {}
-    popupRef.current = popup;
+    // Keep the existing browser-tab handoff for ordinary browsers. Native APK
+    // opens Telegram directly and never creates an about:blank window.
+    if (!Capacitor.isNativePlatform()) {
+      try { popup = window.open("about:blank", "_blank"); } catch {}
+    }
     try {
-      const r = await api("/api/v1/auth/init-session", { method: "POST", body: JSON.stringify({}) });
+      const r = warmSessionDataRef.current || (warmSessionRef.current ? await warmSessionRef.current : await api("/api/v1/auth/init-session", { method: "POST", body: JSON.stringify({}) }));
+      if (!r) throw new Error("Telegram ulanish serveri javob bermadi.");
       const id = r?.session_id; const ticket = r?.exchange_ticket; const url = r?.telegram_url || r?.deep_link;
       if (!id || !ticket || !url) throw new Error("Telegram ulanish sessiyasi to‘liq yaratilmadi.");
-      if (popup && !popup.closed) { try { popup.location.href = url; } catch { window.location.href = url; } } else window.location.href = url;
-      setLoading(false); setStatus("waiting"); setSuccess(null); setError(null);
-      let elapsed = 0;
-      pollRef.current = window.setInterval(async () => {
-        if (exchangeInFlightRef.current) return;
-        elapsed += 1200;
-        if (elapsed > 300000) { clearPolling(); setStatus("idle"); setError("Sessiya muddati tugadi. Qaytadan boshlang."); return; }
+      if (Capacitor.isNativePlatform()) {
+        let launched = false;
         try {
-          const s = await api(`/api/v1/auth/check-status/${encodeURIComponent(id)}`, { method: "GET" });
-          const state = String(s?.status || "").toUpperCase();
-          if (state === "EXPIRED") { clearPolling(); setStatus("idle"); setError("Sessiya muddati tugadi. Qaytadan boshlang."); return; }
-          if (state === "READY") await exchangeSession(id, ticket);
-          else if (state === "VERIFIED") { clearPolling(); setStatus("idle"); setSuccess(null); setError("Auth sessiyasi allaqachon ishlatilgan. Xavfsizlik sababli yangi Telegram login sessiyasini boshlang."); }
+          const parsed = new URL(url);
+          const bot = parsed.hostname === "t.me" ? parsed.pathname.split("/").filter(Boolean)[0] : "";
+          const start = parsed.searchParams.get("start");
+          if (bot && start) {
+            await AppLauncher.openUrl({ url: `tg://resolve?domain=${encodeURIComponent(bot)}&start=${encodeURIComponent(start)}` });
+            launched = true;
+          }
+        } catch {}
+        if (!launched) await Browser.open({ url, presentationStyle: "popover" });
+      } else if (popup && !popup.closed) {
+        try { popup.location.href = url; } catch { window.location.href = url; }
+      } else {
+        window.location.href = url;
+      }
+      setLoading(false); setStatus("waiting"); setSuccess(null); setError(null);
+      const startedAt = Date.now();
+      const poll = async () => {
+        if (exchangeInFlightRef.current || pollInFlightRef.current) return;
+        if (Date.now() - startedAt > 300000) { clearPolling(); pollNowRef.current = null; setStatus("idle"); setError("Sessiya muddati tugadi. Qaytadan boshlang."); return; }
+        pollInFlightRef.current = true;
+        try {
+          const statusData = await api(`/api/v1/auth/check-status/${encodeURIComponent(id)}`, { method: "GET" });
+          const state = String(statusData?.status || "").toUpperCase();
+          if (state === "EXPIRED") { clearPolling(); pollNowRef.current = null; setStatus("idle"); setError("Sessiya muddati tugadi. Qaytadan boshlang."); return; }
+          if (state === "READY") { clearPolling(); pollNowRef.current = null; await exchangeSession(id, ticket); }
+          else if (state === "VERIFIED") { clearPolling(); pollNowRef.current = null; setStatus("idle"); setSuccess(null); setError("Auth sessiyasi allaqachon ishlatilgan. Xavfsizlik sababli yangi Telegram login sessiyasini boshlang."); }
         } catch (e) {
           const message = e instanceof Error ? e.message : "Auth status tekshiruvida xatolik.";
           if (/sessiya topilmadi|session topilmadi/i.test(message)) setError(message);
-        }
-      }, 1200);
+        } finally { pollInFlightRef.current = false; }
+      };
+      pollNowRef.current = poll;
+      pollRef.current = window.setInterval(() => { void poll(); }, 1200);
     } catch (e) {
       try { popup?.close(); } catch {}
-      popupRef.current = null; setLoading(false); setStatus("idle"); setError(e instanceof Error ? e.message : "Telegram orqali ulanishda xatolik.");
+      setLoading(false); setStatus("idle"); setError(e instanceof Error ? e.message : "Telegram orqali ulanishda xatolik.");
     }
   };
 

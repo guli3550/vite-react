@@ -89,7 +89,7 @@ self.addEventListener("fetch", (event) => {
 
 
 /* GULI MARKET Web Push handlers. Existing image caching behavior above is preserved. */
-const GULI_PUSH_ICON = "/guli-logo.png";
+const GULI_PUSH_ICON = "/guli-logo.webp";
 
 function parseGuliPushPayload(event) {
   if (!event.data) return {};

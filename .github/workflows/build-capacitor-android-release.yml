@@ -1,0 +1,165 @@
+name: Build GULI MARKET Capacitor Android APK
+
+on:
+  push:
+    branches:
+      - release/android-capacitor-2026-12-06
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Android release version"
+        required: true
+        default: "1.2.4"
+        type: string
+      version_code:
+        description: "Android versionCode (must be greater than the existing TWA versionCode 2)"
+        required: true
+        default: "7"
+        type: string
+      publish_release:
+        description: "Publish this APK as the latest public GitHub Release"
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ github.event.inputs.version || '1.2.4' }}
+      VERSION_CODE: ${{ github.event.inputs.version_code || '7' }}
+    timeout-minutes: 45
+    steps:
+      - name: Checkout latest release branch
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: true
+          log-accepted-android-sdk-licenses: true
+          packages: platform-tools platforms;android-36 build-tools;36.0.0
+
+      - name: Validate version and release signing secrets
+        env:
+          KEYSTORE_B64: ${{ secrets.GULI_TWA_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.GULI_TWA_KEYSTORE_PASSWD }}
+          KEY_PASSWORD: ${{ secrets.GULI_TWA_KEY_PASSWD || secrets.GULI_TWA_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.GULI_TWA_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9.-]+)?$ ]] || { echo "::error::Invalid version"; exit 1; }
+          [[ "$VERSION_CODE" =~ ^[0-9]+$ ]] || { echo "::error::Invalid versionCode"; exit 1; }
+          (( VERSION_CODE > 2 )) || { echo "::error::versionCode must be greater than existing TWA versionCode 2"; exit 1; }
+          test -n "$KEYSTORE_B64" || { echo "::error::Missing GULI_TWA_KEYSTORE_B64"; exit 1; }
+          test -n "$KEYSTORE_PASSWORD" || { echo "::error::Missing GULI_TWA_KEYSTORE_PASSWD"; exit 1; }
+          test -n "$KEY_PASSWORD" || { echo "::error::Missing GULI_TWA_KEY_PASSWD (or legacy GULI_TWA_KEY_PASSWORD)"; exit 1; }
+          test -n "$KEY_ALIAS" || { echo "::error::Missing GULI_TWA_KEY_ALIAS"; exit 1; }
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Run tests and build web bundle
+        run: |
+          npm test
+          npm run build
+
+      - name: Add Android platform
+        run: npx cap add android
+
+      - name: Prepare official GULI Android icon source
+        run: |
+          set -euo pipefail
+          test -s public/guli-logo.png
+          grep -q '"src": "/guli-logo.png"' public/manifest.webmanifest
+          ! grep -q 'guli-launcher-maskable.svg' public/manifest.webmanifest
+          npm install --no-save --no-audit --no-fund sharp
+          node -e "require('sharp')('public/guli-logo.png').resize(1024, 1024, { fit: 'contain', background: '#fff9fa' }).png().toFile('assets/icon.png').then(() => console.log('Official metallic GULI logo generated: assets/icon.png'))"
+          test -s assets/icon.png
+
+      - name: Generate official GULI Android icons
+        run: npx capacitor-assets generate --android --assetPath assets --iconBackgroundColor '#fff9fa' --splashBackgroundColor '#fff9fa'
+
+      - name: Sync Capacitor plugins and web assets
+        run: npx cap sync android
+
+      - name: Set Android app version
+        run: |
+          set -euo pipefail
+          sed -i -E "s/versionCode[[:space:]]+[0-9]+/versionCode ${VERSION_CODE}/" android/app/build.gradle
+          sed -i -E "s/versionName[[:space:]]+\"[^\"]+\"/versionName \"${VERSION}\"/" android/app/build.gradle
+          grep -nE 'applicationId|versionCode|versionName' android/app/build.gradle
+
+      - name: Prepare official signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.GULI_TWA_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.GULI_TWA_KEYSTORE_PASSWD }}
+          KEY_ALIAS: ${{ secrets.GULI_TWA_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > guli-release.keystore
+          chmod 600 guli-release.keystore
+          keytool -list -keystore guli-release.keystore -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
+          echo "Official GULI release keystore verified."
+
+      - name: Build unsigned release APK
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Align and sign release APK
+        env:
+          STORE_PASSWORD: ${{ secrets.GULI_TWA_KEYSTORE_PASSWD }}
+          KEY_PASSWORD: ${{ secrets.GULI_TWA_KEY_PASSWD || secrets.GULI_TWA_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.GULI_TWA_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/36.0.0"
+          UNSIGNED="android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          test -f "$UNSIGNED"
+          "$BUILD_TOOLS/zipalign" -f -p 4 "$UNSIGNED" GULI-MARKET-aligned.apk
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks guli-release.keystore \
+            --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:STORE_PASSWORD \
+            --key-pass env:KEY_PASSWORD \
+            --out GULI-MARKET.apk \
+            GULI-MARKET-aligned.apk
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs GULI-MARKET.apk
+          sha256sum GULI-MARKET.apk | tee GULI-MARKET.apk.sha256
+
+      - name: Upload signed APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: guli-market-android-v${{ env.VERSION }}-signed
+          path: |
+            GULI-MARKET.apk
+            GULI-MARKET.apk.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish public GitHub Release
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_release }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-v${{ env.VERSION }}
+          name: GULI MARKET Android v${{ env.VERSION }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          generate_release_notes: true
+          files: |
+            GULI-MARKET.apk
+            GULI-MARKET.apk.sha256
