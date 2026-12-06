@@ -1466,10 +1466,12 @@ ${orderListHint}`;
         {/* Tab 2: 🛒 Buyurtmalar */}
         {tab === "orders" && (
           <section className="proPanel tablePanel">
-            <div className="filterRow" style={{ flexWrap: "wrap", gap: 8 }}>
-              {ADMIN_DATE_RANGES.map((range) => (
-                <button key={range.value} type="button" className={ordersDateRange === range.value ? "active" : ""} onClick={() => setOrdersDateRange(range.value)}>{range.label}</button>
-              ))}
+            <div className="adminDateRangeScroll" aria-label="Buyurtmalar sanasi">
+              <div className="adminDateRangeSegment" role="group" aria-label="Sana oralig‘ini tanlash">
+                {ADMIN_DATE_RANGES.map((range) => (
+                  <button key={range.value} type="button" aria-pressed={ordersDateRange === range.value} className={ordersDateRange === range.value ? "active" : ""} onClick={() => setOrdersDateRange(range.value)}>{range.label}</button>
+                ))}
+              </div>
             </div>
             <div className="filterRow">
               {["all", ...STATUSES].map((s) => (
