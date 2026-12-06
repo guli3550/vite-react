@@ -47,6 +47,7 @@ import {
   syncBrowserAndTelegramChrome,
 } from "./utils/themeTransition";
 import { getApiBaseUrl } from "./lib/apiOrigin";
+import { enableGuliWebPush, isWebPushSupported } from "./utils/webPush";
 import { resolvePublicMediaUrl } from "./utils/resolvePublicMediaUrl";
 import type { Banner } from "./admin/components/AdminBannersTab";
 import { SettingsModal } from "./components/SettingsModal";
@@ -4546,7 +4547,16 @@ export default function App() {
           <button
             className={`iconButton notifBellBtn ${totalUnreadNotificationCount > 0 ? "hasUnread" : ""}`}
             id="topbar-notifications-btn"
-            onClick={() => setIsNotificationsOpen(true)}
+            onClick={() => {
+              // Ask for browser permission from the bell's user gesture.
+              // The browser remembers the choice, so this prompt is not repeated.
+              setIsNotificationsOpen(true);
+              if (!isWebPushSupported()) return;
+              if (Notification.permission === "denied") return;
+              void enableGuliWebPush().catch((error) => {
+                console.warn("[GULI Web Push] Bell activation failed:", error);
+              });
+            }}
             aria-label={t("notifications")}
             title={t("notifications")}
           >
