@@ -15,7 +15,9 @@ if (!globalThis.__GULI_ORDER_AUTH_BOUNDARY__) {
       path === '/api/auth/orders' ||
       path === '/api/guest/orders';
 
-    if (protectedOrderPath) {
+    // CORS preflight never carries Authorization. Let the cors() middleware
+    // answer it; the real GET that follows is still authenticated below.
+    if (protectedOrderPath && String(req.method || '').toUpperCase() !== 'OPTIONS') {
       const initData = String(req.headers?.['x-telegram-init-data'] || '').trim();
       const authorization = String(req.headers?.authorization || '').trim();
 
