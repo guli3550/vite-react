@@ -15,9 +15,10 @@ export const CANONICAL_GATEWAY_URL = "https://guli-gateway.parizodabaxtiyorov.wo
 export const LEGACY_RENDER_ORIGIN = "https://guli-lingerie-api.onrender.com";
 
 export function getApiBaseUrl(): string {
-  // Capacitor WebView runs on https://localhost. Route all native API
-  // traffic through the production GULI origin; never call the WebView itself.
-  if (Capacitor.isNativePlatform()) return "https://gulii.uz";
+  // Capacitor WebView runs on https://localhost. Native API requests must use
+  // the canonical Cloudflare Gateway directly, not the customer-facing website
+  // origin (gulii.uz), whose Vercel rewrite can route to a different backend.
+  if (Capacitor.isNativePlatform()) return CANONICAL_GATEWAY_URL;
 
   // Customer-facing production traffic uses the same-origin /api proxy.
   // This avoids browser CORS/network failures when the canonical Worker is
@@ -35,16 +36,16 @@ export function getApiBaseUrl(): string {
 
   const envUrl = typeof import.meta !== "undefined" && import.meta.env?.VITE_API_URL;
   if (envUrl && typeof envUrl === "string" && envUrl.trim()) {
-    const normalized = envUrl.trim().replace(/\/+$/, "");
+    const normalized = envUrl.trim().replace(/\\/+$/, "");
     // Production must not silently fall back to the legacy Render origin.
     // That split-origin state is a major source of stale/CORS auth failures.
-    if (!/guli-lingerie-api\.onrender\.com/i.test(normalized)) return normalized;
+    if (!/guli-lingerie-api\\.onrender\\.com/i.test(normalized)) return normalized;
   }
 
   if (typeof window !== "undefined") {
     const winGlobal = (window as unknown as { __GULI_API_URL?: string }).__GULI_API_URL;
     if (winGlobal && typeof winGlobal === "string" && winGlobal.trim()) {
-      return winGlobal.trim().replace(/\/+$/, "");
+      return winGlobal.trim().replace(/\\/+$/, "");
     }
   }
 
