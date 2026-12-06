@@ -88,9 +88,6 @@ jobs:
         run: npx cap sync android
 
       - name: Set Android app version
-        env:
-          VERSION: ${{ inputs.version }}
-          VERSION_CODE: ${{ inputs.version_code }}
         run: |
           set -euo pipefail
           sed -i -E "s/versionCode[[:space:]]+[0-9]+/versionCode ${VERSION_CODE}/" android/app/build.gradle
