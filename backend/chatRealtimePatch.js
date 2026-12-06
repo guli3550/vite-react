@@ -382,7 +382,28 @@ async function publishRealtime(message) {
 // persisted chat message on the same SSE/broadcast fanout path.
 globalThis.__GULI_CHAT_PUBLISH__ = publishRealtime;
 async function telegramSend(chatId, text) { if (!BOT_TOKEN || !chatId) return; try { const r = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chat_id: chatId, text, parse_mode: "HTML", disable_web_page_preview: true }) }); const j = await r.json().catch(() => null); if (!r.ok || !j?.ok) throw new Error(j?.description || `Telegram ${r.status}`); } catch (e) { console.warn("[Chat] Telegram notification failed:", e.message); } }
-async function notifyAdmins(message) { if (!ADMIN_CHAT_IDS.length || message?.sender !== "customer") return; const id = Number(message.telegram_id); const who = id < 0 ? `Browser guest ${Math.abs(id)}` : `Telegram ${id}`; const text = `💬 <b>Yangi mijoz xabari</b>\n\n👤 ${who}\n📝 ${String(message.text || "").slice(0, 300)}`; await Promise.all(ADMIN_CHAT_IDS.map(cid => telegramSend(cid, text))); }
+async function notifyAdmins(message) {
+  if (message?.sender !== "customer") return;
+  const id = Number(message.telegram_id);
+  const who = id < 0 ? `Browser guest ${Math.abs(id)}` : `Telegram ${id}`;
+  const text = `💬 <b>Yangi mijoz xabari</b>\\n\\n👤 ${who}\\n📝 ${String(message.text || "").slice(0, 300)}`;
+  const tasks = [];
+  if (ADMIN_CHAT_IDS.length) tasks.push(...ADMIN_CHAT_IDS.map(cid => telegramSend(cid, text)));
+  if (globalThis.__GULI_WEB_PUSH_NOTIFY__) {
+    const messageId = String(message.id || message.created_at || Date.now());
+    tasks.push(Promise.resolve(globalThis.__GULI_WEB_PUSH_NOTIFY__({
+      subscriberId: "admin",
+      eventId: "admin-customer-chat:" + messageId,
+      notification: {
+        title: "GULI MARKET — yangi mijoz xabari 💬",
+        body: String(message.text || "Sizga yangi xabar yuborildi").slice(0, 160),
+        url: "/admin",
+        tag: "guli-admin-chat-" + messageId
+      }
+    })).catch(error => console.warn("[Admin WebPush chat]", error.message)));
+  }
+  await Promise.all(tasks);
+}
 function startRealtime() {
   if (process.env.GULI_DISABLE_ONLINE_CHAT === 'true') {
     console.info('[GULI resource saver] online chat realtime disabled by GULI_DISABLE_ONLINE_CHAT.');
