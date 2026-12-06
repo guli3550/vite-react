@@ -179,7 +179,7 @@ export const ChatGPTMessageRow: React.FC<ChatGPTMessageRowProps> = ({
     e.stopPropagation();
     if (!effectiveMediaUrl) return;
     try {
-      const isPdf = msg.mimeType === "application/pdf" || /\\.pdf(?:[?#]|$)/i.test(msg.fileName || effectiveMediaUrl);
+      const isPdf = msg.mimeType === "application/pdf" || /\.pdf(?:[?#]|$)/i.test(msg.fileName || effectiveMediaUrl);
       const cacheKey = isPdf && isAdminMediaContext() ? chatMediaCacheKey(effectiveMediaUrl) : "";
       if (cacheKey) {
         const cached = await loadAdminMedia(cacheKey, effectiveMediaUrl);
