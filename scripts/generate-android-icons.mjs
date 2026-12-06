@@ -1,15 +1,36 @@
 // Generates every Android launcher icon resource from public/guli-logo.png and
 // removes whatever launcher resources `cap add android` created (default Capacitor
-// icon, vector foreground/background). Run after `npx cap add android`.
+// icon, vector foreground/background). Runs automatically after every `cap sync`
+// through the "capacitor:sync:after" hook in package.json, so no other step can
+// leave an old icon behind. Safe to run repeatedly.
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { DENSITIES, LEGACY_DP, ADAPTIVE_DP, loadSource, renderLegacy, renderRound, renderForeground } from './lib/android-icons.mjs';
 
 const RES = 'android/app/src/main/res';
 
 async function exists(p) {
   try { await fs.access(p); return true; } catch { return false; }
 }
+
+// The hook also fires inside `cap add` (before sharp is installed in CI) and on
+// machines without the Android platform. Skip quietly there; the final sync
+// regenerates everything.
+if (!(await exists(RES))) {
+  console.log(`[guli-icons] ${RES} not present yet; skipping`);
+  process.exit(0);
+}
+let lib;
+try {
+  lib = await import('./lib/android-icons.mjs');
+} catch (error) {
+  if (process.env.GULI_ICONS_REQUIRED === '1') {
+    console.error('::error::sharp is required to generate launcher icons: ' + (error?.message || error));
+    process.exit(1);
+  }
+  console.log('[guli-icons] sharp is not installed yet; skipping (run again after installing sharp)');
+  process.exit(0);
+}
+const { DENSITIES, LEGACY_DP, ADAPTIVE_DP, loadSource, renderLegacy, renderRound, renderForeground } = lib;
 
 async function removeLauncherResources() {
   const removed = [];
@@ -36,12 +57,11 @@ const adaptiveXml = `<?xml version="1.0" encoding="utf-8"?>
 `;
 
 async function main() {
-  if (!(await exists(RES))) throw new Error(`${RES} not found: run "npx cap add android" first`);
   const src = await loadSource();
-  console.log(`Source: public/guli-logo.png ${src.width}x${src.height}, adaptive background ${src.bg}`);
+  console.log(`[guli-icons] Source: public/guli-logo.png ${src.width}x${src.height}, adaptive background ${src.bg}`);
 
   const removed = await removeLauncherResources();
-  console.log(`Removed ${removed.length} existing launcher resources:`, removed.join(', '));
+  console.log(`[guli-icons] Removed ${removed.length} existing launcher resources: ${removed.join(', ')}`);
 
   for (const [density, scale] of Object.entries(DENSITIES)) {
     const dir = path.join(RES, `mipmap-${density}`);
@@ -51,7 +71,7 @@ async function main() {
     await fs.writeFile(path.join(dir, 'ic_launcher.png'), await renderLegacy(src, legacy));
     await fs.writeFile(path.join(dir, 'ic_launcher_round.png'), await renderRound(src, legacy));
     await fs.writeFile(path.join(dir, 'ic_launcher_foreground.png'), await renderForeground(src, adaptive));
-    console.log(`mipmap-${density}: legacy ${legacy}px, adaptive foreground ${adaptive}px`);
+    console.log(`[guli-icons] mipmap-${density}: legacy ${legacy}px, adaptive foreground ${adaptive}px`);
   }
 
   const anydpi = path.join(RES, 'mipmap-anydpi-v26');
@@ -69,7 +89,7 @@ async function main() {
   if (!manifest.includes('android:icon="@mipmap/ic_launcher"') || !manifest.includes('android:roundIcon="@mipmap/ic_launcher_round"')) {
     throw new Error('AndroidManifest.xml does not reference @mipmap/ic_launcher and @mipmap/ic_launcher_round');
   }
-  console.log('AndroidManifest.xml icon/roundIcon references OK');
+  console.log('[guli-icons] AndroidManifest.xml icon/roundIcon references OK');
 }
 
 main().catch((error) => {
