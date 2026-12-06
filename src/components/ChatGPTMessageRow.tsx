@@ -28,6 +28,7 @@ import {
 } from "../utils/chatSync";
 import { GULI_LOGO_BASE64 } from "../utils/guliLogoBase64";
 import { useAdminCachedChatImage } from "../utils/useAdminCachedMedia";
+import { chatMediaCacheKey, isAdminMediaContext, loadAdminMedia } from "../utils/adminMediaCache";
 
 interface ChatGPTMessageRowProps {
   msg: ChatMessage;
@@ -178,6 +179,15 @@ export const ChatGPTMessageRow: React.FC<ChatGPTMessageRowProps> = ({
     e.stopPropagation();
     if (!effectiveMediaUrl) return;
     try {
+      const isPdf = msg.mimeType === "application/pdf" || /\\.pdf(?:[?#]|$)/i.test(msg.fileName || effectiveMediaUrl);
+      const cacheKey = isPdf && isAdminMediaContext() ? chatMediaCacheKey(effectiveMediaUrl) : "";
+      if (cacheKey) {
+        const cached = await loadAdminMedia(cacheKey, effectiveMediaUrl);
+        if (cached?.type === "application/pdf") {
+          setPreviewDocUrl(cached.url);
+          return;
+        }
+      }
       const res = await fetch(effectiveMediaUrl);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const blob = await res.blob();
