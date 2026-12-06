@@ -1,6 +1,9 @@
 name: Build GULI MARKET Capacitor Android APK
 
 on:
+  push:
+    branches:
+      - release/android-capacitor-2026-12-06
   workflow_dispatch:
     inputs:
       version:
@@ -25,6 +28,9 @@ permissions:
 jobs:
   build-android:
     runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ github.event.inputs.version || '1.2.0' }}
+      VERSION_CODE: ${{ github.event.inputs.version_code || '3' }}
     timeout-minutes: 45
     steps:
       - name: Checkout latest release branch
@@ -50,8 +56,6 @@ jobs:
 
       - name: Validate version and release signing secrets
         env:
-          VERSION: ${{ inputs.version }}
-          VERSION_CODE: ${{ inputs.version_code }}
           KEYSTORE_B64: ${{ secrets.GULI_TWA_KEYSTORE_B64 }}
           KEYSTORE_PASSWORD: ${{ secrets.GULI_TWA_KEYSTORE_PASSWD }}
           KEY_PASSWORD: ${{ secrets.GULI_TWA_KEY_PASSWD || secrets.GULI_TWA_KEY_PASSWORD }}
@@ -133,7 +137,7 @@ jobs:
       - name: Upload signed APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: guli-market-android-v${{ inputs.version }}-signed
+          name: guli-market-android-v${{ env.VERSION }}-signed
           path: |
             GULI-MARKET.apk
             GULI-MARKET.apk.sha256
@@ -141,11 +145,11 @@ jobs:
           retention-days: 30
 
       - name: Publish public GitHub Release
-        if: ${{ inputs.publish_release }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_release }}
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: android-v${{ inputs.version }}
-          name: GULI MARKET Android v${{ inputs.version }}
+          tag_name: android-v${{ env.VERSION }}
+          name: GULI MARKET Android v${{ env.VERSION }}
           target_commitish: ${{ github.sha }}
           make_latest: true
           generate_release_notes: true
