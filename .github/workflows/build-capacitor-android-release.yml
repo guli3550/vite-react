@@ -9,12 +9,12 @@ on:
       version:
         description: "Android release version"
         required: true
-        default: "1.2.1"
+        default: "1.2.2"
         type: string
       version_code:
         description: "Android versionCode (must be greater than the existing TWA versionCode 2)"
         required: true
-        default: "4"
+        default: "5"
         type: string
       publish_release:
         description: "Publish this APK as the latest public GitHub Release"
@@ -29,8 +29,8 @@ jobs:
   build-android:
     runs-on: ubuntu-latest
     env:
-      VERSION: ${{ github.event.inputs.version || '1.2.1' }}
-      VERSION_CODE: ${{ github.event.inputs.version_code || '4' }}
+      VERSION: ${{ github.event.inputs.version || '1.2.2' }}
+      VERSION_CODE: ${{ github.event.inputs.version_code || '5' }}
     timeout-minutes: 45
     steps:
       - name: Checkout latest release branch
@@ -80,6 +80,14 @@ jobs:
 
       - name: Add Android platform
         run: npx cap add android
+
+      - name: Prepare official GULI Android icon source
+        run: |
+          set -euo pipefail
+          test -s assets/logo.svg
+          npm install --no-save --no-audit --no-fund sharp
+          node -e "require('sharp')('assets/logo.svg').resize(1024, 1024, { fit: 'contain', background: '#fff9fa' }).png().toFile('assets/icon.png').then(() => console.log('GULI Android icon source generated: assets/icon.png'))"
+          test -s assets/icon.png
 
       - name: Generate official GULI Android icons
         run: npx capacitor-assets generate --android --assetPath assets --iconBackgroundColor '#fff9fa' --splashBackgroundColor '#fff9fa'
