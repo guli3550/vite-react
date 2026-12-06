@@ -77,7 +77,7 @@
         if (!native && (host === 'localhost' || host === '127.0.0.1') && window.location.protocol === 'https:') native = true;
         // Must match src/lib/apiOrigin.ts: native builds talk to the Cloudflare
         // gateway directly, so every runtime script shares one API origin.
-        window.__GULI_API_URL = window.__GULI_API_URL || (native ? 'https://gulii.uz' : window.location.origin);
+        window.__GULI_API_URL = window.__GULI_API_URL || (native ? 'https://guli-gateway.parizodabaxtiyorov.workers.dev' : window.location.origin);
       })();
     </script>
     <div id="root" class="notranslate" translate="no"></div>
