@@ -330,6 +330,13 @@ express.application.post = function telegramChatBridgePost(routePath, ...handler
     const handler = handlers[index];
     handlers[index] = async function telegramChatBridgeWebhook(req, res, next) {
       const message = req.body?.message;
+      // Telegram group/supergroup messages are not customer support conversations.
+      // Only private bot chats may create telegram_users or chat_messages rows.
+      // This excludes group text, photos, videos, voice notes, polls, locations
+      // and documents before any Supabase write or realtime fanout.
+      if (message && String(message?.chat?.type || "").toLowerCase() !== "private") {
+        return handler(req, res, next);
+      }
       const text = String(message?.text || "").trim();
       const isCommand = /^\/(start|shop|store)(?:@\w+)?$/i.test(text);
       const isContact = Boolean(message?.contact?.phone_number);
