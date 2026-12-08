@@ -16,7 +16,9 @@ assert.ok(profileAt > guardAt, "group guard runs before Telegram profile persist
 assert.ok(messageAt > guardAt, "group guard runs before chat message persistence");
 assert.match(bridge.slice(guardAt, profileAt), /return handler\(req, res, next\)/, "non-private messages pass through without CRM ingestion");
 
-// Channel/group registration and product publishing remain separate from customer chat ingestion.
-assert.match(publisher, /update\.channel_post\?\.chat/, "channel posts remain recognized by publisher registry");
-assert.match(publisher, /registerTelegramChat\(messageChat, "member"\)/, "channel/group registration remains available");
+// Channel posts remain registered; ordinary group messages must never cause an upsert.
+assert.match(publisher, /const channelPostChat = update\.channel_post\?\.chat/, "channel posts remain recognized by publisher registry");
+assert.match(publisher, /registerTelegramChat\(channelPostChat, "member"\)/, "channel registration remains available");
+assert.doesNotMatch(publisher, /update\.message\?\.chat/, "ordinary group messages are not registered/upserted");
+assert.match(publisher, /membership\?\.chat/, "group registration still occurs on membership updates");
 console.log("PASS: only private Telegram bot messages can be persisted into customer chat; channel publishing registration is preserved");
