@@ -65,8 +65,15 @@ async function getBroadcastChatIds() {
       if (!error && data) list = data.map(row => String(row.chat_id)).filter(Boolean);
     } catch (error) { console.warn("[Telegram product] group/channel registry unavailable:", error.message); }
   }
-  for (const [id, record] of inMemoryChatRegistry.entries()) if (record.active && !list.includes(String(id))) list.push(String(id));
-  return list;
+  // The in-memory registry stores both the numeric chat ID and an @username
+  // alias for the same Telegram chat. Product broadcasts must send only to
+  // the canonical chat_id, never once per Map key.
+  const uniqueChatIds = new Set(list.map(id => String(id).trim()).filter(Boolean));
+  for (const record of inMemoryChatRegistry.values()) {
+    const canonicalId = String(record?.chat_id || "").trim();
+    if (record?.active && canonicalId) uniqueChatIds.add(canonicalId);
+  }
+  return [...uniqueChatIds];
 }
 
 async function registerManualChat(rawId) {
