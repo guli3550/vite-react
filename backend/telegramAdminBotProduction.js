@@ -4,7 +4,14 @@ const ADMIN_BOT=String(process.env.TELEGRAM_ADMIN_BOT_TOKEN||'').trim(),CUSTOMER
 const db=URL&&KEY?createClient(URL,KEY,{auth:{persistSession:false,autoRefreshToken:false}}):null;
 const state=globalThis.__GULI_ADMIN_PROD_BOT__||{running:false,offset:0,sigs:new Map(),startedAt:new Date().toISOString(),aiHistory:new Map(),aiRate:new Map(),aiActive:new Set(),aiModel:new Map(),aiMessages:new Map()};globalThis.__GULI_ADMIN_PROD_BOT__=state;
 async function tg(method,body,token=ADMIN_BOT){if(!token)throw Error('Telegram bot token sozlanmagan');const r=await fetch(`https://api.telegram.org/bot${token}/${method}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>null);if(!r.ok||!j?.ok)throw Error(j?.description||`Telegram ${r.status}`);return j.result}
-async function admins(){const s=new Set(String(process.env.TELEGRAM_ADMIN_CHAT_IDS||'').split(',').map(x=>x.trim()).filter(Boolean));if(db){const r=await db.from('telegram_admin_bot_chats').select('chat_id').eq('active',true);if(r.error)throw r.error;for(const x of r.data||[])s.add(String(x.chat_id))}return[...s]}
+async function admins(){
+  const now=Date.now();
+  if(Array.isArray(state.adminIdsCache)&&now<Number(state.adminIdsCacheUntil||0))return state.adminIdsCache;
+  const s=new Set(String(process.env.TELEGRAM_ADMIN_CHAT_IDS||'').split(',').map(x=>x.trim()).filter(Boolean));
+  if(db){const r=await db.from('telegram_admin_bot_chats').select('chat_id').eq('active',true);if(r.error)throw r.error;for(const x of r.data||[])s.add(String(x.chat_id))}
+  state.adminIdsCache=[...s];state.adminIdsCacheUntil=now+60000;
+  return state.adminIdsCache;
+}
 const money=v=>`${Math.round(Number(v||0)).toLocaleString('uz-UZ')} so‘m`;
 function caption(o,title='🛒 YANGI BUYURTMA'){const items=Array.isArray(o.items)?o.items:[],lines=items.slice(0,15).map((x,i)=>{const p=x?.product||x?.product_data||x?.productDetails||x||{};return`${i+1}. ${p.name||p.title||x.name||'Mahsulot'}${p.product_code||x.product_code?` #${p.product_code||x.product_code}`:''} × ${Number(x.quantity||x.qty||1)} dona`});const ps=String(o.payment_status||'pending').toLowerCase();const pay=ps==='verified'?'✅ To‘lov tasdiqlangan':ps==='rejected'?'❌ Chek rad etilgan':ps==='receipt_uploaded'?'🧾 Chek yuklangan — tekshirish kutilmoqda':'⏳ To‘lov kutilmoqda';return[`<b>${title}</b>`,`🛒 <b>№:</b> <code>${o.order_number||o.id}</code>`,`👤 <b>Mijoz:</b> ${o.customer_name||[o.first_name,o.last_name].filter(Boolean).join(' ')||o.username||'Mijoz'}`,`📞 <b>Telefon:</b> ${o.phone||'—'}`,`📍 <b>Manzil:</b> ${html(customerAddress(o.address))}`,`💰 <b>Jami:</b> ${money(o.total)}`,`💳 <b>To‘lov:</b> ${o.payment||'—'}`,`🔎 <b>To‘lov holati:</b> ${pay}`,`📦 <b>Status:</b> ${o.status||'⏳ Buyurtma kutilmoqda'}`,'',`👗 <b>Mahsulotlar (${items.length} ta):</b>`,lines.join('\n')||'—','',`🧾 <b>Cheklar:</b> ${Array.isArray(o.payment_receipt_history)?o.payment_receipt_history.length:(o.payment_receipt_path?1:0)} ta`].join('\n').slice(0,1024)}
 function keyboard(o){const ps=String(o.payment_status||'pending').toLowerCase();return o?.id&&['pending','receipt_uploaded'].includes(ps)?{inline_keyboard:[[{text:'✅ To‘lovni tasdiqlash',callback_data:`guli_pay:verified:${o.id}`},{text:'❌ Chekni rad etish',callback_data:`guli_pay:rejected:${o.id}`}]]}:{inline_keyboard:[]}}
@@ -14,7 +21,22 @@ async function receiptImages(o){const h=Array.isArray(o.payment_receipt_history)
 async function mediaUrls(o){return[...productImages(o),...(await receiptImages(o))].filter((u,i,a)=>u&&a.indexOf(u)===i).slice(0,10)}
 async function existing(o,chat){if(!db)return null;const r=await db.from('telegram_admin_bot_order_messages').select('message_id,message_ids').eq('order_id',String(o.id)).eq('chat_id',Number(chat)).maybeSingle();if(!r.data)return null;return{mid:Number(r.data.message_id||0)||null,ids:Array.isArray(r.data.message_ids)?r.data.message_ids.map(Number).filter(Boolean):[]}}
 async function save(o,chat,ids){const list=(Array.isArray(ids)?ids:[]).map(Number).filter(Boolean);const mid=list[0]||null;if(db&&mid)await db.from('telegram_admin_bot_order_messages').upsert({order_id:String(o.id),chat_id:Number(chat),message_id:mid,message_ids:list,updated_at:new Date().toISOString()},{onConflict:'order_id,chat_id'})}
-async function sendAlbum(chat,o,title){const urls=await mediaUrls(o);if(!urls.length)return null;const cap=caption(o,title);try{if(urls.length===1){const sent=await tg('sendPhoto',{chat_id:Number(chat),photo:urls[0],caption:cap,parse_mode:'HTML',reply_markup:keyboard(o)});const ids=[Number(sent?.message_id||0)].filter(Boolean);if(ids.length)await save(o,chat,ids);return ids[0]||null}const items=urls.map((u,i)=>({type:'photo',media:u,...(i===0?{caption:cap,parse_mode:'HTML'}:{})}));const sent=await tg('sendMediaGroup',{chat_id:Number(chat),media:items,reply_markup:keyboard(o)});const ids=(sent||[]).map(x=>Number(x?.message_id||0)).filter(Boolean);if(ids.length)await save(o,chat,ids);return ids[0]||null}catch(e){console.warn('[GULI album]',e.message);return null}}
+async function sendAlbum(chat,o,title){
+  // One order creates one admin message. Never send a media group or a
+  // follow-up message; use the first product image, or a text message.
+  const prior=await existing(o,chat);
+  if(prior?.mid)return prior.mid;
+  const cap=caption(o,title);
+  try{
+    const photo=productImages(o)[0];
+    const sent=photo
+      ? await tg('sendPhoto',{chat_id:Number(chat),photo,caption:cap,parse_mode:'HTML',reply_markup:keyboard(o)})
+      : await tg('sendMessage',{chat_id:Number(chat),text:cap,parse_mode:'HTML',disable_web_page_preview:true,reply_markup:keyboard(o)});
+    const ids=[Number(sent?.message_id||0)].filter(Boolean);
+    if(ids.length)await save(o,chat,ids);
+    return ids[0]||null;
+  }catch(e){console.warn('[GULI admin new-order notification]',e.message);return null}
+}
 async function replaceAlbum(chat,o,title){const old=await existing(o,chat);if(old?.ids?.length){await tg('deleteMessages',{chat_id:Number(chat),message_ids:old.ids}).catch(async()=>{for(const id of old.ids)await tg('deleteMessage',{chat_id:Number(chat),message_id:id}).catch(()=>{})})}else if(old?.mid){await tg('deleteMessage',{chat_id:Number(chat),message_id:old.mid}).catch(()=>{})}return sendAlbum(chat,o,title)}
 async function updateControl(chat,o,title){const old=await existing(o,chat);const ps=String(o.payment_status||'').toLowerCase();if(ps==='receipt_uploaded'&&!old?.ids?.length)return sendAlbum(chat,o,title);if(!old?.mid)return sendAlbum(chat,o,title);try{await tg('editMessageCaption',{chat_id:Number(chat),message_id:old.mid,caption:caption(o,title),parse_mode:'HTML',reply_markup:keyboard(o)});return old.mid}catch{try{await tg('editMessageReplyMarkup',{chat_id:Number(chat),message_id:old.mid,reply_markup:keyboard(o)});return old.mid}catch{return sendAlbum(chat,o,title)}}}
 function html(v){return String(v??'—').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
@@ -179,7 +201,8 @@ async function callback(c){const chat=Number(c?.message?.chat?.id||0),from=Numbe
     return;
   }
   if(!d.startsWith('guli_pay:'))return;
-  const[,decision,id]=d.split(':');if(!['verified','rejected'].includes(decision)||!id)return;const o=await getOrder(id);if(!o)return;const ps=String(o.payment_status||'pending');if(!['pending','receipt_uploaded'].includes(ps)){await tg('answerCallbackQuery',{callback_query_id:c.id,text:'Bu to‘lov bo‘yicha qaror allaqachon qabul qilingan'}).catch(()=>{});return}const patch={payment_status:decision,status:decision==='verified'?'Qabul qilindi':'Bekor qilindi',updated_at:new Date().toISOString()};patch[decision==='verified'?'payment_verified_at':'payment_rejected_at']=new Date().toISOString();const r=await db.from('orders').update(patch).eq('id',o.id).select('*').single();if(r.error)throw r.error;await updateControl(chat,r.data,decision==='verified'?'💳 TO‘LOV TASDIQLANDI':'💳 TO‘LOV RAD ETILDI');await updateCustomer(r.data);await tg('answerCallbackQuery',{callback_query_id:c.id,text:decision==='verified'?'✅ To‘lov tasdiqlandi':'❌ To‘lov rad etildi'}).catch(()=>{})}
+  const[,decision,id]=d.split(':');if(!['verified','rejected'].includes(decision)||!id)return;const o=await getOrder(id);if(!o)return;const ps=String(o.payment_status||'pending');if(!['pending','receipt_uploaded'].includes(ps)){await tg('answerCallbackQuery',{callback_query_id:c.id,text:'Bu to‘lov bo‘yicha qaror allaqachon qabul qilingan'}).catch(()=>{});return}const patch={payment_status:decision,status:decision==='verified'?'Qabul qilindi':'Bekor qilindi',updated_at:new Date().toISOString()};patch[decision==='verified'?'payment_verified_at':'payment_rejected_at']=new Date().toISOString();const r=await db.from('orders').update(patch).eq('id',o.id).select('*').single();if(r.error)throw r.error;// Admin notification is intentionally immutable after creation. Keep the customer-facing order message separate.
+await updateCustomer(r.data);await tg('answerCallbackQuery',{callback_query_id:c.id,text:decision==='verified'?'✅ To‘lov tasdiqlandi':'❌ To‘lov rad etildi'}).catch(()=>{})}
 function aiRedact(text){let s=String(text||'');for(const v of [process.env.GEMINI_API_KEY,process.env.ADMIN_SECRET,process.env.ADMIN_PASSWORD,process.env.TELEGRAM_ADMIN_BOT_TOKEN,process.env.TELEGRAM_BOT_TOKEN,process.env.SUPABASE_SECRET_KEY]){if(v&&String(v).length>=6)s=s.split(String(v)).join('[REDACTED]')}return s}
 function aiChunks(text,max=3900){const s=String(text||'').trim();if(!s)return['Javob bo‘sh qaytdi.'];const out=[];for(let i=0;i<s.length;i+=max)out.push(s.slice(i,i+max));return out}
 function aiRateAllowed(chat){const now=Date.now(),key=String(chat),e=state.aiRate.get(key)||{count:0,reset:now+60000};if(now>e.reset){e.count=0;e.reset=now+60000}e.count++;state.aiRate.set(key,e);return e.count<=12}
@@ -268,7 +291,7 @@ async function runAdminAiPrompt(chat,prompt){
   }
   return true;
 }
-async function poll(){if(state.running||!ADMIN_BOT||!db)return;state.running=true;try{const ids=await admins();for(const u of await tg('getUpdates',{offset:state.offset,timeout:0,allowed_updates:['message','callback_query']})||[]){state.offset=Math.max(state.offset,Number(u.update_id||0)+1);if(u.callback_query)await callback(u.callback_query).catch(e=>console.error('[GULI admin callback]',e));if(u.message)await handleAdminAiMessage(u.message,ids).catch(e=>console.error('[GULI admin AI message]',e))}}finally{state.running=false}}
+async function poll(){if(state.running||!ADMIN_BOT||!db)return;state.running=true;try{const ids=await admins();for(const u of await tg('getUpdates',{offset:state.offset,timeout:25,allowed_updates:['message','callback_query']})||[]){state.offset=Math.max(state.offset,Number(u.update_id||0)+1);if(u.callback_query)await callback(u.callback_query).catch(e=>console.error('[GULI admin callback]',e));if(u.message)await handleAdminAiMessage(u.message,ids).catch(e=>console.error('[GULI admin AI message]',e))}}finally{state.running=false}}
 async function claimEvent(eventKey, eventType, orderId, maxRetries = 5) {
   if (!db) return { claimed: false, reason: 'no_db' };
 
@@ -393,52 +416,35 @@ async function sync(){
   if(!db||!ADMIN_BOT)return;
   const ids=await admins();
   if(!ids.length)return;
+
+  // Only inspect orders created during this process' short recovery window.
+  // Status/payment changes are deliberately excluded from admin-bot delivery.
+  const since=new Date(Date.parse(state.startedAt)-5*60*1000).toISOString();
   const r=await db.from('orders')
-    .select('id,order_number,created_at,customer_name,first_name,last_name,username,phone,address,total,payment,payment_status,status,items,payment_receipt_history,payment_receipt_path,telegram_id,telegram_status_message_id,telegram_status_message_ids,telegram_status_media_signature,telegram_last_notified_status,updated_at,auth_user_id')
-    .order('created_at',{ascending:false}).limit(100);
+    .select('id,order_number,created_at,customer_name,first_name,last_name,username,phone,address,total,payment,payment_status,status,items,telegram_id')
+    .gte('created_at',since)
+    .order('created_at',{ascending:true}).limit(100);
   if(r.error)throw r.error;
+
   for(const o of r.data||[]){
-    const sig=crypto.createHash('sha256').update(JSON.stringify({status:o.status,payment_status:o.payment_status,items:o.items,payment_receipt_history:o.payment_receipt_history,payment_receipt_path:o.payment_receipt_path,total:o.total})).digest('hex');
-    const previousSig=state.sigs.get(String(o.id));
-    // The worker runs repeatedly; unchanged orders should not create a database RPC every cycle.
-    // Keep failed / backoff events uncached so they can be retried.
-    if(previousSig===sig)continue;
-    const eventKey=`${o.id}-${sig}`;
-    const claim = await claimEvent(eventKey, 'order_update', o.id, 5);
-    if (!claim.claimed) {
-      if(['already_sent','max_retries_exceeded'].includes(String(claim.reason||'')))state.sigs.set(String(o.id),sig);
+    const orderId=String(o.id);
+    if(state.sigs.has(orderId))continue;
+    const eventKey=`admin-new-order:${orderId}`;
+    const claim=await claimEvent(eventKey,'admin_new_order',o.id,5);
+    if(!claim.claimed){
+      if(['already_sent','max_retries_exceeded'].includes(String(claim.reason||'')))state.sigs.set(orderId,true);
       continue;
     }
-    try {
-      const{data:prev}=await db.from('telegram_admin_bot_events').select('id').eq('order_id',o.id).neq('event_key',eventKey).limit(1);
-      const isUpdate=prev&&prev.length>0;
-      let allSucceeded = true;
-      if(!isUpdate){
-        if(new Date(o.created_at||0)>=new Date(state.startedAt)){
-          for(const chat of ids){
-            const sentMid = await sendAlbum(chat,o,'🛒 YANGI BUYURTMA').catch(()=>null);
-            if (!sentMid) allSucceeded = false;
-          }
-        }
-      }else{
-        const ps=String(o.payment_status||'').toLowerCase();
-        const title=ps==='verified'?'💳 TO‘LOV TASDIQLANDI':ps==='rejected'?'💳 TO‘LOV RAD ETILDI':ps==='receipt_uploaded'?'🧾 CHEK YUKLANDI — BUYURTMA YANGILANDI':'📦 BUYURTMA YANGILANDI';
-        for(const chat of ids){
-          let sentMid = null;
-          if(ps==='receipt_uploaded') sentMid = await replaceAlbum(chat,o,title).catch(()=>null);
-          else sentMid = await updateControl(chat,o,title).catch(()=>null);
-          if (!sentMid) allSucceeded = false;
-        }
-      }
-      if (allSucceeded) {
-        await markEventSent(eventKey);
-        state.sigs.set(String(o.id),sig);
-      } else {
-        await markEventFailed(eventKey, new Error('Delivery failed for some admin chats'), claim.retry_count);
-      }
-    } catch (e) {
-      console.warn('[GULI admin event error]', e.message);
-      await markEventFailed(eventKey, e, claim.retry_count);
+    let allSucceeded=true;
+    for(const chat of ids){
+      const sentMid=await sendAlbum(chat,o,'🛒 YANGI BUYURTMA').catch(()=>null);
+      if(!sentMid)allSucceeded=false;
+    }
+    if(allSucceeded){
+      await markEventSent(eventKey);
+      state.sigs.set(orderId,true);
+    }else{
+      await markEventFailed(eventKey,new Error('New-order notification failed for one or more admin chats'),claim.retry_count);
     }
   }
 }
@@ -448,7 +454,7 @@ async function syncWithBackoff(){
   try{
     await sync();
     state.syncBackoffMs=0;
-    state.syncNextAt=Date.now()+15000;
+    state.syncNextAt=Date.now()+30000;
   }catch(e){
     const status=Number(e?.status||e?.statusCode||e?.code||0);
     const retryable=status===402||status===429||(status>=500&&status<=599)||!status;
