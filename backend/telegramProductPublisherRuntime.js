@@ -230,8 +230,13 @@ express.application.post = function productPublisherPost(routePath, ...handlers)
     handlers[index] = async function telegramRegistryHandler(req, res, next) {
       const update = req.body || {}; const membership = update.my_chat_member || update.chat_member || null;
       if (membership?.chat) void registerTelegramChat(membership.chat, membership.new_chat_member?.status || membership.status || "member");
-      const messageChat = update.message?.chat || update.channel_post?.chat;
-      if (messageChat && ["group", "supergroup", "channel"].includes(String(messageChat.type))) void registerTelegramChat(messageChat, "member");
+      // Channel posts may refresh the channel registry. Do not register/upsert
+      // groups on every ordinary group message: membership updates are the
+      // one-time source of truth for group registration.
+      const channelPostChat = update.channel_post?.chat;
+      if (channelPostChat && String(channelPostChat.type) === "channel") {
+        void registerTelegramChat(channelPostChat, "member");
+      }
       return handler(req, res, next);
     };
   }
