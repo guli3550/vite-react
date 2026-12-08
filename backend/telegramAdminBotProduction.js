@@ -419,21 +419,30 @@ async function sync(){
 
   // Only inspect orders created during this process' short recovery window.
   // Status/payment changes are deliberately excluded from admin-bot delivery.
-  const since=new Date(Date.parse(state.startedAt)-5*60*1000).toISOString();
-  const r=await db.from('orders')
+  const initialSince=new Date(Date.parse(state.startedAt)-5*60*1000).toISOString();
+  const cursorAt=String(state.orderCursorAt||initialSince);
+  let query=db.from('orders')
     .select('id,order_number,created_at,customer_name,first_name,last_name,username,phone,address,total,payment,payment_status,status,items,telegram_id')
-    .gte('created_at',since)
-    .order('created_at',{ascending:true}).limit(100);
+    .order('created_at',{ascending:true}).order('id',{ascending:true}).limit(100);
+  if(state.orderCursorAt&&state.orderCursorId){
+    query=query.or(`created_at.gt.${cursorAt},and(created_at.eq.${cursorAt},id.gt.${state.orderCursorId})`);
+  }else{
+    query=query.gte('created_at',cursorAt);
+  }
+  const r=await query;
   if(r.error)throw r.error;
 
   for(const o of r.data||[]){
     const orderId=String(o.id);
-    if(state.sigs.has(orderId))continue;
     const eventKey=`admin-new-order:${orderId}`;
     const claim=await claimEvent(eventKey,'admin_new_order',o.id,5);
     if(!claim.claimed){
-      if(['already_sent','max_retries_exceeded'].includes(String(claim.reason||'')))state.sigs.set(orderId,true);
-      continue;
+      if(['already_sent','max_retries_exceeded'].includes(String(claim.reason||''))){
+        state.orderCursorAt=String(o.created_at);state.orderCursorId=orderId;
+        continue;
+      }
+      // Do not advance past an event that may need a retry.
+      break;
     }
     let allSucceeded=true;
     for(const chat of ids){
@@ -442,9 +451,10 @@ async function sync(){
     }
     if(allSucceeded){
       await markEventSent(eventKey);
-      state.sigs.set(orderId,true);
+      state.orderCursorAt=String(o.created_at);state.orderCursorId=orderId;
     }else{
       await markEventFailed(eventKey,new Error('New-order notification failed for one or more admin chats'),claim.retry_count);
+      break;
     }
   }
 }
