@@ -26,7 +26,7 @@ const callbackStart = source.indexOf('async function callback(');
 const callbackEnd = source.indexOf('function aiRedact(', callbackStart);
 assert.ok(callbackStart >= 0 && callbackEnd > callbackStart, 'payment callback must exist');
 const callback = source.slice(callbackStart, callbackEnd);
-assert.doesNotMatch(callback, /updateControl|replaceAlbum|editMessageCaption|editMessageText/, 'payment decisions must not edit the admin-bot notification');
+assert.doesNotMatch(callback, /updateControl|replaceAlbum/, 'payment decisions must not edit the admin-bot order notification');\nassert.match(callback, /updateCustomer\(r\.data\)/, 'customer-facing order message remains separate from the admin bot');
 
 assert.match(source, /timeout:25/, 'admin bot updates must use Telegram long polling');
 assert.match(source, /syncNextAt=Date\.now\(\)\+30000/, 'order scan must be throttled to 30 seconds');
