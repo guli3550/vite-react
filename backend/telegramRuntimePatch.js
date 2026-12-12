@@ -51,6 +51,23 @@ async function sendOrderMedia(telegramId, order) {
 async function telegramApi(method, body) { if (!TELEGRAM_BOT_TOKEN) throw new Error("TELEGRAM_BOT_TOKEN sozlanmagan"); const response = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/${method}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); const result = await response.json(); if (!result.ok) throw new Error(result.description || `Telegram ${method} xatosi`); return result.result; }
 function storeMenuKeyboard() { return { remove_keyboard: true }; }
 function authContactKeyboard() { return { keyboard: [[{ text: "📱 Telefon raqamimni yuborish", request_contact: true }]], resize_keyboard: true, one_time_keyboard: true }; }
+async function persistVerifiedCustomerPhone(telegramId, phone, message) {
+  if (!supabase) throw new Error("Supabase sozlanmagan");
+  const now = new Date().toISOString();
+  const profile = message?.from || {};
+  const { error: telegramUserError } = await supabase.from("telegram_users").upsert({
+    telegram_id: telegramId, username: profile.username || null,
+    first_name: profile.first_name || null, last_name: profile.last_name || null,
+    telegram_phone: phone, updated_at: now,
+  }, { onConflict: "telegram_id" });
+  if (telegramUserError) throw telegramUserError;
+  const { error: customerError } = await supabase.from("customers")
+    .update({ phone, updated_at: now }).eq("telegram_id", telegramId);
+  if (customerError) throw customerError;
+  const { error: canonicalUserError } = await supabase.from("users")
+    .update({ phone_number: phone, updated_at: now }).eq("telegram_id", telegramId);
+  if (canonicalUserError) throw canonicalUserError;
+}
 function orderText(order) { const items = Array.isArray(order?.items) ? order.items : []; const lines = items.slice(0, 15).map((item) => { const product = item?.product || item || {}; const code = product.product_code || item?.product_code || ""; const name = product.name || product.title || "Mahsulot"; const qty = Number(item?.quantity || item?.qty || 1); return `• ${name}${code ? ` [${code}]` : ""} × ${qty}`; }); const paymentStatus = PAYMENT_LABELS[String(order?.payment_status || "pending")] || "To‘lov kutilmoqda"; return ["🛍 <b>Guli Market — BUYURTMA</b>",`№ <b>${String(order?.order_number || "—")}</b>`,"","<b>Sotib olingan mahsulotlar:</b>",lines.join("\n") || "• Mahsulot ma’lumoti mavjud emas","",`💰 <b>Jami:</b> ${Math.round(Number(order?.total || 0)).toLocaleString("uz-UZ")} so‘m`,`📌 <b>Hozirgi status:</b> ${String(order?.status || "Qabul qilindi")}`,`💳 <b>To‘lov:</b> ${paymentStatus}`,"","Status o‘zgarsa, ushbu xabar avtomatik yangilanadi."].join("\n"); }
 async function findOrder(order) { if (!supabase || !order?.order_number) return order; try { const { data } = await supabase.from("orders").select("*").eq("order_number", String(order.order_number)).maybeSingle(); return data || order; } catch { return order; } }
 async function sendOrEditOrder(order) {
@@ -159,20 +176,12 @@ function wrapWebhook() {
                 const fullName = [message?.from?.first_name, message?.from?.last_name].filter(Boolean).join(" ").trim();
                 const avatarSynced = Boolean(result?.avatarUploaded);
                 const avatarPresent = Boolean(result?.avatarUrl);
-                const reply = result?.created
-                  ? avatarSynced
-                    ? `🌷 Xush kelibsiz, ${fullName || "mijoz"}!\n\nGULI MARKET’da ro‘yxatdan o‘tishingiz va Telegram profil rasmingiz R2 ga saqlandi. Endi do‘konni ochib xarid qilishingiz mumkin. 🛍️`
-                    : `🌷 Xush kelibsiz, ${fullName || "mijoz"}!\n\nProfilingiz yaratildi, ammo Telegram rasmini hozircha saqlay olmadik. Keyinroq /start ni qayta yuboring. 🛍️`
-                  : avatarSynced
-                    ? `🛍️ Gulii MARKET\n${fullName || "Salom"}! profilingiz Telegram ma’lumotlari bilan yangilandi.`
-                    : avatarPresent
-                      ? `🌷 ${fullName || "Salom"}! Profil ma’lumotlaringiz yangilandi, ammo yangi Telegram rasmi yuklanmadi. Avvalgi profil rasmingiz saqlangan. Keyinroq /start ni qayta yuboring.\n\nBuyurtmalaringiz va mijoz tarixingiz saqlangan. 🛍️`
-                      : `🌷 ${fullName || "Salom"}! Profil ma’lumotlaringiz yangilandi, ammo R2 da profil rasmi topilmadi. Keyinroq /start ni qayta yuboring.\n\nBuyurtmalaringiz va mijoz tarixingiz saqlangan. 🛍️`;
-                await telegramApi("sendMessage", { chat_id: chatId, text: reply, reply_markup: storeMenuKeyboard(), disable_web_page_preview: true });
-                console.log(`[Telegram /start] customer profile synced: ${fromId} (${result?.created ? "created" : "updated"}, avatar=${avatarSynced ? "refreshed" : avatarPresent ? "retained" : "missing"})`);
+                const reply = `🌷 Assalomu alaykum, ${fullName || "GULI MARKET mijoz"}!\\n\\nGULI MARKET’dan foydalanishni davom ettirish uchun telefon raqamingizni yuboring.\\n\\nPastdagi “📱 Telefon raqamimni yuborish” tugmasini bosing. Faqat Telegram akkauntingizga tegishli raqam qabul qilinadi.\\n\\n${avatarSynced ? "✅ Profil rasmingiz yangilandi." : avatarPresent ? "✅ Profilingiz saqlandi." : "✅ Profil ma’lumotlaringiz saqlandi."}`;
+                await telegramApi("sendMessage", { chat_id: chatId, text: reply, reply_markup: authContactKeyboard(), disable_web_page_preview: true });
+                console.log(`[Telegram /start] phone contact required: ${fromId} (profile=${result?.created ? "created" : "updated"}, avatar=${avatarSynced ? "refreshed" : avatarPresent ? "retained" : "missing"})`);
               } catch (registrationError) {
                 console.error("[Telegram /start] customer registration failed:", registrationError.message);
-                await telegramApi("sendMessage", { chat_id: chatId, text: "⚠️ Ro‘yxatdan o‘tishda vaqtinchalik xatolik yuz berdi. Iltimos, birozdan so‘ng /start buyrug‘ini qayta yuboring.", reply_markup: storeMenuKeyboard() }).catch(() => {});
+                await telegramApi("sendMessage", { chat_id: chatId, text: "⚠️ Ro‘yxatdan o‘tishda vaqtinchalik xatolik yuz berdi. Iltimos, telefon raqamingizni yuborish uchun pastdagi tugmani qayta bosing yoki /start buyrug‘ini yuboring.", reply_markup: authContactKeyboard() }).catch(() => {});
               }
               return res.sendStatus(200);
             }
@@ -182,17 +191,21 @@ function wrapWebhook() {
 
           if (chatId && contact?.phone_number) {
             if (!fromId || !contact.user_id || Number(contact.user_id) !== fromId) {
-              await telegramApi("sendMessage", { chat_id: chatId, text: "❌ Faqat Telegram hisobingizga tegishli telefon raqamini yuboring. Raqamni oddiy xabar sifatida yuborish autentifikatsiya qilmaydi.", reply_markup: storeMenuKeyboard() });
+              await telegramApi("sendMessage", { chat_id: chatId, text: "❌ Faqat Telegram hisobingizga tegishli telefon raqamini yuboring. Pastdagi tugma orqali qayta urinib ko‘ring.", reply_markup: authContactKeyboard() });
               return res.sendStatus(200);
             }
             const phone = normalizePhone(contact.phone_number);
             if (!validPhone(phone)) {
-              await telegramApi("sendMessage", { chat_id: chatId, text: "❌ Telefon raqami formati noto‘g‘ri.", reply_markup: storeMenuKeyboard() });
+              await telegramApi("sendMessage", { chat_id: chatId, text: "❌ Telefon raqami formati noto‘g‘ri. Pastdagi tugma orqali qayta yuboring.", reply_markup: authContactKeyboard() });
               return res.sendStatus(200);
             }
 
-            if (supabase) {
+            if (!supabase) throw new Error("Supabase sozlanmagan; telefon raqami saqlanmadi");
+            {
               const { data: authSession } = await supabase.from("auth_sessions").select("session_id,telegram_id,expires_at,is_verified,exchange_ticket_used,created_at").eq("telegram_id", fromId).eq("is_verified", false).eq("exchange_ticket_used", false).gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(1).maybeSingle();
+              // Persist the verified contact first. Do not mark a browser auth
+              // session verified unless the canonical customer phone write succeeded.
+              await persistVerifiedCustomerPhone(fromId, phone, message);
               if (authSession) {
                 // Telegram itself has already proven ownership of this phone
                 // number (contact.user_id === message.from.id, checked
@@ -201,11 +214,9 @@ function wrapWebhook() {
                 // browser learns this via GET /api/v1/auth/check-status.
                 const { error } = await supabase.from("auth_sessions").update({ phone_number: phone, is_verified: true, verified_at: new Date().toISOString() }).eq("session_id", authSession.session_id).eq("is_verified", false);
                 if (error) throw error;
-                await supabase.from("telegram_users").upsert({ telegram_id: fromId, username: message?.from?.username || null, first_name: message?.from?.first_name || null, last_name: message?.from?.last_name || null, telegram_phone: phone, updated_at: new Date().toISOString() }, { onConflict: "telegram_id" });
                 await telegramApi("sendMessage", { chat_id: chatId, text: "✅ Telefon raqamingiz tasdiqlandi. Brauzer avtomatik ravishda tizimga kiritmoqda.", reply_markup: storeMenuKeyboard() });
                 return res.sendStatus(200);
               }
-              await supabase.from("telegram_users").upsert({ telegram_id: fromId, username: message?.from?.username || null, first_name: message?.from?.first_name || null, last_name: message?.from?.last_name || null, telegram_phone: phone, updated_at: new Date().toISOString() }, { onConflict: "telegram_id" });
             }
             await telegramApi("sendMessage", { chat_id: chatId, text: "✅ Telefon raqamingiz Telegram orqali tasdiqlandi. Endi Telegram menyusidagi <b>Do‘konni ochish</b> tugmasidan foydalaning.", parse_mode: "HTML", reply_markup: storeMenuKeyboard() });
             return res.sendStatus(200);
