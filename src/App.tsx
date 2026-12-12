@@ -438,7 +438,6 @@ export default function App() {
           console.warn("[GULI profile] Telegram profile ID mismatch; hydration ignored.");
           return;
         }
-        const verifiedPhone = String(profile.phone || profile.phone_number || "").trim();
 
         const candidate = String(profile.telegram_photo_url || profile.avatar_url || "");
         const avatar = /^https:\/\/(?:media\.gulii\.uz|pub-[a-z0-9-]+\.r2\.dev)\/avatars\//i.test(candidate) ? candidate : null;
