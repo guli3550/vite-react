@@ -634,25 +634,22 @@ export default function App() {
   const [phoneLoading, setPhoneLoading] = useState(false);
   const [showCardPaymentModal, setShowCardPaymentModal] = useState(false);
   const cardPaymentWarningAudioRef = useRef<HTMLAudioElement | null>(null);
-
-  useEffect(() => {
+  const openCardPaymentModal = useCallback(() => {
+    setShowCardPaymentModal(true);
     const audio = cardPaymentWarningAudioRef.current;
     if (!audio) return;
+    audio.currentTime = 0;
+    void audio.play().catch((error) => {
+      console.info("[GULI payment notice] Audio playback was blocked or unavailable:", error);
+    });
+  }, []);
 
-    if (showCardPaymentModal) {
-      audio.currentTime = 0;
-      void audio.play().catch((error) => {
-        console.info("[GULI payment notice] Audio autoplay was blocked or unavailable:", error);
-      });
-    } else {
-      audio.pause();
-      audio.currentTime = 0;
-    }
-
-    return () => {
-      audio.pause();
-      audio.currentTime = 0;
-    };
+  useEffect(() => {
+    if (showCardPaymentModal) return;
+    const audio = cardPaymentWarningAudioRef.current;
+    if (!audio) return;
+    audio.pause();
+    audio.currentTime = 0;
   }, [showCardPaymentModal]);
   const [confirmedOrder, setConfirmedOrder] = useState<{
     orderNumber: string;
@@ -5251,7 +5248,7 @@ export default function App() {
             deliveryFee={delivery}
             formatPrice={formatPrice}
             showToast={showToast}
-            onProceedPayment={() => setShowCardPaymentModal(true)}
+            onProceedPayment={openCardPaymentModal}
             availableCashback={availableCashback}
             useCashback={useCashback}
             onToggleCashback={setUseCashback}
