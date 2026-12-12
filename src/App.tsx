@@ -428,8 +428,9 @@ export default function App() {
           body = await response.json().catch(() => null);
         }
 
-        if (!response.ok) {
-          console.warn("[GULI profile] Telegram profile API rejected hydration:", response.status, body?.code || body?.message || "NO_ERROR_DETAILS");
+        if (!response?.ok) {
+          console.warn("[GULI profile] Telegram profile API rejected hydration:", response?.status || "NETWORK_ERROR", body?.code || body?.message || "NO_ERROR_DETAILS");
+          if (!cancelled) setTelegramPhoneStatus("required");
           return;
         }
         const profile = body?.data;
