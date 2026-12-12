@@ -164,21 +164,59 @@ function wrapWebhook() {
             // event. The auth_<uuid> deep-link was handled above and remains
             // on its separate phone-verification flow.
             if (message?.chat?.type === "private" && fromId > 0 && fromId === chatId) {
+              let result;
               try {
                 const syncProfile = globalThis.__GULI_SYNC_TELEGRAM_PROFILE_FROM_BOT__;
                 if (typeof syncProfile !== "function") throw new Error("Canonical Telegram profile sync runtime is not loaded");
-                const result = await syncProfile({
+                result = await syncProfile({
                   id: fromId,
                   username: message?.from?.username || null,
                   first_name: message?.from?.first_name || null,
                   last_name: message?.from?.last_name || null,
                 });
-                const reply = `🌷 Assalomu alaykum!\n\nGulii MARKET’dan foydalanish uchun telefon raqamingizni yuboring.\n\n📱 Pastdagi tugmani bosing.`;
-                await telegramApi("sendMessage", { chat_id: chatId, text: reply, reply_markup: authContactKeyboard(), disable_web_page_preview: true });
-                console.log(`[Telegram /start] phone contact required: ${fromId} (profile=${result?.created ? "created" : "updated"}, avatar=${avatarSynced ? "refreshed" : avatarPresent ? "retained" : "missing"})`);
               } catch (registrationError) {
                 console.error("[Telegram /start] customer registration failed:", registrationError.message);
-                await telegramApi("sendMessage", { chat_id: chatId, text: "⚠️ Ro‘yxatdan o‘tishda vaqtinchalik xatolik yuz berdi. Iltimos, telefon raqamingizni yuborish uchun pastdagi tugmani qayta bosing yoki /start buyrug‘ini yuboring.", reply_markup: authContactKeyboard() }).catch(() => {});
+                await telegramApi("sendMessage", { chat_id: chatId, text: "⚠️ Ro‘yxatdan o‘tishda vaqtinchalik xatolik yuz berdi. Iltimos, birozdan so‘ng /start buyrug‘ini qayta yuboring.", reply_markup: authContactKeyboard() }).catch((sendError) => {
+                  console.error("[Telegram /start] registration error message failed:", sendError.message);
+                });
+                return res.sendStatus(200);
+              }
+
+              // Telegram bot /start reads only the Telegram Contact Share
+              // marker. Keep this check inside the Telegram webhook; the
+              // browser auth deep-link/session flow remains untouched.
+              let phoneVerified = false;
+              try {
+                const { data: phoneRow, error: phoneReadError } = await supabase
+                  .from("telegram_users")
+                  .select("telegram_phone")
+                  .eq("telegram_id", fromId)
+                  .maybeSingle();
+                if (phoneReadError) throw phoneReadError;
+                phoneVerified = Boolean(String(phoneRow?.telegram_phone || "").trim());
+              } catch (phoneReadError) {
+                console.error("[Telegram /start] phone verification lookup failed:", phoneReadError.message);
+                await telegramApi("sendMessage", {
+                  chat_id: chatId,
+                  text: "⚠️ Telefon tasdiqlangan holatini tekshirishda vaqtinchalik xatolik yuz berdi. Iltimos, birozdan so‘ng /start buyrug‘ini qayta yuboring.",
+                  reply_markup: storeMenuKeyboard(),
+                }).catch((sendError) => console.error("[Telegram /start] verification status message failed:", sendError.message));
+                return res.sendStatus(200);
+              }
+
+              const reply = phoneVerified
+                ? "🌷 Assalomu alaykum!\n\n✅ Telefon raqamingiz avval tasdiqlangan. Gulii MARKET’dan foydalanish uchun pastdagi Do‘konni ochish tugmasini bosing."
+                : "🌷 Assalomu alaykum!\n\nGulii MARKET’dan foydalanish uchun telefon raqamingizni yuboring.\n\n📱 Pastdagi tugmani bosing.";
+              try {
+                await telegramApi("sendMessage", {
+                  chat_id: chatId,
+                  text: reply,
+                  reply_markup: phoneVerified ? storeMenuKeyboard() : authContactKeyboard(),
+                  disable_web_page_preview: true,
+                });
+                console.log(`[Telegram /start] ${phoneVerified ? "phone already verified" : "phone contact required"}: ${fromId} (profile=${result?.created ? "created" : "updated"}, avatar=${result?.avatarUploaded ? "uploaded-to-r2" : result?.avatarUrl ? "existing-r2" : "unavailable"})`);
+              } catch (sendError) {
+                console.error("[Telegram /start] welcome message delivery failed:", sendError.message);
               }
               return res.sendStatus(200);
             }
