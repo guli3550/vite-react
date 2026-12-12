@@ -365,6 +365,8 @@ export default function App() {
     }
   });
 
+  const [telegramPhoneStatus, setTelegramPhoneStatus] = useState<"checking" | "required" | "verified">("checking");
+
   // Hydrate the canonical Telegram profile. Telegram's WebView can expose
   // initDataUnsafe before initData is populated, so retry briefly instead of
   // permanently skipping avatar hydration on the first render.
@@ -385,7 +387,8 @@ export default function App() {
           attempts += 1;
           retryTimer = window.setTimeout(hydrateTelegramProfile, 250);
         } else {
-          console.warn("[GULI profile] Telegram initData was not ready; profile hydration deferred.");
+          console.warn("[GULI profile] Telegram initData was not ready; phone verification is required.");
+          setTelegramPhoneStatus("required");
         }
         return;
       }
@@ -432,12 +435,16 @@ export default function App() {
         const profile = body?.data;
         if (cancelled || body?.success !== true || !profile) {
           console.warn("[GULI profile] Telegram profile API returned no profile:", body?.code || body?.message || "INVALID_RESPONSE");
+          if (!cancelled) setTelegramPhoneStatus("required");
           return;
         }
         if (Number(profile.telegram_id) !== telegramId) {
           console.warn("[GULI profile] Telegram profile ID mismatch; hydration ignored.");
+          if (!cancelled) setTelegramPhoneStatus("required");
           return;
         }
+        const verifiedPhone = String(profile.phone || profile.phone_number || "").trim();
+        setTelegramPhoneStatus(verifiedPhone ? "verified" : "required");
 
         const candidate = String(profile.telegram_photo_url || profile.avatar_url || "");
         const avatar = /^https:\/\/(?:media\.gulii\.uz|pub-[a-z0-9-]+\.r2\.dev)\/avatars\//i.test(candidate) ? candidate : null;
@@ -466,6 +473,7 @@ export default function App() {
         console.info("[GULI profile] Telegram profile hydrated:", { avatar: Boolean(avatar), source: response.url || "customer-profile" });
       } catch (error) {
         console.warn("[GULI profile] Telegram profile hydration skipped:", error);
+        if (!cancelled) setTelegramPhoneStatus("required");
       } finally {
         inFlight = false;
       }
@@ -481,6 +489,56 @@ export default function App() {
   const [isCustomerAuthOpen, setIsCustomerAuthOpen] = useState(false);
   const [authInitialTab, setAuthInitialTab] = useState<"signin" | "signup">("signin");
   const [authGateCustomMessage, setAuthGateCustomMessage] = useState<{ title?: string; subtitle?: string }>({});
+
+  const requestTelegramPhoneContact = () => {
+    const webApp = tg();
+    const initData = String(webApp?.initData || "").trim();
+    if (!webApp?.requestContact || !initData) {
+      showToast("Telegram kontakt yuborish funksiyasi mavjud emas. Botga /start yuboring.");
+      return;
+    }
+    webApp.requestContact((shared) => {
+      if (!shared) {
+        showToast("Telefon raqamini yuborish bekor qilindi.");
+        return;
+      }
+      setTelegramPhoneStatus("checking");
+      let attempts = 0;
+      const checkVerifiedPhone = async () => {
+        try {
+          const response = await fetch(`${API_URL}/api/customer/profile`, {
+            method: "GET",
+            headers: {
+              "X-Telegram-Init-Data": initData,
+              Accept: "application/json",
+              "Cache-Control": "no-cache",
+            },
+            cache: "no-store",
+          });
+          const body = await response.json().catch(() => null);
+          const profile = body?.data;
+          const verifiedPhone = String(profile?.phone || profile?.phone_number || "").trim();
+          if (response.ok && body?.success === true && verifiedPhone) {
+            setTelegramPhoneStatus("verified");
+            setAuthUser((current) => current ? { ...current, phone: verifiedPhone } : current);
+            localStorage.setItem("guli_phone", verifiedPhone);
+            showToast("✓ Telefon raqamingiz tasdiqlandi.");
+            return;
+          }
+        } catch (error) {
+          console.warn("[GULI phone] Contact verification check failed:", error);
+        }
+        attempts += 1;
+        if (attempts < 12) {
+          window.setTimeout(() => { void checkVerifiedPhone(); }, 750);
+        } else {
+          setTelegramPhoneStatus("required");
+          showToast("Telefon raqami hali saqlanmadi. Botdagi kontakt yuborish tugmasini tekshiring.");
+        }
+      };
+      void checkVerifiedPhone();
+    });
+  };
 
   const isCustomerAuthenticated = useMemo(() => {
     if (telegramUser?.id) return true;
@@ -4467,6 +4525,68 @@ export default function App() {
       ref={appShellRef}
       className={`appShell ${page === "chat" ? "chatPageActive" : ""} ${page === "reels" ? "reelsPageActive" : ""}`}
     >
+      {isTelegramWebapp && telegramPhoneStatus !== "verified" && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="telegram-phone-required-title"
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 100000,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "24px",
+            background: "rgba(10, 10, 15, 0.88)",
+            backdropFilter: "blur(12px)",
+          }}
+        >
+          <div style={{
+            width: "100%",
+            maxWidth: "420px",
+            borderRadius: "28px",
+            padding: "28px 22px",
+            textAlign: "center",
+            background: "var(--bg-card, #fff)",
+            color: "var(--text-main, #1e293b)",
+            boxShadow: "0 24px 80px rgba(0,0,0,.3)",
+          }}>
+            <div style={{ fontSize: "42px", marginBottom: "12px" }}>📱</div>
+            <h2 id="telegram-phone-required-title" style={{ fontSize: "22px", fontWeight: 800, margin: "0 0 10px" }}>
+              Telefon raqamini tasdiqlang
+            </h2>
+            <p style={{ fontSize: "14px", lineHeight: 1.6, opacity: 0.78, margin: "0 0 22px" }}>
+              GULI MARKET’dan foydalanish uchun Telegram akkauntingizga tegishli telefon raqamini yuborishingiz shart. Raqam faqat Telegram’ning xavfsiz kontakt ulashish funksiyasi orqali qabul qilinadi.
+            </p>
+            {telegramPhoneStatus === "checking" ? (
+              <p role="status" style={{ fontSize: "13px", margin: "0 0 16px" }}>Telefon raqami tekshirilmoqda…</p>
+            ) : null}
+            <button
+              type="button"
+              onClick={requestTelegramPhoneContact}
+              disabled={telegramPhoneStatus === "checking"}
+              style={{
+                width: "100%",
+                border: 0,
+                borderRadius: "16px",
+                padding: "15px 18px",
+                color: "#fff",
+                background: "#229ED9",
+                fontSize: "15px",
+                fontWeight: 800,
+                opacity: telegramPhoneStatus === "checking" ? 0.65 : 1,
+                cursor: telegramPhoneStatus === "checking" ? "wait" : "pointer",
+              }}
+            >
+              📲 Telefon raqamimni yuborish
+            </button>
+            <p style={{ fontSize: "11px", opacity: 0.6, margin: "14px 0 0" }}>
+              Oddiy matn ko‘rinishidagi telefon raqami qabul qilinmaydi.
+            </p>
+          </div>
+        </div>
+      )}
       <div ref={themeVeilRef} className="guliThemeTransitionVeil" aria-hidden="true" />
       <PwaInstallPrompt hidden={page === "reels"} />
       {page !== "chat" && page !== "reels" && page !== "brand_profile" && (
