@@ -633,6 +633,27 @@ export default function App() {
   });
   const [phoneLoading, setPhoneLoading] = useState(false);
   const [showCardPaymentModal, setShowCardPaymentModal] = useState(false);
+  const cardPaymentWarningAudioRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    const audio = cardPaymentWarningAudioRef.current;
+    if (!audio) return;
+
+    if (showCardPaymentModal) {
+      audio.currentTime = 0;
+      void audio.play().catch((error) => {
+        console.info("[GULI payment notice] Audio autoplay was blocked or unavailable:", error);
+      });
+    } else {
+      audio.pause();
+      audio.currentTime = 0;
+    }
+
+    return () => {
+      audio.pause();
+      audio.currentTime = 0;
+    };
+  }, [showCardPaymentModal]);
   const [confirmedOrder, setConfirmedOrder] = useState<{
     orderNumber: string;
     orderId: string;
@@ -5575,6 +5596,12 @@ export default function App() {
           onClose={() => setIsAboutOpen(false)}
         />
       )}
+
+      <audio
+        ref={cardPaymentWarningAudioRef}
+        src="/audio/payment-warning.wav"
+        preload="auto"
+      />
 
       {/* Karta orqali to'lov modal (3D) */}
       {showCardPaymentModal && (
