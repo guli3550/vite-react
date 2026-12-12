@@ -82,7 +82,7 @@ async function syncTelegramCustomerProfile(telegram) {
   if (!Number.isSafeInteger(telegramId) || telegramId <= 0) throw new Error('Telegram ID noto‘g‘ri');
 
   const [{ data: tgRow, error: tgReadError }, { data: existing, error: customerReadError }, { data: canonicalUser, error: userReadError }] = await Promise.all([
-    db.from('telegram_users').select('profile_photos,telegram_phone').eq('telegram_id', telegramId).maybeSingle(),
+    db.from('telegram_users').select('profile_photos').eq('telegram_id', telegramId).maybeSingle(),
     db.from('customers').select('id,auth_user_id,telegram_id,full_name,phone,telegram_photo_url,auth_provider,created_at,updated_at').eq('telegram_id', telegramId).maybeSingle(),
     db.from('users').select('telegram_photo_url').eq('telegram_id', telegramId).maybeSingle(),
   ]);
@@ -158,7 +158,6 @@ async function syncTelegramCustomerProfile(telegram) {
     customer,
     avatarUrl: avatarUrl || (isR2MediaUrl(previousAvatar) ? previousAvatar : null),
     avatarUploaded,
-    telegramPhone: String(tgRow?.telegram_phone || '').trim() || null,
     created: !existing,
   };
 }
@@ -187,7 +186,7 @@ async function syncTelegramProfileFromBot(telegram) {
   });
 
   const { data: canonical, error: canonicalError } = await db.from('users')
-    .select('id,full_name,telegram_username,telegram_photo_url,phone_number')
+    .select('id,full_name,telegram_username,telegram_photo_url')
     .eq('telegram_id', telegramId)
     .maybeSingle();
   if (canonicalError) throw canonicalError;
@@ -197,8 +196,6 @@ async function syncTelegramProfileFromBot(telegram) {
     const update = {
       telegram_username: telegram.username || null,
       ...(fullName ? { full_name: fullName } : {}),
-      // Profile photos remain Cloudflare R2 URLs only. Never replace a valid
-      // R2 avatar with a Telegram file URL or a null value on transient errors.
       ...(synced.avatarUrl && isR2MediaUrl(synced.avatarUrl) ? { telegram_photo_url: synced.avatarUrl } : {}),
       updated_at: new Date().toISOString(),
     };
@@ -206,15 +203,7 @@ async function syncTelegramProfileFromBot(telegram) {
     if (error) throw error;
   }
 
-  // Phone ownership is established only by the Telegram Contact Share flow.
-  // /start must read the already-persisted canonical/customer phone and must
-  // not infer verification from Telegram profile data.
-  // telegram_users.telegram_phone is written only by the verified Telegram
-  // Contact Share handler (contact.user_id must match message.from.id). Do
-  // not infer verification from customers.phone, which may contain legacy
-  // checkout/import data.
-  const phoneVerified = Boolean(String(synced.telegramPhone || '').trim());
-  return { ...synced, phoneVerified };
+  return synced;
 }
 
 globalThis.__GULI_SYNC_TELEGRAM_PROFILE_FROM_BOT__ = syncTelegramProfileFromBot;
