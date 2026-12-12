@@ -5596,7 +5596,7 @@ export default function App() {
 
       <audio
         ref={cardPaymentWarningAudioRef}
-        src="/audio/payment-warning.wav"
+        src="/audio/payment-warning-audio.wav"
         preload="auto"
       />
 
