@@ -182,7 +182,28 @@ function wrapWebhook() {
                 return res.sendStatus(200);
               }
 
-              const phoneVerified = Boolean(result?.phoneVerified);
+              // Telegram bot /start reads only the Telegram Contact Share
+              // marker. Keep this check inside the Telegram webhook; the
+              // browser auth deep-link/session flow remains untouched.
+              let phoneVerified = false;
+              try {
+                const { data: phoneRow, error: phoneReadError } = await supabase
+                  .from("telegram_users")
+                  .select("telegram_phone")
+                  .eq("telegram_id", fromId)
+                  .maybeSingle();
+                if (phoneReadError) throw phoneReadError;
+                phoneVerified = Boolean(String(phoneRow?.telegram_phone || "").trim());
+              } catch (phoneReadError) {
+                console.error("[Telegram /start] phone verification lookup failed:", phoneReadError.message);
+                await telegramApi("sendMessage", {
+                  chat_id: chatId,
+                  text: "⚠️ Telefon tasdiqlangan holatini tekshirishda vaqtinchalik xatolik yuz berdi. Iltimos, birozdan so‘ng /start buyrug‘ini qayta yuboring.",
+                  reply_markup: storeMenuKeyboard(),
+                }).catch((sendError) => console.error("[Telegram /start] verification status message failed:", sendError.message));
+                return res.sendStatus(200);
+              }
+
               const reply = phoneVerified
                 ? "🌷 Assalomu alaykum!\n\n✅ Telefon raqamingiz avval tasdiqlangan. Gulii MARKET’dan foydalanish uchun pastdagi Do‘konni ochish tugmasini bosing."
                 : "🌷 Assalomu alaykum!\n\nGulii MARKET’dan foydalanish uchun telefon raqamingizni yuboring.\n\n📱 Pastdagi tugmani bosing.";
