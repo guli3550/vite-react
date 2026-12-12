@@ -203,6 +203,9 @@ function wrapWebhook() {
             if (!supabase) throw new Error("Supabase sozlanmagan; telefon raqami saqlanmadi");
             {
               const { data: authSession } = await supabase.from("auth_sessions").select("session_id,telegram_id,expires_at,is_verified,exchange_ticket_used,created_at").eq("telegram_id", fromId).eq("is_verified", false).eq("exchange_ticket_used", false).gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(1).maybeSingle();
+              // Persist the verified contact first. Do not mark a browser auth
+              // session verified unless the canonical customer phone write succeeded.
+              await persistVerifiedCustomerPhone(fromId, phone, message);
               if (authSession) {
                 // Telegram itself has already proven ownership of this phone
                 // number (contact.user_id === message.from.id, checked
@@ -211,11 +214,9 @@ function wrapWebhook() {
                 // browser learns this via GET /api/v1/auth/check-status.
                 const { error } = await supabase.from("auth_sessions").update({ phone_number: phone, is_verified: true, verified_at: new Date().toISOString() }).eq("session_id", authSession.session_id).eq("is_verified", false);
                 if (error) throw error;
-                await persistVerifiedCustomerPhone(fromId, phone, message);
                 await telegramApi("sendMessage", { chat_id: chatId, text: "✅ Telefon raqamingiz tasdiqlandi. Brauzer avtomatik ravishda tizimga kiritmoqda.", reply_markup: storeMenuKeyboard() });
                 return res.sendStatus(200);
               }
-              await persistVerifiedCustomerPhone(fromId, phone, message);
             }
             await telegramApi("sendMessage", { chat_id: chatId, text: "✅ Telefon raqamingiz Telegram orqali tasdiqlandi. Endi Telegram menyusidagi <b>Do‘konni ochish</b> tugmasidan foydalaning.", parse_mode: "HTML", reply_markup: storeMenuKeyboard() });
             return res.sendStatus(200);
