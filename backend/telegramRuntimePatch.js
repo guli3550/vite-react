@@ -181,7 +181,7 @@ function wrapWebhook() {
                 console.log(`[Telegram /start] phone contact required: ${fromId} (profile=${result?.created ? "created" : "updated"}, avatar=${avatarSynced ? "refreshed" : avatarPresent ? "retained" : "missing"})`);
               } catch (registrationError) {
                 console.error("[Telegram /start] customer registration failed:", registrationError.message);
-                await telegramApi("sendMessage", { chat_id: chatId, text: "⚠️ Ro‘yxatdan o‘tishda vaqtinchalik xatolik yuz berdi. Iltimos, birozdan so‘ng /start buyrug‘ini qayta yuboring.", reply_markup: storeMenuKeyboard() }).catch(() => {});
+                await telegramApi("sendMessage", { chat_id: chatId, text: "⚠️ Ro‘yxatdan o‘tishda vaqtinchalik xatolik yuz berdi. Iltimos, telefon raqamingizni yuborish uchun pastdagi tugmani qayta bosing yoki /start buyrug‘ini yuboring.", reply_markup: authContactKeyboard() }).catch(() => {});
               }
               return res.sendStatus(200);
             }
@@ -191,16 +191,17 @@ function wrapWebhook() {
 
           if (chatId && contact?.phone_number) {
             if (!fromId || !contact.user_id || Number(contact.user_id) !== fromId) {
-              await telegramApi("sendMessage", { chat_id: chatId, text: "❌ Faqat Telegram hisobingizga tegishli telefon raqamini yuboring. Raqamni oddiy xabar sifatida yuborish autentifikatsiya qilmaydi.", reply_markup: storeMenuKeyboard() });
+              await telegramApi("sendMessage", { chat_id: chatId, text: "❌ Faqat Telegram hisobingizga tegishli telefon raqamini yuboring. Pastdagi tugma orqali qayta urinib ko‘ring.", reply_markup: authContactKeyboard() });
               return res.sendStatus(200);
             }
             const phone = normalizePhone(contact.phone_number);
             if (!validPhone(phone)) {
-              await telegramApi("sendMessage", { chat_id: chatId, text: "❌ Telefon raqami formati noto‘g‘ri.", reply_markup: storeMenuKeyboard() });
+              await telegramApi("sendMessage", { chat_id: chatId, text: "❌ Telefon raqami formati noto‘g‘ri. Pastdagi tugma orqali qayta yuboring.", reply_markup: authContactKeyboard() });
               return res.sendStatus(200);
             }
 
-            if (supabase) {
+            if (!supabase) throw new Error("Supabase sozlanmagan; telefon raqami saqlanmadi");
+            {
               const { data: authSession } = await supabase.from("auth_sessions").select("session_id,telegram_id,expires_at,is_verified,exchange_ticket_used,created_at").eq("telegram_id", fromId).eq("is_verified", false).eq("exchange_ticket_used", false).gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(1).maybeSingle();
               if (authSession) {
                 // Telegram itself has already proven ownership of this phone
