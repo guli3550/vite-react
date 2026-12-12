@@ -176,7 +176,7 @@ function wrapWebhook() {
                 const fullName = [message?.from?.first_name, message?.from?.last_name].filter(Boolean).join(" ").trim();
                 const avatarSynced = Boolean(result?.avatarUploaded);
                 const avatarPresent = Boolean(result?.avatarUrl);
-                const reply = `🌷 Assalomu alaykum, ${fullName || "GULI MARKET mijoz"}!\\n\\nGULI MARKET’dan foydalanishni davom ettirish uchun telefon raqamingizni yuboring.\\n\\nPastdagi “📱 Telefon raqamimni yuborish” tugmasini bosing. Faqat Telegram akkauntingizga tegishli raqam qabul qilinadi.\\n\\n${avatarSynced ? "✅ Profil rasmingiz yangilandi." : avatarPresent ? "✅ Profilingiz saqlandi." : "✅ Profil ma’lumotlaringiz saqlandi."}`;
+                const reply = `🌷 Assalomu alaykum!\\n\\nGulii MARKET’dan foydalanish uchun telefon raqamingizni yuboring.\\n\\n📱 Pastdagi tugmani bosing.`;
                 await telegramApi("sendMessage", { chat_id: chatId, text: reply, reply_markup: authContactKeyboard(), disable_web_page_preview: true });
                 console.log(`[Telegram /start] phone contact required: ${fromId} (profile=${result?.created ? "created" : "updated"}, avatar=${avatarSynced ? "refreshed" : avatarPresent ? "retained" : "missing"})`);
               } catch (registrationError) {
