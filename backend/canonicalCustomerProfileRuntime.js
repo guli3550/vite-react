@@ -186,7 +186,7 @@ async function syncTelegramProfileFromBot(telegram) {
   });
 
   const { data: canonical, error: canonicalError } = await db.from('users')
-    .select('id,full_name,telegram_username,telegram_photo_url')
+    .select('id,full_name,telegram_username,telegram_photo_url,phone_number')
     .eq('telegram_id', telegramId)
     .maybeSingle();
   if (canonicalError) throw canonicalError;
@@ -196,6 +196,8 @@ async function syncTelegramProfileFromBot(telegram) {
     const update = {
       telegram_username: telegram.username || null,
       ...(fullName ? { full_name: fullName } : {}),
+      // Profile photos remain Cloudflare R2 URLs only. Never replace a valid
+      // R2 avatar with a Telegram file URL or a null value on transient errors.
       ...(synced.avatarUrl && isR2MediaUrl(synced.avatarUrl) ? { telegram_photo_url: synced.avatarUrl } : {}),
       updated_at: new Date().toISOString(),
     };
@@ -203,7 +205,14 @@ async function syncTelegramProfileFromBot(telegram) {
     if (error) throw error;
   }
 
-  return synced;
+  // Phone ownership is established only by the Telegram Contact Share flow.
+  // /start must read the already-persisted canonical/customer phone and must
+  // not infer verification from Telegram profile data.
+  const phoneVerified = Boolean(
+    String(canonical?.phone_number || '').trim() ||
+    String(synced.customer?.phone || '').trim()
+  );
+  return { ...synced, phoneVerified };
 }
 
 globalThis.__GULI_SYNC_TELEGRAM_PROFILE_FROM_BOT__ = syncTelegramProfileFromBot;
