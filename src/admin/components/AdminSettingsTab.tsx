@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ChangeEvent } from "r
 import { getApiBaseUrl } from "../../lib/apiOrigin";
 import { type PlatformType } from "../../utils/platformAdapter";
 import { getSocialLinks, saveSocialLinks, DEFAULT_SOCIAL_LINKS } from "../../utils/socialLinks";
+import { disableAdminWebPush, enableAdminWebPush, getAdminWebPushStatus, sendAdminWebPushTest } from "../../utils/adminWebPush";
 
 type AdminSettingsTabProps = {
   notify: (m: string) => void;
@@ -31,10 +32,14 @@ export function AdminSettingsTab({ notify, activePlatform = "browser", onPlatfor
     try { return JSON.parse(localStorage.getItem("guli_admin_settings") || "{}"); } catch { return {}; }
   })();
 
-  const [activeTab, setActiveTab] = useState<"all" | "appearance" | "social" | "finance" | "store" | "integrations" | "system">("all");
+  const [activeTab, setActiveTab] = useState<"all" | "appearance" | "social" | "finance" | "store" | "integrations" | "notifications" | "system">("all");
   const [themeMode, setThemeMode] = useState<"light" | "dark">((localStorage.getItem("guli_admin_theme") as "light" | "dark") || "light");
   const [language, setLanguage] = useState<"uz" | "ru" | "en">((localStorage.getItem("guli_lang") as "uz" | "ru" | "en") || "uz");
   const [notifSoundEnabled, setNotifSoundEnabled] = useState(localStorage.getItem("guli_notif_sound_enabled") !== "false");
+  const [adminPushStatus, setAdminPushStatus] = useState({ supported: false, permission: "default", subscribed: false, devices: 0 });
+  const [adminPushBusy, setAdminPushBusy] = useState(false);
+  const [adminPushMessage, setAdminPushMessage] = useState("");
+
 
   // Web App Custom Logo
   const [appLogo, setAppLogo] = useState<string>(localStorage.getItem("guli_custom_logo") || "/guli-logo.png");
@@ -81,6 +86,63 @@ export function AdminSettingsTab({ notify, activePlatform = "browser", onPlatfor
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const formatCardDigits = (value: string) => value.replace(/\D/g, "").slice(0, 16).replace(/(\d{4})(?=\d)/g, "$1 ");
+
+  const refreshAdminPushStatus = async () => {
+    const token = sessionStorage.getItem("guli_admin_token") || "";
+    if (!token) return;
+    try {
+      const status = await getAdminWebPushStatus(token);
+      setAdminPushStatus(status);
+    } catch (error) {
+      setAdminPushMessage(error instanceof Error ? error.message : "Push holatini olishda xatolik.");
+    }
+  };
+
+  useEffect(() => {
+    refreshAdminPushStatus();
+  }, []);
+
+  const handleEnableAdminPush = async () => {
+    const token = sessionStorage.getItem("guli_admin_token") || "";
+    if (!token) return notify("Admin sessiyasi topilmadi. Qayta kiring.");
+    setAdminPushBusy(true); setAdminPushMessage("");
+    try {
+      await enableAdminWebPush(token);
+      await refreshAdminPushStatus();
+      setAdminPushMessage("Ushbu qurilma admin bildirishnomalariga ulandi.");
+      notify("✅ Admin Web Push yoqildi.");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Admin Web Push yoqilmadi.";
+      setAdminPushMessage(message); notify("❌ " + message);
+    } finally { setAdminPushBusy(false); }
+  };
+
+  const handleDisableAdminPush = async () => {
+    const token = sessionStorage.getItem("guli_admin_token") || "";
+    setAdminPushBusy(true); setAdminPushMessage("");
+    try {
+      await disableAdminWebPush(token);
+      await refreshAdminPushStatus();
+      setAdminPushMessage("Admin bildirishnomalari ushbu qurilma uchun o‘chirildi.");
+      notify("Admin Web Push o‘chirildi.");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Admin Web Push o‘chirilmadi.";
+      setAdminPushMessage(message); notify("❌ " + message);
+    } finally { setAdminPushBusy(false); }
+  };
+
+  const handleAdminPushTest = async () => {
+    const token = sessionStorage.getItem("guli_admin_token") || "";
+    setAdminPushBusy(true); setAdminPushMessage("");
+    try {
+      await sendAdminWebPushTest(token);
+      setAdminPushMessage("Test xabari yuborish navbatiga qo‘yildi. Telefon bildirishnomasini tekshiring.");
+      notify("✅ Test push navbatga qo‘yildi.");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Test push yuborilmadi.";
+      setAdminPushMessage(message); notify("❌ " + message);
+    } finally { setAdminPushBusy(false); }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -308,6 +370,7 @@ export function AdminSettingsTab({ notify, activePlatform = "browser", onPlatfor
     ["finance", "💳 Moliya"],
     ["store", "📞 Do'kon & Aloqa"],
     ["integrations", "⚡ Integratsiyalar"],
+    ["notifications", "🔔 Web Push"],
     ["system", "⚙️ Tizim & Zaxira"],
   ] as const;
 
@@ -661,6 +724,36 @@ export function AdminSettingsTab({ notify, activePlatform = "browser", onPlatfor
           <div style={{ gridColumn: "1 / -1" }}><label>📣 Asosiy Telegram kanal/guruh ID yoki username<input style={inputStyle} value={telegramChannelId} onChange={(e) => setTelegramChannelId(e.target.value)} placeholder="@guli_official yoki -1001234567890" /></label><button type="button" onClick={saveTelegramChat} disabled={telegramLoading} style={{ marginTop: 10 }}>🌐 Serverga global saqlash</button></div>
           <div style={{ gridColumn: "1 / -1" }}><b>📡 Ro'yxatdan o'tgan Telegram chatlar</b><div style={{ marginTop: 8, display: "grid", gap: 8 }}>{telegramChats.length ? telegramChats.map((chat) => <div key={chat.chat_id} style={{ padding: 10, borderRadius: 10, background: "#f8fafc", border: "1px solid #e2e8f0" }}><b>{chat.title || chat.chat_id}</b> — <code>{chat.chat_id}</code> <span style={{ color: chat.can_post_messages === false ? "#b91c1c" : "#047857" }}>{chat.can_post_messages === false ? "❌ post yo'q" : "✅ post mumkin"}</span></div>) : <span style={{ color: "#64748b" }}>Hali chat registry yo'q.</span>}</div></div>
         </div></section>}
+
+        {(activeTab === "all" || activeTab === "notifications") && <section style={sectionStyle}>
+          <h2>🔔 Admin qurilmasi uchun Web Push</h2>
+          <p style={{ color: "#64748b", fontSize: 13, marginTop: 4 }}>
+            Yangi buyurtma yoki mijozdan yangi chat xabari kelganda admin telefoniga bildirishnoma yuboriladi.
+            Brauzer yopiq bo‘lsa ham, qurilma va brauzer Web Push’ni qo‘llab-quvvatlasa xabar keladi.
+          </p>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", padding: 16, borderRadius: 16, background: "var(--bg-card-sub, #f8fafc)", border: "1px solid var(--border-color, #e2e8f0)", marginTop: 14 }}>
+            <span style={{ fontSize: 28 }}>📱</span>
+            <div style={{ flex: "1 1 220px" }}>
+              <b>{adminPushStatus.subscribed ? "🟢 Ushbu qurilma ulangan" : "⚪ Ushbu qurilma ulanmagan"}</b>
+              <div style={{ fontSize: 12, color: "#64748b", marginTop: 3 }}>
+                {adminPushStatus.supported
+                  ? `Brauzer ruxsati: ${adminPushStatus.permission} • Admin qurilmalari: ${adminPushStatus.devices}`
+                  : "Bu brauzer Web Push’ni qo‘llab-quvvatlamaydi."}
+              </div>
+            </div>
+            {!adminPushStatus.subscribed
+              ? <button type="button" onClick={handleEnableAdminPush} disabled={adminPushBusy || !adminPushStatus.supported} style={{ padding: "11px 16px", borderRadius: 12, fontWeight: 800, background: "#9f3654", color: "#fff" }}>{adminPushBusy ? "⏳ Kutilmoqda" : "🔔 Ushbu qurilmani ulash"}</button>
+              : <button type="button" onClick={handleDisableAdminPush} disabled={adminPushBusy} style={{ padding: "11px 16px", borderRadius: 12 }}>Bildirishnomani o‘chirish</button>}
+            <button type="button" onClick={refreshAdminPushStatus} disabled={adminPushBusy} style={{ padding: "11px 16px", borderRadius: 12 }}>↻ Holatni yangilash</button>
+          </div>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 14 }}>
+            <button type="button" onClick={handleAdminPushTest} disabled={adminPushBusy || !adminPushStatus.subscribed} style={{ padding: "11px 16px", borderRadius: 12, fontWeight: 800 }}>📨 Test bildirishnoma yuborish</button>
+          </div>
+          {adminPushMessage && <p role="status" style={{ marginTop: 12, fontSize: 13, fontWeight: 700, color: adminPushMessage.toLowerCase().includes("xato") || adminPushMessage.toLowerCase().includes("yo‘q") ? "#b91c1c" : "#047857" }}>{adminPushMessage}</p>}
+          <div style={{ marginTop: 14, fontSize: 12, color: "#64748b" }}>
+            Eslatma: admin obunasini o‘chirish mijozning shu brauzerdagi push obunasini o‘chirmaydi.
+          </div>
+        </section>}
 
         {(activeTab === "all" || activeTab === "system") && <section style={sectionStyle}><h2>⚙️ Tizim va Zaxira</h2><p style={{ color: "#64748b", fontSize: 13 }}>JSON backup ichiga bot token kiritilmaydi. Tokenni faqat Render Environment Variables boshqaradi.</p><div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}><button type="button" onClick={handleExportSettings}>📥 Xavfsiz JSON eksport</button><button type="button" onClick={() => fileInputRef.current?.click()}>📤 Import</button><button type="button" onClick={() => setShowResetConfirm(true)}>⚠️ Reset</button></div></section>}
 
