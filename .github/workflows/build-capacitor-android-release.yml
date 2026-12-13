@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - release/android-capacitor-2026-12-06
+  pull_request:
+    branches:
+      - release/android-capacitor-2026-12-06
   workflow_dispatch:
     inputs:
       version:
@@ -96,6 +99,9 @@ jobs:
 
       - name: Sync Capacitor plugins and web assets
         run: npx cap sync android
+
+      - name: Declare Android runtime permissions
+        run: node scripts/configure-android-permissions.mjs
 
       - name: Set Android app version
         run: |
