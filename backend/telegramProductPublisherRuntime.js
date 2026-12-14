@@ -57,7 +57,7 @@ function caption(product) {
   return `🌷 <b>${safeName}</b>${code}\n\n✨ <b>Xarid uchun pastdagi tugmani bosing 👇🏻</b>`;
 }
 function productImage(product) { return String(product?.image || (Array.isArray(product?.images) ? product.images[0] : "") || "").trim(); }
-function replyMarkup(product) { return { inline_keyboard: [[{ text: "🛍️ Online Market", url: productUrl(product) }]] }; }
+function replyMarkup(product) { return { inline_keyboard: [[{ text: "🛍️ Gulii MARKET", url: productUrl(product) }]] }; }
 async function sendProduct(chatId, product) { const image = productImage(product); const markup = replyMarkup(product); if (image) await telegramApi("sendPhoto", { chat_id: chatId, photo: image, caption: caption(product), parse_mode: "HTML", reply_markup: markup }); else await telegramApi("sendMessage", { chat_id: chatId, text: caption(product), parse_mode: "HTML", reply_markup: markup, disable_web_page_preview: true }); return true; }
 const inMemoryChatRegistry = new Map();
 
