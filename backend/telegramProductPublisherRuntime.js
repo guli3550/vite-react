@@ -50,7 +50,12 @@ function productUrl() {
   return CANONICAL_STORE_URL + "/";
 }
 
-function caption(product) { const name = String(product?.name || product?.title || "GULI mahsuloti").trim(); const code = product?.product_code ? `\n🔖 Kod: ${product.product_code}` : ""; const price = Number(product?.price || 0).toLocaleString("uz-UZ"); return `🌷 <b>${name.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}</b>${code}\n💰 ${price} so‘m`; }
+function caption(product) {
+  const name = String(product?.name || product?.title || "GULI mahsuloti").trim();
+  const code = product?.product_code ? `\n🔖 Kod: ${product.product_code}` : "";
+  const safeName = name.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return `🌷 <b>${safeName}</b>${code}\n\n✨ <b>Xarid uchun pastdagi tugmani bosing 👇🏻</b>`;
+}
 function productImage(product) { return String(product?.image || (Array.isArray(product?.images) ? product.images[0] : "") || "").trim(); }
 function replyMarkup(product) { return { inline_keyboard: [[{ text: "🛍️ Online Market", url: productUrl(product) }]] }; }
 async function sendProduct(chatId, product) { const image = productImage(product); const markup = replyMarkup(product); if (image) await telegramApi("sendPhoto", { chat_id: chatId, photo: image, caption: caption(product), parse_mode: "HTML", reply_markup: markup }); else await telegramApi("sendMessage", { chat_id: chatId, text: caption(product), parse_mode: "HTML", reply_markup: markup, disable_web_page_preview: true }); return true; }
