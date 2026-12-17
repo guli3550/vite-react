@@ -63,8 +63,16 @@ export const ProductImageGallery: FC<GalleryProps> = ({ product, detail = false,
 
   // Extract all available valid images
   const imageList = useMemo(() => {
-    const rawList = [product.image, ...(product.images || [])].map(formatImageUrl).filter(Boolean);
-    return rawList.length > 0 ? Array.from(new Set(rawList)) : [];
+    const rawList = [product.image, ...(product.images || [])]
+      .map((value) => String(value || "").trim())
+      .filter(Boolean);
+    const seen = new Set<string>();
+    return rawList.filter((rawUrl) => {
+      const normalized = formatImageUrl(rawUrl);
+      if (!normalized || seen.has(normalized)) return false;
+      seen.add(normalized);
+      return true;
+    });
   }, [product.image, product.images]);
 
   // Karta viewportga yaqinlashganda rasmlarni oldindan faollashtiramiz.
@@ -216,8 +224,8 @@ export const ProductImageGallery: FC<GalleryProps> = ({ product, detail = false,
             const rawUrl = String(url || "").trim();
             const normalized = formatImageUrl(rawUrl);
             const imageWidth = detail ? 800 : 400;
-            const optimizedSrc = getResponsivePublicImageUrl(rawUrl, imageWidth as 400 | 800);
-            const srcSet = getResponsivePublicImageSrcSet(rawUrl);
+            const optimizedSrc = getResponsivePublicImageUrl(normalized, imageWidth as 400 | 800);
+            const srcSet = getResponsivePublicImageSrcSet(normalized);
             return (
               <img
                 key={`${product.id}-${slot}-${url}`}
