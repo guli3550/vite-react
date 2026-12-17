@@ -1973,7 +1973,7 @@ export default function App() {
         setHomeFeaturedLoadingMore(false);
       }
     }
-  }, [homeFeaturedProducts]);
+  }, []);
 
   useEffect(() => {
     void loadHomeFeaturedProducts(false);
@@ -3325,14 +3325,7 @@ export default function App() {
     } catch (error) {
       console.warn("[Guli product] Similar products page could not be loaded:", error);
       if (!append) {
-        setSimilarProducts(
-          products.filter(
-            (product) =>
-              product.category === category &&
-              String(product.id) !== String(productId) &&
-              product.active !== false,
-          ),
-        );
+        setSimilarProducts([]);
         similarHasMoreRef.current = false;
         setSimilarHasMore(false);
       }
@@ -3342,7 +3335,7 @@ export default function App() {
         setSimilarLoadingMore(false);
       }
     }
-  }, [selectedProduct?.id, selectedProduct?.category, products]);
+  }, [selectedProduct?.id, selectedProduct?.category]);
 
   useEffect(() => {
     similarOffsetRef.current = 0;
