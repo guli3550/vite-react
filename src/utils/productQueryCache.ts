@@ -14,18 +14,23 @@ interface CacheEntry<T = unknown> {
 
 const queryCache = new Map<string, CacheEntry<unknown>>();
 const inFlightQueries = new Map<string, Promise<ProductQueryPayload<unknown>>>();
+let persistedCacheLoaded = false;
 
-function readPersistedEntry(key: string): CacheEntry<unknown> | null {
+function loadPersistedCache(): void {
+  if (persistedCacheLoaded) return;
+  persistedCacheLoaded = true;
   try {
-    if (typeof localStorage === "undefined") return null;
+    if (typeof localStorage === "undefined") return;
     const raw = localStorage.getItem(PERSISTED_CACHE_KEY);
-    if (!raw) return null;
+    if (!raw) return;
     const parsed = JSON.parse(raw) as Record<string, CacheEntry<unknown>>;
-    const entry = parsed[key];
-    if (!entry || !entry.payload || !Array.isArray(entry.payload.rows)) return null;
-    return entry;
+    const entries = Object.entries(parsed)
+      .filter(([, entry]) => entry?.payload && Array.isArray(entry.payload.rows))
+      .sort((a, b) => a[1].cachedAt - b[1].cachedAt)
+      .slice(-MAX_CACHE_ENTRIES);
+    for (const [key, entry] of entries) queryCache.set(key, entry);
   } catch {
-    return null;
+    // A corrupt or unavailable device cache falls back to network loading.
   }
 }
 
@@ -57,11 +62,8 @@ export function getCachedProductQuery<T>(
   now = Date.now(),
   ttlMs = PRODUCT_QUERY_CACHE_TTL_MS,
 ): ProductQueryPayload<T> | null {
+  loadPersistedCache();
   let entry = queryCache.get(key);
-  if (!entry) {
-    entry = readPersistedEntry(key) || undefined;
-    if (entry) queryCache.set(key, entry);
-  }
   if (!entry) return null;
   if (now - entry.cachedAt >= ttlMs) {
     queryCache.delete(key);
@@ -79,6 +81,7 @@ export function setCachedProductQuery<T>(
   payload: ProductQueryPayload<T>,
   now = Date.now(),
 ): void {
+  loadPersistedCache();
   if (queryCache.has(key)) queryCache.delete(key);
   queryCache.set(key, { payload: payload as ProductQueryPayload<unknown>, cachedAt: now });
   while (queryCache.size > MAX_CACHE_ENTRIES) {
@@ -90,6 +93,7 @@ export function setCachedProductQuery<T>(
 }
 
 export function invalidateProductQueryCache(): void {
+  persistedCacheLoaded = true;
   queryCache.clear();
   try {
     if (typeof localStorage !== "undefined") localStorage.removeItem(PERSISTED_CACHE_KEY);
