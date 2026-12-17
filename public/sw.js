@@ -27,8 +27,14 @@ self.addEventListener("activate", (event) => {
 function isStorageImage(request, url) {
   return (
     request.destination === "image" &&
-    /\.supabase\.(co|in)$/i.test(url.hostname) &&
-    url.pathname.indexOf("/storage/v1/object/public/") === 0
+    (
+      (/\.supabase\.(co|in)$/i.test(url.hostname) &&
+        url.pathname.indexOf("/storage/v1/object/public/") === 0) ||
+      (url.hostname === "media.gulii.uz" &&
+        /^\/(product-images|reels-media|video-ads|review-images)\//.test(url.pathname)) ||
+      (/\.r2\.dev$/i.test(url.hostname) &&
+        /^\/(product-images|reels-media|video-ads|review-images)\//.test(url.pathname))
+    )
   );
 }
 
