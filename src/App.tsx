@@ -540,10 +540,16 @@ export default function App() {
   const [reelsActiveIndex, setReelsActiveIndex] = useState<number>(0);
   const [targetReelId, setTargetReelId] = useState<string | undefined>(undefined);
   const [brandProfileInitialTab, setBrandProfileInitialTab] = useState<"tovarlar" | "reels" | "reklamalar">("tovarlar");
-  const PRODUCTS_PAGE_SIZE = 40;
+  const PRODUCTS_PAGE_SIZE = 10;
   const [products, setProducts] = useState<Product[]>([]);
   const [homeCatalogSnapshot, setHomeCatalogSnapshot] = useState<Product[]>([]);
   const [homeFeaturedProducts, setHomeFeaturedProducts] = useState<Product[] | null>(null);
+  const [homeFeaturedHasMore, setHomeFeaturedHasMore] = useState(false);
+  const [homeFeaturedLoadingMore, setHomeFeaturedLoadingMore] = useState(false);
+  const homeFeaturedOffsetRef = useRef(0);
+  const homeFeaturedHasMoreRef = useRef(false);
+  const homeFeaturedLoadingRef = useRef(false);
+  const homeFeaturedLoadMoreRef = useRef<HTMLDivElement | null>(null);
   const [productsLoading, setProductsLoading] = useState(true);
   const [productsLoadingMore, setProductsLoadingMore] = useState(false);
   const [productsHasMore, setProductsHasMore] = useState(true);
@@ -559,6 +565,12 @@ export default function App() {
   const [productsError, setProductsError] = useState("");
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [similarProducts, setSimilarProducts] = useState<Product[]>([]);
+  const [similarHasMore, setSimilarHasMore] = useState(false);
+  const [similarLoadingMore, setSimilarLoadingMore] = useState(false);
+  const similarOffsetRef = useRef(0);
+  const similarHasMoreRef = useRef(false);
+  const similarLoadingRef = useRef(false);
+  const similarLoadMoreRef = useRef<HTMLDivElement | null>(null);
   // Keep the review callback stable while rating/count updates rerender App.
   // It only changes when the selected product identity changes.
   const handleRatingUpdate = useCallback((newRating: number, newCount: number) => {
@@ -1903,54 +1915,80 @@ export default function App() {
     }
   }, [selectedCategory, debouncedSearch]);
 
-  // Load every active product explicitly selected for the home page.
-  // The normal catalog remains paginated; the featured showcase has its own
-  // paginated request so products beyond the first catalog page are included.
-  useEffect(() => {
-    let cancelled = false;
+  // Home featured products use the same 10-item, cached pagination model
+  // as the catalog. Additional pages are fetched only as the customer scrolls.
+  const loadHomeFeaturedProducts = useCallback(async (append = false) => {
+    if (append && (homeFeaturedLoadingRef.current || !homeFeaturedHasMoreRef.current)) return;
+    const offset = append ? homeFeaturedOffsetRef.current : 0;
+    if (append) {
+      homeFeaturedLoadingRef.current = true;
+      setHomeFeaturedLoadingMore(true);
+    }
 
-    const loadAllFeaturedProducts = async () => {
-      const all: Product[] = [];
-      const seen = new Set<string>();
-      let offset = 0;
-      const limit = 100;
+    const queryKey = buildProductQueryKey({
+      category: "Barchasi",
+      search: "",
+      limit: 10,
+      offset,
+      featured: true,
+    });
 
-      try {
-        while (!cancelled) {
-          const response = await fetch(
-            `${API_URL}/api/products?featured=true&limit=${limit}&offset=${offset}`,
-            { cache: "no-store", headers: { Accept: "application/json" } },
-          );
+    try {
+      const { rows, hasMore } = await runDeduplicatedProductQuery<Product>(
+        queryKey,
+        async () => {
+          const params = new URLSearchParams({
+            featured: "true",
+            limit: "10",
+            offset: String(offset),
+          });
+          const response = await fetch(`${API_URL}/api/products?${params.toString()}`, {
+            headers: { Accept: "application/json" },
+          });
           const payload = await response.json().catch(() => null);
           if (!response.ok || payload?.success !== true || !Array.isArray(payload.data)) {
             throw new Error(payload?.message || `Featured products HTTP ${response.status}`);
           }
+          return {
+            rows: (payload.data as Product[]).filter((product) => product.active !== false && product.featured),
+            hasMore: Boolean(payload.pagination?.hasMore),
+          };
+        },
+      );
 
-          const rows = payload.data as Product[];
-          for (const product of rows) {
-            const key = String(product.id);
-            if (!seen.has(key) && product.active !== false && product.featured) {
-              seen.add(key);
-              all.push(product);
-            }
-          }
-
-          offset += rows.length;
-          if (!payload.pagination?.hasMore || rows.length === 0) break;
-        }
-
-        if (!cancelled) setHomeFeaturedProducts(all);
-      } catch (error) {
-        console.warn("[Guli home] Featured products could not be loaded:", error);
-        // Keep the first catalog page as a safe fallback if this request fails.
+      homeFeaturedOffsetRef.current = offset + rows.length;
+      homeFeaturedHasMoreRef.current = hasMore;
+      setHomeFeaturedHasMore(hasMore);
+      setHomeFeaturedProducts((previous) => {
+        if (!append || !previous) return rows;
+        const ids = new Set(previous.map((product) => String(product.id)));
+        return [...previous, ...rows.filter((product) => !ids.has(String(product.id)))];
+      });
+    } catch (error) {
+      console.warn("[Guli home] Featured products page could not be loaded:", error);
+      if (!append && !homeFeaturedProducts) setHomeFeaturedProducts([]);
+    } finally {
+      if (append) {
+        homeFeaturedLoadingRef.current = false;
+        setHomeFeaturedLoadingMore(false);
       }
-    };
+    }
+  }, [homeFeaturedProducts]);
 
-    void loadAllFeaturedProducts();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  useEffect(() => {
+    void loadHomeFeaturedProducts(false);
+  }, [loadHomeFeaturedProducts]);
+
+  useEffect(() => {
+    if (page !== "home" || !homeFeaturedHasMore || homeFeaturedLoadingMore) return;
+    const sentinel = homeFeaturedLoadMoreRef.current;
+    if (!sentinel) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries[0]?.isIntersecting) void loadHomeFeaturedProducts(true);
+    }, { rootMargin: "500px 0px" });
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [page, homeFeaturedHasMore, homeFeaturedLoadingMore, loadHomeFeaturedProducts]);
 
   const [phoneLookupInput, setPhoneLookupInput] = useState(() => {
     return localStorage.getItem("guli_phone") || localStorage.getItem("guli_customer_phone") || localStorage.getItem("guli_last_order_phone") || "";
@@ -3226,77 +3264,106 @@ export default function App() {
       showToast(e instanceof Error ? e.message : "Buyurtma yuborilmadi");
     }
   };
-  // Fetch the complete matching category independently of the currently
-  // loaded catalog page, so recommendations are not limited to cached items.
-  useEffect(() => {
+  // Similar products are fetched 10 at a time. Each page is cached on-device
+  // and the next API request is made only when the recommendation sentinel nears view.
+  const loadSimilarProducts = useCallback(async (append = false) => {
     const category = String(selectedProduct?.category || "").trim();
-    if (!selectedProduct || !category) {
-      setSimilarProducts([]);
-      return;
+    const productId = selectedProduct?.id;
+    if (!category || productId == null) return;
+    if (append && (similarLoadingRef.current || !similarHasMoreRef.current)) return;
+
+    const offset = append ? similarOffsetRef.current : 0;
+    if (append) {
+      similarLoadingRef.current = true;
+      setSimilarLoadingMore(true);
     }
 
-    let cancelled = false;
-    const loadSimilarProducts = async () => {
-      const all: Product[] = [];
-      const seen = new Set<string>();
-      let offset = 0;
-      const limit = 100;
+    const queryKey = buildProductQueryKey({
+      category,
+      search: "",
+      limit: 10,
+      offset,
+    });
 
-      try {
-        while (!cancelled) {
+    try {
+      const { rows, hasMore } = await runDeduplicatedProductQuery<Product>(
+        queryKey,
+        async () => {
           const params = new URLSearchParams({
             category,
-            limit: String(limit),
+            limit: "10",
             offset: String(offset),
           });
           const response = await fetch(`${API_URL}/api/products?${params.toString()}`, {
-            cache: "no-store",
             headers: { Accept: "application/json" },
           });
           const payload = await response.json().catch(() => null);
           if (!response.ok || payload?.success !== true || !Array.isArray(payload.data)) {
             throw new Error(payload?.message || `Similar products HTTP ${response.status}`);
           }
+          return {
+            rows: payload.data as Product[],
+            hasMore: Boolean(payload.pagination?.hasMore),
+          };
+        },
+      );
 
-          const rows = payload.data as Product[];
-          for (const product of rows) {
-            const id = String(product.id);
-            if (
-              id !== String(selectedProduct.id) &&
-              !seen.has(id) &&
-              product.active !== false
-            ) {
-              seen.add(id);
-              all.push(product);
-            }
-          }
-
-          offset += rows.length;
-          if (!payload.pagination?.hasMore || rows.length === 0) break;
-        }
-
-        if (!cancelled) setSimilarProducts(all);
-      } catch (error) {
-        console.warn("[Guli product] Similar products could not be loaded:", error);
-        if (!cancelled) {
-          // Preserve any matching products already present in the local catalog.
-          setSimilarProducts(
-            products.filter(
-              (product) =>
-                product.category === category &&
-                String(product.id) !== String(selectedProduct.id) &&
-                product.active !== false,
-            ),
-          );
-        }
+      if (String(selectedProduct?.id) !== String(productId)) return;
+      similarOffsetRef.current = offset + rows.length;
+      similarHasMoreRef.current = hasMore;
+      setSimilarHasMore(hasMore);
+      const recommendations = rows.filter(
+        (product) =>
+          String(product.id) !== String(productId) &&
+          product.active !== false,
+      );
+      setSimilarProducts((previous) => {
+        if (!append) return recommendations;
+        const ids = new Set(previous.map((product) => String(product.id)));
+        return [...previous, ...recommendations.filter((product) => !ids.has(String(product.id)))];
+      });
+    } catch (error) {
+      console.warn("[Guli product] Similar products page could not be loaded:", error);
+      if (!append) {
+        setSimilarProducts(
+          products.filter(
+            (product) =>
+              product.category === category &&
+              String(product.id) !== String(productId) &&
+              product.active !== false,
+          ),
+        );
+        similarHasMoreRef.current = false;
+        setSimilarHasMore(false);
       }
-    };
+    } finally {
+      if (append) {
+        similarLoadingRef.current = false;
+        setSimilarLoadingMore(false);
+      }
+    }
+  }, [selectedProduct?.id, selectedProduct?.category, products]);
 
-    void loadSimilarProducts();
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedProduct?.id, selectedProduct?.category]);
+  useEffect(() => {
+    similarOffsetRef.current = 0;
+    similarHasMoreRef.current = false;
+    similarLoadingRef.current = false;
+    setSimilarProducts([]);
+    setSimilarHasMore(false);
+    setSimilarLoadingMore(false);
+    if (selectedProduct?.category) void loadSimilarProducts(false);
+  }, [loadSimilarProducts]);
+
+  useEffect(() => {
+    if (page !== "product" || !similarHasMore || similarLoadingMore) return;
+    const sentinel = similarLoadMoreRef.current;
+    if (!sentinel) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries[0]?.isIntersecting) void loadSimilarProducts(true);
+    }, { rootMargin: "500px 0px" });
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [page, similarHasMore, similarLoadingMore, loadSimilarProducts]);
 
   const similar = selectedProduct
     ? similarProducts.filter(
@@ -4882,6 +4949,10 @@ export default function App() {
                   {(homeFeaturedProducts ?? homeShowcaseProducts.filter((p) => p.featured && p.active !== false))
                     .map((p) => card(p))}
                 </div>
+                <div ref={homeFeaturedLoadMoreRef} aria-hidden="true" style={{ height: "4px", margin: "10px 0" }} />
+                {homeFeaturedLoadingMore ? (
+                  <div style={{ padding: "18px 0" }}><ProductGridSkeleton count={2} /></div>
+                ) : null}
               )}
             </section>
             <div
@@ -5262,6 +5333,10 @@ export default function App() {
                   <div className="productGrid">
                     {similar.map((p) => card(p, true))}
                   </div>
+                  <div ref={similarLoadMoreRef} aria-hidden="true" style={{ height: "4px", margin: "10px 0" }} />
+                  {similarLoadingMore ? (
+                    <div style={{ padding: "18px 0" }}><ProductGridSkeleton count={2} /></div>
+                  ) : null}
                 ) : (
                   <p className="muted">{t("no_similar_products")}</p>
                 )}
