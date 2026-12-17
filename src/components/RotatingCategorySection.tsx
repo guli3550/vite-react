@@ -43,6 +43,10 @@ const RotatingCategoryCardBase: FC<RotatingCategoryCardProps> = ({
       ? resolvedItems[activeItemIndex % resolvedItems.length] || resolvedItems[0]
       : null;
 
+  useEffect(() => {
+    setFailedImageUrl(null);
+  }, [currentItem?.imageUrl]);
+
   const handleClickCard = () => {
     if (currentItem?.product) {
       onOpenProduct(currentItem.product);
