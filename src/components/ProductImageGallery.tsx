@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useRef, type TouchEvent, type FC } from "react";
-import { resolvePublicMediaUrl } from "../utils/resolvePublicMediaUrl";
+import { getResponsivePublicImageSrcSet, getResponsivePublicImageUrl, resolvePublicMediaUrl } from "../utils/resolvePublicMediaUrl";
 
 export interface Product {
   id: number;
@@ -213,18 +213,38 @@ export const ProductImageGallery: FC<GalleryProps> = ({ product, detail = false,
             imageList[index],
             imageList.length > 1 ? imageList[(index + 1) % imageList.length] : imageList[index],
           ].map((url, slot) => {
-            const normalized = formatImageUrl(url || "");
+            const rawUrl = String(url || "").trim();
+            const normalized = formatImageUrl(rawUrl);
+            const imageWidth = detail ? 800 : 400;
+            const optimizedSrc = getResponsivePublicImageUrl(rawUrl, imageWidth as 400 | 800);
+            const srcSet = getResponsivePublicImageSrcSet(rawUrl);
             return (
               <img
-                key={`${index}-${slot}-${url}`}
-                src={isNearViewport ? (normalized || placeholder(product.name)) : placeholder(product.name)}
+                key={`${product.id}-${slot}-${url}`}
+                src={isNearViewport ? (optimizedSrc || normalized || placeholder(product.name)) : placeholder(product.name)}
+                srcSet={isNearViewport ? srcSet : undefined}
+                sizes={detail ? "(max-width: 768px) 100vw, 800px" : "(max-width: 768px) 50vw, 400px"}
                 alt={`${product.name} - rasm ${index + 1}`}
                 loading={detail ? "eager" : "lazy"}
-                {...({ fetchpriority: detail ? "high" : "auto" } as Record<string, string>)}
+                fetchPriority={detail ? "high" : "auto"}
                 decoding="async"
                 draggable={false}
                 onError={(event) => {
-                  event.currentTarget.src = placeholder(product.name);
+                  const image = event.currentTarget;
+                  const fallbackStage = Number(image.dataset.fallbackStage || 0);
+                  image.removeAttribute("srcset");
+                  if (fallbackStage === 0 && normalized && image.src !== normalized) {
+                    image.dataset.fallbackStage = "1";
+                    image.src = normalized;
+                    return;
+                  }
+                  if (fallbackStage <= 1 && rawUrl && rawUrl !== normalized && image.src !== rawUrl) {
+                    image.dataset.fallbackStage = "2";
+                    image.src = rawUrl;
+                    return;
+                  }
+                  image.onerror = null;
+                  image.src = placeholder(product.name);
                 }}
                 className="galleryMainImg gallerySwipeSlide"
               />
