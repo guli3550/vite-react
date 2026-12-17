@@ -551,6 +551,11 @@ export default function App() {
   const homeFeaturedLoadingRef = useRef(false);
   const homeFeaturedLoadMoreRef = useRef<HTMLDivElement | null>(null);
   const [productsLoading, setProductsLoading] = useState(true);
+  const [catalogRevision, setCatalogRevision] = useState(0);
+  const catalogVersionRef = useRef<number | null>(null);
+  const catalogVersionCheckInFlightRef = useRef(false);
+  const lastCatalogVersionCheckAtRef = useRef(0);
+  const appliedCatalogRevisionRef = useRef(0);
   const [productsLoadingMore, setProductsLoadingMore] = useState(false);
   const [productsHasMore, setProductsHasMore] = useState(true);
   const productsOffsetRef = useRef(0);
@@ -1917,7 +1922,7 @@ export default function App() {
 
   // Home featured products use the same 10-item, cached pagination model
   // as the catalog. Additional pages are fetched only as the customer scrolls.
-  const loadHomeFeaturedProducts = useCallback(async (append = false) => {
+  const loadHomeFeaturedProducts = useCallback(async (append = false, forceRefresh = false) => {
     if (append && (homeFeaturedLoadingRef.current || !homeFeaturedHasMoreRef.current)) return;
     const offset = append ? homeFeaturedOffsetRef.current : 0;
     if (append) {
@@ -1954,6 +1959,7 @@ export default function App() {
             hasMore: Boolean(payload.pagination?.hasMore),
           };
         },
+        { forceRefresh },
       );
 
       homeFeaturedOffsetRef.current = offset + rows.length;
@@ -3266,7 +3272,7 @@ export default function App() {
   };
   // Similar products are fetched 10 at a time. Each page is cached on-device
   // and the next API request is made only when the recommendation sentinel nears view.
-  const loadSimilarProducts = useCallback(async (append = false) => {
+  const loadSimilarProducts = useCallback(async (append = false, forceRefresh = false) => {
     const category = String(selectedProduct?.category || "").trim();
     const productId = selectedProduct?.id;
     if (!category || productId == null) return;
@@ -3306,6 +3312,7 @@ export default function App() {
             hasMore: Boolean(payload.pagination?.hasMore),
           };
         },
+        { forceRefresh },
       );
 
       if (String(selectedProduct?.id) !== String(productId)) return;
@@ -3357,6 +3364,113 @@ export default function App() {
     observer.observe(sentinel);
     return () => observer.disconnect();
   }, [page, similarHasMore, similarLoadingMore, loadSimilarProducts]);
+
+  // One lightweight version check on startup and when the app returns to
+  // foreground. While connected, a single public Broadcast channel delivers
+  // product changes instantly; there is deliberately no polling interval.
+  useEffect(() => {
+    let disposed = false;
+    let channel: any = null;
+    const versionStorageKey = "guli_catalog_version_v1";
+    const minimumCheckIntervalMs = 2 * 60 * 1000;
+
+    const applyCatalogVersion = (version: number) => {
+      if (disposed || !Number.isFinite(version) || version < 1) return;
+      const storedVersion = Number(localStorage.getItem(versionStorageKey)) || 0;
+      const previousVersion = catalogVersionRef.current ?? storedVersion;
+      const hasLegacyProductCache = Boolean(localStorage.getItem("guli_product_query_cache_v1"));
+      const changed = previousVersion > 0
+        ? previousVersion !== version
+        : hasLegacyProductCache;
+
+      catalogVersionRef.current = version;
+      try { localStorage.setItem(versionStorageKey, String(version)); } catch {}
+      if (changed) {
+        invalidateProductQueryCache();
+        setCatalogRevision((current) => current + 1);
+      }
+    };
+
+    const checkCatalogVersion = async (force = false) => {
+      if (
+        disposed ||
+        document.visibilityState === "hidden" ||
+        catalogVersionCheckInFlightRef.current
+      ) return;
+      const now = Date.now();
+      if (!force && now - lastCatalogVersionCheckAtRef.current < minimumCheckIntervalMs) return;
+      lastCatalogVersionCheckAtRef.current = now;
+      catalogVersionCheckInFlightRef.current = true;
+      try {
+        const response = await fetch(`${API_URL}/api/catalog-version`, {
+          cache: "no-store",
+          headers: { Accept: "application/json" },
+        });
+        const payload = await response.json().catch(() => null);
+        if (response.ok && payload?.success === true) {
+          applyCatalogVersion(Number(payload.version));
+        }
+      } catch (error) {
+        console.warn("[Guli catalog] Version check unavailable; keeping device cache:", error);
+      } finally {
+        catalogVersionCheckInFlightRef.current = false;
+      }
+    };
+
+    const sb = getSupabase();
+    if (sb) {
+      channel = sb
+        .channel("guli:catalog")
+        .on("broadcast", { event: "catalog_changed" }, (message: any) => {
+          const version = Number(message?.payload?.version);
+          if (Number.isFinite(version)) applyCatalogVersion(version);
+        });
+      channel.subscribe((status: string) => {
+        if (status === "SUBSCRIBED") void checkCatalogVersion(false);
+      });
+    }
+
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void checkCatalogVersion(false);
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("online", onVisible);
+    void checkCatalogVersion(true);
+
+    return () => {
+      disposed = true;
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("online", onVisible);
+      if (channel && sb) void sb.removeChannel(channel);
+    };
+  }, []);
+
+  // Refresh only the currently visible feed after a catalog version changes.
+  // Other cached pages stay discarded and are fetched 10 at a time when needed.
+  useEffect(() => {
+    if (!catalogRevision || appliedCatalogRevisionRef.current === catalogRevision) return;
+    if (page !== "home" && page !== "catalog" && page !== "product") return;
+    appliedCatalogRevisionRef.current = catalogRevision;
+
+    if (page === "home") {
+      homeFeaturedOffsetRef.current = 0;
+      homeFeaturedHasMoreRef.current = true;
+      setHomeFeaturedHasMore(true);
+      void loadHomeFeaturedProducts(false, true);
+    } else if (page === "catalog") {
+      productsOffsetRef.current = 0;
+      productsHasMoreRef.current = true;
+      productsLoadingMoreRef.current = false;
+      setProductsHasMore(true);
+      void loadProducts(true, false, true);
+    } else {
+      similarOffsetRef.current = 0;
+      similarHasMoreRef.current = true;
+      similarLoadingRef.current = false;
+      setSimilarHasMore(true);
+      void loadSimilarProducts(false, true);
+    }
+  }, [catalogRevision, page, loadHomeFeaturedProducts, loadProducts, loadSimilarProducts]);
 
   const similar = selectedProduct
     ? similarProducts.filter(
