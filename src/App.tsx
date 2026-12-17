@@ -4938,14 +4938,16 @@ export default function App() {
                   <p>{productsError}</p>
                 </div>
               ) : (
-                <div className="productGrid">
-                  {(homeFeaturedProducts ?? homeShowcaseProducts.filter((p) => p.featured && p.active !== false))
-                    .map((p) => card(p))}
-                </div>
-                <div ref={homeFeaturedLoadMoreRef} aria-hidden="true" style={{ height: "4px", margin: "10px 0" }} />
-                {homeFeaturedLoadingMore ? (
-                  <div style={{ padding: "18px 0" }}><ProductGridSkeleton count={2} /></div>
-                ) : null}
+                <>
+                  <div className="productGrid">
+                    {(homeFeaturedProducts ?? homeShowcaseProducts.filter((p) => p.featured && p.active !== false))
+                      .map((p) => card(p))}
+                  </div>
+                  <div ref={homeFeaturedLoadMoreRef} aria-hidden="true" style={{ height: "4px", margin: "10px 0" }} />
+                  {homeFeaturedLoadingMore ? (
+                    <div style={{ padding: "18px 0" }}><ProductGridSkeleton count={2} /></div>
+                  ) : null}
+                </>
               )}
             </section>
             <div
@@ -5323,13 +5325,15 @@ export default function App() {
                   </div>
                 </div>
                 {similar.length ? (
-                  <div className="productGrid">
-                    {similar.map((p) => card(p, true))}
-                  </div>
-                  <div ref={similarLoadMoreRef} aria-hidden="true" style={{ height: "4px", margin: "10px 0" }} />
-                  {similarLoadingMore ? (
-                    <div style={{ padding: "18px 0" }}><ProductGridSkeleton count={2} /></div>
-                  ) : null}
+                  <>
+                    <div className="productGrid">
+                      {similar.map((p) => card(p, true))}
+                    </div>
+                    <div ref={similarLoadMoreRef} aria-hidden="true" style={{ height: "4px", margin: "10px 0" }} />
+                    {similarLoadingMore ? (
+                      <div style={{ padding: "18px 0" }}><ProductGridSkeleton count={2} /></div>
+                    ) : null}
+                  </>
                 ) : (
                   <p className="muted">{t("no_similar_products")}</p>
                 )}
