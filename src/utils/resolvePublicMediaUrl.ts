@@ -67,7 +67,7 @@ export function getResponsivePublicImageSrcSet(value: unknown): string | undefin
   } catch {
     return undefined;
   }
-  return [400, 800, 1600]
+  return ([400, 800, 1600] as const)
     .map((width) => `${getResponsivePublicImageUrl(value, width)} ${width}w`)
     .join(", ");
 }
