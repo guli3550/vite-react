@@ -83,13 +83,26 @@ const RotatingCategoryCardBase: FC<RotatingCategoryCardProps> = ({
               const normalized = resolvePublicMediaUrl(rawUrl);
               const fallbackStage = Number(image.dataset.fallbackStage || 0);
               image.removeAttribute("srcset");
-              if (fallbackStage === 0 && normalized && image.src !== normalized) {
+              if (fallbackStage === 0 && normalized) {
                 image.dataset.fallbackStage = "1";
-                image.src = normalized;
+                if (image.src !== normalized) {
+                  image.src = normalized;
+                } else {
+                  const retryUrl = new URL(normalized);
+                  retryUrl.searchParams.set("__guli_retry", "1");
+                  image.src = retryUrl.toString();
+                }
                 return;
               }
-              if (fallbackStage <= 1 && rawUrl && rawUrl !== normalized && image.src !== rawUrl) {
+              if (fallbackStage === 1 && normalized) {
                 image.dataset.fallbackStage = "2";
+                const retryUrl = new URL(normalized);
+                retryUrl.searchParams.set("__guli_retry", "1");
+                image.src = retryUrl.toString();
+                return;
+              }
+              if (fallbackStage <= 2 && rawUrl && rawUrl !== normalized && image.src !== rawUrl) {
+                image.dataset.fallbackStage = "3";
                 image.src = rawUrl;
                 return;
               }
