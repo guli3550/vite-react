@@ -246,7 +246,7 @@ export const ProductImageGallery: FC<GalleryProps> = ({ product, detail = false,
                     if (image.src !== normalized) {
                       image.src = normalized;
                     } else {
-                      const retryUrl = new URL(normalized);
+                      const retryUrl = new URL(normalized, window.location.href);
                       retryUrl.searchParams.set("__guli_retry", "1");
                       image.src = retryUrl.toString();
                     }
