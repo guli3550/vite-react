@@ -1,5 +1,6 @@
-export const PRODUCT_QUERY_CACHE_TTL_MS = 60_000;
-const MAX_CACHE_ENTRIES = 16;
+export const PRODUCT_QUERY_CACHE_TTL_MS = 5 * 60_000;
+const MAX_CACHE_ENTRIES = 32;
+const PERSISTED_CACHE_KEY = "guli_product_query_cache_v1";
 
 export interface ProductQueryPayload<T = unknown> {
   rows: T[];
@@ -14,15 +15,41 @@ interface CacheEntry<T = unknown> {
 const queryCache = new Map<string, CacheEntry<unknown>>();
 const inFlightQueries = new Map<string, Promise<ProductQueryPayload<unknown>>>();
 
+function readPersistedEntry(key: string): CacheEntry<unknown> | null {
+  try {
+    if (typeof localStorage === "undefined") return null;
+    const raw = localStorage.getItem(PERSISTED_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Record<string, CacheEntry<unknown>>;
+    const entry = parsed[key];
+    if (!entry || !entry.payload || !Array.isArray(entry.payload.rows)) return null;
+    return entry;
+  } catch {
+    return null;
+  }
+}
+
+function persistCache(): void {
+  try {
+    if (typeof localStorage === "undefined") return;
+    const entries = Array.from(queryCache.entries()).slice(-MAX_CACHE_ENTRIES);
+    localStorage.setItem(PERSISTED_CACHE_KEY, JSON.stringify(Object.fromEntries(entries)));
+  } catch {
+    // Storage quota/private-mode errors must never block the product catalog.
+  }
+}
+
 export function buildProductQueryKey(params: {
   category?: string;
   search?: string;
   limit: number;
   offset: number;
+  featured?: boolean;
 }): string {
   const cat = (params.category || "Barchasi").trim() || "Barchasi";
   const q = (params.search || "").trim().toLowerCase();
-  return `${cat}|${q}|${params.limit}|${params.offset}`;
+  const featured = params.featured ? "|featured" : "";
+  return `${cat}|${q}|${params.limit}|${params.offset}${featured}`;
 }
 
 export function getCachedProductQuery<T>(
@@ -30,12 +57,20 @@ export function getCachedProductQuery<T>(
   now = Date.now(),
   ttlMs = PRODUCT_QUERY_CACHE_TTL_MS,
 ): ProductQueryPayload<T> | null {
-  const entry = queryCache.get(key);
+  let entry = queryCache.get(key);
+  if (!entry) {
+    entry = readPersistedEntry(key) || undefined;
+    if (entry) queryCache.set(key, entry);
+  }
   if (!entry) return null;
   if (now - entry.cachedAt >= ttlMs) {
     queryCache.delete(key);
+    persistCache();
     return null;
   }
+  // Refresh LRU order when a cached page is used.
+  queryCache.delete(key);
+  queryCache.set(key, entry);
   return entry.payload as ProductQueryPayload<T>;
 }
 
@@ -44,19 +79,21 @@ export function setCachedProductQuery<T>(
   payload: ProductQueryPayload<T>,
   now = Date.now(),
 ): void {
-  if (queryCache.has(key)) {
-    queryCache.delete(key);
-  } else if (queryCache.size >= MAX_CACHE_ENTRIES) {
-    const oldestKey = queryCache.keys().next().value;
-    if (oldestKey !== undefined) {
-      queryCache.delete(oldestKey);
-    }
-  }
+  if (queryCache.has(key)) queryCache.delete(key);
   queryCache.set(key, { payload: payload as ProductQueryPayload<unknown>, cachedAt: now });
+  while (queryCache.size > MAX_CACHE_ENTRIES) {
+    const oldestKey = queryCache.keys().next().value;
+    if (oldestKey === undefined) break;
+    queryCache.delete(oldestKey);
+  }
+  persistCache();
 }
 
 export function invalidateProductQueryCache(): void {
   queryCache.clear();
+  try {
+    if (typeof localStorage !== "undefined") localStorage.removeItem(PERSISTED_CACHE_KEY);
+  } catch {}
 }
 
 export async function runDeduplicatedProductQuery<T>(
@@ -84,9 +121,7 @@ export async function runDeduplicatedProductQuery<T>(
       return payload;
     })
     .finally(() => {
-      if (inFlightQueries.get(key) === promise) {
-        inFlightQueries.delete(key);
-      }
+      if (inFlightQueries.get(key) === promise) inFlightQueries.delete(key);
     });
 
   inFlightQueries.set(key, promise as Promise<ProductQueryPayload<unknown>>);
