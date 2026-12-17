@@ -556,7 +556,9 @@ export default function App() {
   const catalogVersionCheckInFlightRef = useRef(false);
   const catalogVersionCheckRef = useRef<(() => void) | null>(null);
   const lastCatalogVersionCheckAtRef = useRef(0);
-  const appliedCatalogRevisionRef = useRef(0);
+  const appliedHomeCatalogRevisionRef = useRef(0);
+  const appliedProductsCatalogRevisionRef = useRef(0);
+  const appliedSimilarCatalogRevisionRef = useRef(0);
   const [productsLoadingMore, setProductsLoadingMore] = useState(false);
   const [productsHasMore, setProductsHasMore] = useState(true);
   const productsOffsetRef = useRef(0);
@@ -3445,22 +3447,23 @@ export default function App() {
   // Refresh only the currently visible feed after a catalog version changes.
   // Other cached pages stay discarded and are fetched 10 at a time when needed.
   useEffect(() => {
-    if (!catalogRevision || appliedCatalogRevisionRef.current === catalogRevision) return;
-    if (page !== "home" && page !== "catalog" && page !== "product") return;
-    appliedCatalogRevisionRef.current = catalogRevision;
+    if (!catalogRevision) return;
 
-    if (page === "home") {
+    if (page === "home" && appliedHomeCatalogRevisionRef.current !== catalogRevision) {
+      appliedHomeCatalogRevisionRef.current = catalogRevision;
       homeFeaturedOffsetRef.current = 0;
       homeFeaturedHasMoreRef.current = true;
       setHomeFeaturedHasMore(true);
       void loadHomeFeaturedProducts(false, true);
-    } else if (page === "catalog") {
+    } else if (page === "catalog" && appliedProductsCatalogRevisionRef.current !== catalogRevision) {
+      appliedProductsCatalogRevisionRef.current = catalogRevision;
       productsOffsetRef.current = 0;
       productsHasMoreRef.current = true;
       productsLoadingMoreRef.current = false;
       setProductsHasMore(true);
       void loadProducts(true, false, true);
-    } else {
+    } else if (page === "product" && appliedSimilarCatalogRevisionRef.current !== catalogRevision) {
+      appliedSimilarCatalogRevisionRef.current = catalogRevision;
       similarOffsetRef.current = 0;
       similarHasMoreRef.current = true;
       similarLoadingRef.current = false;
