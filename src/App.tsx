@@ -523,6 +523,7 @@ export default function App() {
   const PRODUCTS_PAGE_SIZE = 40;
   const [products, setProducts] = useState<Product[]>([]);
   const [homeCatalogSnapshot, setHomeCatalogSnapshot] = useState<Product[]>([]);
+  const [homeFeaturedProducts, setHomeFeaturedProducts] = useState<Product[] | null>(null);
   const [productsLoading, setProductsLoading] = useState(true);
   const [productsLoadingMore, setProductsLoadingMore] = useState(false);
   const [productsHasMore, setProductsHasMore] = useState(true);
@@ -1881,6 +1882,55 @@ export default function App() {
       }
     }
   }, [selectedCategory, debouncedSearch]);
+
+  // Load every active product explicitly selected for the home page.
+  // The normal catalog remains paginated; the featured showcase has its own
+  // paginated request so products beyond the first catalog page are included.
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadAllFeaturedProducts = async () => {
+      const all: Product[] = [];
+      const seen = new Set<string>();
+      let offset = 0;
+      const limit = 100;
+
+      try {
+        while (!cancelled) {
+          const response = await fetch(
+            `${API_URL}/api/products?featured=true&limit=${limit}&offset=${offset}`,
+            { cache: "no-store", headers: { Accept: "application/json" } },
+          );
+          const payload = await response.json().catch(() => null);
+          if (!response.ok || payload?.success !== true || !Array.isArray(payload.data)) {
+            throw new Error(payload?.message || `Featured products HTTP ${response.status}`);
+          }
+
+          const rows = payload.data as Product[];
+          for (const product of rows) {
+            const key = String(product.id);
+            if (!seen.has(key) && product.active !== false && product.featured) {
+              seen.add(key);
+              all.push(product);
+            }
+          }
+
+          offset += rows.length;
+          if (!payload.pagination?.hasMore || rows.length === 0) break;
+        }
+
+        if (!cancelled) setHomeFeaturedProducts(all);
+      } catch (error) {
+        console.warn("[Guli home] Featured products could not be loaded:", error);
+        // Keep the first catalog page as a safe fallback if this request fails.
+      }
+    };
+
+    void loadAllFeaturedProducts();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const [phoneLookupInput, setPhoneLookupInput] = useState(() => {
     return localStorage.getItem("guli_phone") || localStorage.getItem("guli_customer_phone") || localStorage.getItem("guli_last_order_phone") || "";
@@ -4735,9 +4785,7 @@ export default function App() {
                 </div>
               ) : (
                 <div className="productGrid">
-                  {homeShowcaseProducts
-                    .filter((p) => p.featured && p.active !== false)
-                    .slice(0, 8)
+                  {(homeFeaturedProducts ?? homeShowcaseProducts.filter((p) => p.featured && p.active !== false))
                     .map((p) => card(p))}
                 </div>
               )}
