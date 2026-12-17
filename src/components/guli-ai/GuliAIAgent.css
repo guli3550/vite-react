@@ -1,0 +1,100 @@
+.guli-ai-root {
+  --guli-ai-pink: #d94f79;
+  --guli-ai-pink-dark: #b83c65;
+  --guli-ai-ink: #34242b;
+  --guli-ai-muted: #8b737c;
+  position: fixed;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  z-index: 7000;
+  font-family: inherit;
+  pointer-events: none;
+}
+.guli-ai-root * { box-sizing: border-box; }
+.guli-ai-launcher {
+  pointer-events: auto;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  padding: 0;
+  border: 2px solid rgba(255,255,255,.96);
+  border-radius: 50%;
+  color: #fff;
+  background: linear-gradient(145deg, #ff9fbd 0%, #e64f83 58%, #bb315f 100%);
+  box-shadow: 0 9px 24px rgba(190, 55, 100, .28), inset 0 2px 5px rgba(255,255,255,.45);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.guli-ai-launcher:active { transform: scale(.94); }
+.guli-ai-launcher-face {
+  display: grid;
+  place-items: center;
+  width: 39px;
+  height: 39px;
+  border: 1.5px solid rgba(255,255,255,.85);
+  border-radius: 50%;
+  color: #bd3e69;
+  background: linear-gradient(145deg, #fff 0%, #ffe8ef 100%);
+  font-size: 23px;
+  font-weight: 900;
+  text-shadow: 0 1px #fff;
+}
+.guli-ai-launcher-spark { position: absolute; top: 3px; right: 5px; color: #fff7b6; font-size: 15px; text-shadow: 0 1px 5px #c13e6c; }
+.guli-ai-launcher-pulse { position: absolute; right: 1px; bottom: 2px; width: 11px; height: 11px; border: 2px solid #fff; border-radius: 50%; background: #54c58b; }
+.guli-ai-panel {
+  pointer-events: auto;
+  position: absolute;
+  right: 0;
+  bottom: 72px;
+  display: flex;
+  flex-direction: column;
+  width: min(356px, calc(100vw - 24px));
+  max-height: min(540px, calc(100dvh - 150px));
+  overflow: hidden;
+  border: 1px solid rgba(226, 177, 193, .72);
+  border-radius: 24px;
+  color: var(--guli-ai-ink);
+  background: rgba(255, 252, 253, .98);
+  box-shadow: 0 18px 60px rgba(75, 30, 47, .22);
+  backdrop-filter: blur(18px);
+  animation: guli-ai-enter .2s ease-out;
+}
+@keyframes guli-ai-enter { from { opacity: 0; transform: translateY(9px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.guli-ai-header { display: flex; align-items: center; gap: 10px; padding: 13px 14px; color: #fff; background: linear-gradient(110deg, #d94f79, #f18baa); }
+.guli-ai-avatar { position: relative; display: grid; place-items: center; flex: 0 0 auto; width: 42px; height: 42px; border: 2px solid rgba(255,255,255,.85); border-radius: 50%; color: #c34470; background: #fff4f7; font-weight: 900; font-size: 21px; box-shadow: 0 3px 10px rgba(90,20,45,.18); }
+.guli-ai-avatar i { position: absolute; top: -5px; right: -4px; color: #fff6b2; font-size: 15px; font-style: normal; }
+.guli-ai-heading { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 3px; }
+.guli-ai-heading strong { font-size: 15px; line-height: 1.1; letter-spacing: .1px; }
+.guli-ai-heading span { display: flex; align-items: center; gap: 5px; color: rgba(255,255,255,.9); font-size: 10.5px; }
+.guli-ai-heading span i { width: 6px; height: 6px; border-radius: 50%; background: #b9ffd7; box-shadow: 0 0 0 3px rgba(185,255,215,.16); }
+.guli-ai-demo { padding: 4px 7px; border: 1px solid rgba(255,255,255,.35); border-radius: 999px; color: #fff; font-size: 9px; font-weight: 800; letter-spacing: .3px; text-transform: uppercase; }
+.guli-ai-icon-btn { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 50%; color: #fff; background: rgba(255,255,255,.15); cursor: pointer; }
+.guli-ai-context { display: flex; align-items: flex-start; gap: 7px; padding: 10px 14px; border-bottom: 1px solid #f5e6eb; color: #98677a; background: #fff7fa; font-size: 11px; line-height: 1.4; }
+.guli-ai-context svg { flex: 0 0 auto; margin-top: 1px; color: var(--guli-ai-pink); }
+.guli-ai-messages { display: flex; flex: 1; flex-direction: column; gap: 11px; min-height: 120px; padding: 14px; overflow-y: auto; overscroll-behavior: contain; }
+.guli-ai-message { display: flex; align-items: flex-end; gap: 7px; max-width: 92%; }
+.guli-ai-message p { margin: 0; padding: 10px 12px; border-radius: 15px 15px 15px 5px; color: #49343d; background: #f8edf1; font-size: 12.5px; line-height: 1.48; overflow-wrap: anywhere; }
+.guli-ai-message--user { align-self: flex-end; }
+.guli-ai-message--user p { border-radius: 15px 15px 5px 15px; color: #fff; background: linear-gradient(135deg, #df5c83, #c94370); }
+.guli-ai-message-mark { display: grid; place-items: center; flex: 0 0 auto; width: 23px; height: 23px; border-radius: 50%; color: #c34470; background: #ffe7ef; font-size: 12px; font-weight: 900; }
+.guli-ai-quick-actions { display: flex; flex-wrap: wrap; gap: 7px; padding-left: 30px; }
+.guli-ai-quick-actions button { display: inline-flex; align-items: center; gap: 5px; min-height: 31px; padding: 6px 9px; border: 1px solid #f0cfda; border-radius: 999px; color: #a33e62; background: #fff; font-size: 10.5px; font-weight: 700; cursor: pointer; }
+.guli-ai-quick-actions button b { display: grid; place-items: center; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 99px; color: #fff; background: var(--guli-ai-pink); font-size: 9px; }
+.guli-ai-disclaimer { padding: 7px 14px 8px; border-top: 1px solid #f4e5ea; color: #9b8790; background: #fffafb; font-size: 9.5px; line-height: 1.35; }
+.guli-ai-composer { display: flex; align-items: center; gap: 8px; padding: 10px 11px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid #f2e2e8; background: #fff; }
+.guli-ai-composer input { min-width: 0; flex: 1; height: 40px; padding: 0 13px; border: 1px solid #efd9e1; border-radius: 999px; outline: none; color: #392832; background: #fff9fb; font: inherit; font-size: 12px; }
+.guli-ai-composer input:focus { border-color: #e27a9b; box-shadow: 0 0 0 3px rgba(217,79,121,.1); }
+.guli-ai-composer button { display: grid; place-items: center; flex: 0 0 auto; width: 40px; height: 40px; border: 0; border-radius: 50%; color: #fff; background: linear-gradient(145deg, #e96f96, #c83f6e); cursor: pointer; }
+.guli-ai-composer button:disabled { opacity: .45; cursor: default; }
+@media (max-width: 380px) {
+  .guli-ai-root { right: 10px; }
+  .guli-ai-panel { width: min(340px, calc(100vw - 20px)); }
+  .guli-ai-demo { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .guli-ai-panel { animation: none; }
+  .guli-ai-launcher { transition: none; }
+}

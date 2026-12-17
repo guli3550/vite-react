@@ -107,6 +107,7 @@ import { copyToClipboard } from "./utils/clipboard";
 import { VideoAdCard } from "./components/videoAds/VideoAdCard";
 import { getAdsForPlacement, isAdActiveAndVisible, type VideoAd } from "./types/videoAd";
 import { markStartupPhase } from "./utils/startupProgress";
+import { GuliAIAgent } from "./components/guli-ai/GuliAIAgent";
 
 declare global {
   interface Window {
@@ -6154,6 +6155,16 @@ export default function App() {
           </div>
         </div>
       )}
+
+      <GuliAIAgent
+        currentPage={page}
+        cartCount={cartCount}
+        selectedProductName={selectedProduct?.name}
+        language={language}
+        visible={!["reels", "checkout", "chat"].includes(page)}
+        onNavigate={go}
+        onSearch={setSearch}
+      />
 
       {toast ? <div className="toast">{toast}</div> : null}
 
