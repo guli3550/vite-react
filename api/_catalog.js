@@ -246,6 +246,16 @@ export async function listProducts({ category, search, featured, limit = 40, off
   };
 }
 
+export async function getCatalogVersion() {
+  const { data, error } = await getClient()
+    .from("catalog_state")
+    .select("version")
+    .eq("id", 1)
+    .single();
+  if (error) throw error;
+  return Number(data?.version || 1);
+}
+
 export async function getProductByRef(ref) {
   const value = String(ref || "").trim();
   if (!value) return null;
