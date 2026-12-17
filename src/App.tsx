@@ -554,6 +554,7 @@ export default function App() {
   const [catalogRevision, setCatalogRevision] = useState(0);
   const catalogVersionRef = useRef<number | null>(null);
   const catalogVersionCheckInFlightRef = useRef(false);
+  const catalogVersionCheckRef = useRef<(() => void) | null>(null);
   const lastCatalogVersionCheckAtRef = useRef(0);
   const appliedCatalogRevisionRef = useRef(0);
   const [productsLoadingMore, setProductsLoadingMore] = useState(false);
@@ -3365,12 +3366,11 @@ export default function App() {
     return () => observer.disconnect();
   }, [page, similarHasMore, similarLoadingMore, loadSimilarProducts]);
 
-  // One lightweight version check on startup and when the app returns to
-  // foreground. While connected, a single public Broadcast channel delivers
-  // product changes instantly; there is deliberately no polling interval.
+  // One lightweight version check on startup, when the app returns to the
+  // foreground, and when customers navigate between storefront sections.
+  // No Realtime WebSocket and no timer polling: only one version row is read.
   useEffect(() => {
     let disposed = false;
-    let channel: any = null;
     const versionStorageKey = "guli_catalog_version_v1";
     const minimumCheckIntervalMs = 2 * 60 * 1000;
 
@@ -3417,33 +3417,30 @@ export default function App() {
       }
     };
 
-    const sb = getSupabase();
-    if (sb) {
-      channel = sb
-        .channel("guli:catalog")
-        .on("broadcast", { event: "catalog_changed" }, (message: any) => {
-          const version = Number(message?.payload?.version);
-          if (Number.isFinite(version)) applyCatalogVersion(version);
-        });
-      channel.subscribe((status: string) => {
-        if (status === "SUBSCRIBED") void checkCatalogVersion(false);
-      });
-    }
+    catalogVersionCheckRef.current = () => { void checkCatalogVersion(false); };
 
     const onVisible = () => {
       if (document.visibilityState === "visible") void checkCatalogVersion(false);
     };
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("online", onVisible);
+    window.addEventListener("focus", onVisible);
     void checkCatalogVersion(true);
 
     return () => {
       disposed = true;
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("online", onVisible);
-      if (channel && sb) void sb.removeChannel(channel);
     };
   }, []);
+
+  // Re-check the tiny catalog version when the customer switches storefront
+  // sections. The two-minute guard prevents rapid tab changes from multiplying reads.
+  useEffect(() => {
+    if (page === "home" || page === "catalog" || page === "product") {
+      void catalogVersionCheckRef.current?.();
+    }
+  }, [page]);
 
   // Refresh only the currently visible feed after a catalog version changes.
   // Other cached pages stay discarded and are fetched 10 at a time when needed.
