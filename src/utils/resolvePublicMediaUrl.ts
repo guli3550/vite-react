@@ -20,10 +20,17 @@ export function resolvePublicMediaUrl(value: unknown): string {
 
   try {
     const url = new URL(raw);
-    if (url.protocol !== "https:" || !url.hostname.endsWith(".supabase.co")) {
-      return raw;
+    if (url.protocol !== "https:") return raw;
+
+    // Route R2 Development URLs through the production custom domain.
+    // The original URL is retained by image components as an onError fallback.
+    if (url.hostname === new URL(R2_DEVELOPMENT_BASE).hostname) {
+      const bucket = url.pathname.split("/").filter(Boolean)[0];
+      if (!bucket || !PUBLIC_MEDIA_BUCKETS.has(bucket)) return raw;
+      return `${R2_PUBLIC_BASE}${url.pathname}${url.search}`;
     }
 
+    if (!url.hostname.endsWith(".supabase.co")) return raw;
     const match = url.pathname.match(/^\/storage\/v1\/object\/public\/([^/]+)\/(.+)$/);
     if (!match) return raw;
 
@@ -36,6 +43,29 @@ export function resolvePublicMediaUrl(value: unknown): string {
   } catch {
     return raw;
   }
+}
+
+/** Return responsive WebP variants only for the known 400/800/1600 upload pipeline. */
+export function getResponsivePublicImageUrl(value: unknown, width: 400 | 800 | 1600): string {
+  const resolved = resolvePublicMediaUrl(value);
+  if (!resolved) return "";
+  try {
+    const url = new URL(resolved);
+    if (!/-1600\.webp$/i.test(url.pathname)) return resolved;
+    url.pathname = url.pathname.replace(/-1600\.webp$/i, `-${width}.webp`);
+    return url.toString();
+  } catch {
+    return resolved;
+  }
+}
+
+/** Build a responsive srcSet for images known to use the 400/800/1600 WebP pipeline. */
+export function getResponsivePublicImageSrcSet(value: unknown): string | undefined {
+  const resolved = resolvePublicMediaUrl(value);
+  if (!/-1600\.webp(?:$)/i.test(new URL(resolved || "https://invalid.local").pathname)) return undefined;
+  return [400, 800, 1600]
+    .map((width) => `${getResponsivePublicImageUrl(value, width)} ${width}w`)
+    .join(", ");
 }
 
 
