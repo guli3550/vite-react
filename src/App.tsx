@@ -558,6 +558,7 @@ export default function App() {
   const startupBannersReportedRef = useRef(false);
   const [productsError, setProductsError] = useState("");
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [similarProducts, setSimilarProducts] = useState<Product[]>([]);
   // Keep the review callback stable while rating/count updates rerender App.
   // It only changes when the selected product identity changes.
   const handleRatingUpdate = useCallback((newRating: number, newCount: number) => {
@@ -2667,6 +2668,11 @@ export default function App() {
     selectedProduct,
   ]);
   const openProduct = (product: Product, from: Page = page, queue?: Product[]) => {
+    // When another recommendation is opened from an already-open product page,
+    // the page key does not change; reset the document scroll explicitly.
+    if (page === "product") {
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    }
     setPreviousPage(from);
     if (from === "brand_profile" && Array.isArray(queue) && queue.length > 0) {
       setBrandProfileProductQueue(queue);
@@ -3220,14 +3226,84 @@ export default function App() {
       showToast(e instanceof Error ? e.message : "Buyurtma yuborilmadi");
     }
   };
+  // Fetch the complete matching category independently of the currently
+  // loaded catalog page, so recommendations are not limited to cached items.
+  useEffect(() => {
+    const category = String(selectedProduct?.category || "").trim();
+    if (!selectedProduct || !category) {
+      setSimilarProducts([]);
+      return;
+    }
+
+    let cancelled = false;
+    const loadSimilarProducts = async () => {
+      const all: Product[] = [];
+      const seen = new Set<string>();
+      let offset = 0;
+      const limit = 100;
+
+      try {
+        while (!cancelled) {
+          const params = new URLSearchParams({
+            category,
+            limit: String(limit),
+            offset: String(offset),
+          });
+          const response = await fetch(`${API_URL}/api/products?${params.toString()}`, {
+            cache: "no-store",
+            headers: { Accept: "application/json" },
+          });
+          const payload = await response.json().catch(() => null);
+          if (!response.ok || payload?.success !== true || !Array.isArray(payload.data)) {
+            throw new Error(payload?.message || `Similar products HTTP ${response.status}`);
+          }
+
+          const rows = payload.data as Product[];
+          for (const product of rows) {
+            const id = String(product.id);
+            if (
+              id !== String(selectedProduct.id) &&
+              !seen.has(id) &&
+              product.active !== false
+            ) {
+              seen.add(id);
+              all.push(product);
+            }
+          }
+
+          offset += rows.length;
+          if (!payload.pagination?.hasMore || rows.length === 0) break;
+        }
+
+        if (!cancelled) setSimilarProducts(all);
+      } catch (error) {
+        console.warn("[Guli product] Similar products could not be loaded:", error);
+        if (!cancelled) {
+          // Preserve any matching products already present in the local catalog.
+          setSimilarProducts(
+            products.filter(
+              (product) =>
+                product.category === category &&
+                String(product.id) !== String(selectedProduct.id) &&
+                product.active !== false,
+            ),
+          );
+        }
+      }
+    };
+
+    void loadSimilarProducts();
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedProduct?.id, selectedProduct?.category]);
+
   const similar = selectedProduct
-    ? products
-        .filter(
-          (p) =>
-            p.category === selectedProduct.category &&
-            p.id !== selectedProduct.id,
-        )
-        .slice(0, 4)
+    ? similarProducts.filter(
+        (product) =>
+          product.category === selectedProduct.category &&
+          String(product.id) !== String(selectedProduct.id),
+      )
     : [];
   const card = (p: Product, compact = false) => {
     const isWishlisted = wishlist.includes(p.id);
