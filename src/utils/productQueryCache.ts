@@ -1,4 +1,5 @@
-export const PRODUCT_QUERY_CACHE_TTL_MS = 5 * 60_000;
+// Cache pages for up to a week; catalog-version broadcasts and foreground checks invalidate them immediately when products change.
+export const PRODUCT_QUERY_CACHE_TTL_MS = 7 * 24 * 60 * 60_000;
 const MAX_CACHE_ENTRIES = 32;
 const PERSISTED_CACHE_KEY = "guli_product_query_cache_v1";
 
