@@ -88,7 +88,7 @@ const RotatingCategoryCardBase: FC<RotatingCategoryCardProps> = ({
                 if (image.src !== normalized) {
                   image.src = normalized;
                 } else {
-                  const retryUrl = new URL(normalized);
+                  const retryUrl = new URL(normalized, window.location.href);
                   retryUrl.searchParams.set("__guli_retry", "1");
                   image.src = retryUrl.toString();
                 }
@@ -190,6 +190,8 @@ export const RotatingCategoriesSection: FC<RotatingCategoriesSectionProps> = ({
   );
 
   const [slotIndices, setSlotIndices] = useState<Record<string, number>>({});
+  const slotIndicesRef = useRef(slotIndices);
+  slotIndicesRef.current = slotIndices;
   const [fadingCategory, setFadingCategory] = useState<string | null>(null);
   const sectionRef = useRef<HTMLElement>(null);
   const rotationCursorRef = useRef(0);
@@ -262,7 +264,7 @@ export const RotatingCategoriesSection: FC<RotatingCategoriesSectionProps> = ({
       const itemCount = categoryItems.length;
       if (itemCount <= 1) return;
 
-      const nextIndex = ((slotIndices[targetName] || 0) + 1) % itemCount;
+      const nextIndex = ((slotIndicesRef.current[targetName] || 0) + 1) % itemCount;
       const nextUrl = resolvePublicMediaUrl(categoryItems[nextIndex]?.imageUrl || "");
       if (!nextUrl) {
         setSlotIndices((prev) => ({ ...prev, [targetName]: nextIndex }));
@@ -294,7 +296,6 @@ export const RotatingCategoriesSection: FC<RotatingCategoriesSectionProps> = ({
     hasRotatableCategories,
     categoryNames,
     showcaseMap,
-    slotIndices,
   ]);
 
   return (
