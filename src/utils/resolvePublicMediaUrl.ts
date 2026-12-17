@@ -62,7 +62,11 @@ export function getResponsivePublicImageUrl(value: unknown, width: 400 | 800 | 1
 /** Build a responsive srcSet for images known to use the 400/800/1600 WebP pipeline. */
 export function getResponsivePublicImageSrcSet(value: unknown): string | undefined {
   const resolved = resolvePublicMediaUrl(value);
-  if (!/-1600\.webp(?:$)/i.test(new URL(resolved || "https://invalid.local").pathname)) return undefined;
+  try {
+    if (!/-1600\.webp$/i.test(new URL(resolved).pathname)) return undefined;
+  } catch {
+    return undefined;
+  }
   return [400, 800, 1600]
     .map((width) => `${getResponsivePublicImageUrl(value, width)} ${width}w`)
     .join(", ");
