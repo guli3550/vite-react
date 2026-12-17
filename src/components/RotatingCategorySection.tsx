@@ -7,7 +7,7 @@ import {
   type CategoryShowcaseItem,
 } from "../utils/categoryShowcase";
 import { GULI_LOGO_BASE64 } from "../utils/guliLogoBase64";
-import { resolvePublicMediaUrl } from "../utils/resolvePublicMediaUrl";
+import { getResponsivePublicImageSrcSet, getResponsivePublicImageUrl, resolvePublicMediaUrl } from "../utils/resolvePublicMediaUrl";
 import "./RotatingCategorySection.css";
 
 export type { CategoryInfo };
@@ -37,6 +37,7 @@ const RotatingCategoryCardBase: FC<RotatingCategoryCardProps> = ({
     return buildCategoryShowcaseMap([category], products)[category.name] || [];
   }, [items, products, category]);
 
+  const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
   const currentItem =
     resolvedItems.length > 0
       ? resolvedItems[activeItemIndex % resolvedItems.length] || resolvedItems[0]
@@ -63,13 +64,33 @@ const RotatingCategoryCardBase: FC<RotatingCategoryCardProps> = ({
       }
     >
       <div className="catCardMedia">
-        {currentItem?.imageUrl ? (
+        {currentItem?.imageUrl && failedImageUrl !== currentItem.imageUrl ? (
           <img
-            src={resolvePublicMediaUrl(currentItem.imageUrl)}
+            src={getResponsivePublicImageUrl(currentItem.imageUrl, 400)}
+            srcSet={getResponsivePublicImageSrcSet(currentItem.imageUrl)}
+            sizes="92px"
             alt={currentItem.title}
             className={isFading ? "catCardImg fading" : "catCardImg"}
             loading="lazy"
             decoding="async"
+            onError={(event) => {
+              const image = event.currentTarget;
+              const rawUrl = String(currentItem.imageUrl || "");
+              const normalized = resolvePublicMediaUrl(rawUrl);
+              const fallbackStage = Number(image.dataset.fallbackStage || 0);
+              image.removeAttribute("srcset");
+              if (fallbackStage === 0 && normalized && image.src !== normalized) {
+                image.dataset.fallbackStage = "1";
+                image.src = normalized;
+                return;
+              }
+              if (fallbackStage <= 1 && rawUrl && rawUrl !== normalized && image.src !== rawUrl) {
+                image.dataset.fallbackStage = "2";
+                image.src = rawUrl;
+                return;
+              }
+              setFailedImageUrl(rawUrl);
+            }}
           />
         ) : (
           <div className="catCardFallback">
@@ -220,17 +241,29 @@ export const RotatingCategoriesSection: FC<RotatingCategoriesSectionProps> = ({
 
       rotationCursorRef.current = next.nextCursor;
       const targetName = next.categoryName;
-      const itemCount = showcaseMap[targetName]?.length || 0;
+      const categoryItems = showcaseMap[targetName] || [];
+      const itemCount = categoryItems.length;
       if (itemCount <= 1) return;
 
+      const nextIndex = ((slotIndices[targetName] || 0) + 1) % itemCount;
+      const nextUrl = resolvePublicMediaUrl(categoryItems[nextIndex]?.imageUrl || "");
+      if (!nextUrl) {
+        setSlotIndices((prev) => ({ ...prev, [targetName]: nextIndex }));
+        return;
+      }
+
       setFadingCategory(targetName);
-      fadeTimer = window.setTimeout(() => {
-        setSlotIndices((prev) => ({
-          ...prev,
-          [targetName]: ((prev[targetName] || 0) + 1) % itemCount,
-        }));
-        setFadingCategory((current) => (current === targetName ? null : current));
-      }, 170);
+      const preload = new Image();
+      preload.decoding = "async";
+      const commitRotation = () => {
+        setSlotIndices((prev) => ({ ...prev, [targetName]: nextIndex }));
+        fadeTimer = window.setTimeout(() => {
+          setFadingCategory((current) => (current === targetName ? null : current));
+        }, 170);
+      };
+      preload.onload = commitRotation;
+      preload.onerror = commitRotation;
+      preload.src = nextUrl;
     }, 2600);
 
     return () => {
@@ -244,6 +277,7 @@ export const RotatingCategoriesSection: FC<RotatingCategoriesSectionProps> = ({
     hasRotatableCategories,
     categoryNames,
     showcaseMap,
+    slotIndices,
   ]);
 
   return (
