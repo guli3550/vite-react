@@ -26,7 +26,7 @@ export function resolvePublicMediaUrl(value: unknown): string {
     // The original URL is retained by image components as an onError fallback.
     if (url.hostname === new URL(R2_DEVELOPMENT_BASE).hostname) {
       const bucket = url.pathname.split("/").filter(Boolean)[0];
-      if (!bucket || !PUBLIC_MEDIA_BUCKETS.has(bucket)) return raw;
+      if (bucket !== "product-images") return raw;
       return `${R2_PUBLIC_BASE}${url.pathname}${url.search}`;
     }
 
