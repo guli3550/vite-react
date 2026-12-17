@@ -515,7 +515,27 @@ export default function App() {
     } catch {}
     return "home";
   });
+  const pageScrollPositionsRef = useRef<Partial<Record<Page, number>>>({});
+  const previousScrollPageRef = useRef<Page>(page);
   const [previousPage, setPreviousPage] = useState<Page>("home");
+
+  // Keep the Home and Catalog feeds' scroll positions independent.
+  // Restore instantly after the destination page has rendered, avoiding a
+  // shared-window smooth-scroll animation when switching between the feeds.
+  useLayoutEffect(() => {
+    const previous = previousScrollPageRef.current;
+    if (previous === "home" || previous === "catalog") {
+      pageScrollPositionsRef.current[previous] = window.scrollY;
+    }
+
+    const targetScroll =
+      page === "home" || page === "catalog"
+        ? pageScrollPositionsRef.current[page] ?? 0
+        : 0;
+
+    window.scrollTo({ top: targetScroll, left: 0, behavior: "instant" });
+    previousScrollPageRef.current = page;
+  }, [page]);
   const [pageHistory, setPageHistory] = useState<Page[]>(["home"]);
   const [reelsActiveIndex, setReelsActiveIndex] = useState<number>(0);
   const [targetReelId, setTargetReelId] = useState<string | undefined>(undefined);
@@ -781,7 +801,6 @@ export default function App() {
     }
     setSelectedCategory("Barchasi");
     setSearch("");
-    window.scrollTo({ top: 0, behavior: "smooth" });
     go("catalog");
   };
 
@@ -2425,7 +2444,6 @@ export default function App() {
       }
     }
     setPage(next);
-    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleDeviceBack = useCallback(() => {
