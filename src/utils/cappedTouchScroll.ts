@@ -100,7 +100,6 @@ export function installCappedTouchScroll(): () => void {
     const touch = event.touches[0];
     const now = event.timeStamp || performance.now();
     const deltaY = touch.clientY - lastY;
-    const deltaX = Math.abs(touch.clientX - (event as any).__guliStartX || 0);
 
     if (!verticalGesture) {
       const startX = (onTouchStart as any).__guliStartX as number | undefined;
