@@ -14,13 +14,24 @@ export type { CategoryInfo };
 
 // Small, fixed homepage thumbnails. These are public R2 object paths; no
 // products/catalog API is needed to paint the category ribbon.
+// Every currently active category has a fixed, public R2 thumbnail. These
+// URLs are independent of the product/catalog API and are shared by every
+// category card so the ribbon always renders the same way.
 const STATIC_CATEGORY_RIBBON_IMAGES: Record<string, string> = {
-  byusgalter: "https://media.gulii.uz/product-images/products/1787761592048-97511188e7a4.webp",
-  byustgalter: "https://media.gulii.uz/product-images/products/1787761592048-97511188e7a4.webp",
-  mayka: "https://media.gulii.uz/product-images/products/1787761505860-a11e756d6ea3.webp",
+  penyuar: "https://media.gulii.uz/product-images/products/1796710630035-da1b41f90665-1600.webp",
+  pinyuar: "https://media.gulii.uz/product-images/products/1796710630035-da1b41f90665-1600.webp",
+  pijama: "https://media.gulii.uz/product-images/products/1796315670419-76a14b310a74-1600.webp",
+  byusgalter: "https://media.gulii.uz/product-images/products/1788030480935-598d83edb0d9.webp",
+  byustgalter: "https://media.gulii.uz/product-images/products/1797269168141-7baefefc39d4-1600.webp",
+  mayka: "https://media.gulii.uz/product-images/products/1788033048762-876ebe8095c2.webp",
   tursik: "https://media.gulii.uz/product-images/products/1789519240180-f59a13bbf0e8.webp",
   trusik: "https://media.gulii.uz/product-images/products/1787917780717-d386f7a0a6fa.webp",
+  belyo: "https://media.gulii.uz/product-images/products/1797351654102-a8af57a30e25-1600.webp",
+  sexylady: "https://media.gulii.uz/product-images/products/1797268093033-af92868f8bdb-1600.webp",
 };
+
+const DEFAULT_CATEGORY_RIBBON_IMAGE =
+  "https://media.gulii.uz/product-images/products/1796710630035-da1b41f90665-1600.webp";
 
 const normalizeRibbonCategory = (value: string) =>
   value.toLocaleLowerCase("uz-UZ").replace(/[^\\p{L}\\p{N}]/gu, "");
@@ -55,7 +66,7 @@ const RotatingCategoryCardBase: FC<RotatingCategoryCardProps> = ({
     resolvedItems.length > 0
       ? resolvedItems[activeItemIndex % resolvedItems.length] || resolvedItems[0]
       : null;
-  const ribbonImageUrl = currentItem?.imageUrl || STATIC_CATEGORY_RIBBON_IMAGES[normalizeRibbonCategory(category.name)] || "";
+  const ribbonImageUrl = STATIC_CATEGORY_RIBBON_IMAGES[normalizeRibbonCategory(category.name)] || DEFAULT_CATEGORY_RIBBON_IMAGE;
 
   useEffect(() => {
     setFailedImageUrl(null);
