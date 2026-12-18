@@ -93,7 +93,7 @@ export const ProductImageGallery: FC<GalleryProps> = ({ product, detail = false,
         setIsNearViewport(true);
         observer.disconnect();
       }
-    }, { rootMargin: "320px 0px" });
+    }, { rootMargin: "900px 0px" });
     observer.observe(target);
     return () => observer.disconnect();
   }, [detail, isNearViewport]);
@@ -233,7 +233,7 @@ export const ProductImageGallery: FC<GalleryProps> = ({ product, detail = false,
                 srcSet={isNearViewport ? srcSet : undefined}
                 sizes={detail ? "(max-width: 768px) 100vw, 800px" : "(max-width: 768px) 50vw, 400px"}
                 alt={`${product.name} - rasm ${index + 1}`}
-                loading={detail ? "eager" : "lazy"}
+                loading={detail || isNearViewport ? "eager" : "lazy"}
                 fetchPriority={detail ? "high" : "auto"}
                 decoding="async"
                 draggable={false}
