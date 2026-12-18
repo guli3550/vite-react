@@ -1,83 +1,95 @@
-import { memo, useEffect, useMemo, useRef, useState, type FC } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type FC } from "react";
 import type { Product } from "./ProductImageGallery";
 import type { CategoryInfo } from "../utils/categoryUtils";
-import {
-  buildCategoryShowcaseMap,
-  pickNextRotatableCategory,
-  type CategoryShowcaseItem,
-} from "../utils/categoryShowcase";
 import { GULI_LOGO_BASE64 } from "../utils/guliLogoBase64";
-import { getCategoryRibbonImageUrl, getResponsivePublicImageSrcSet, getResponsivePublicImageUrl, resolvePublicMediaUrl } from "../utils/resolvePublicMediaUrl";
+import { getResponsivePublicImageUrl } from "../utils/resolvePublicMediaUrl";
+import { useCategoryRibbonManifest } from "../utils/categoryRibbon.ts";
+import {
+  groupRibbonEntries,
+  pickNextRotation,
+  type RibbonEntry,
+} from "../utils/categoryRibbonCore.ts";
 import "./RotatingCategorySection.css";
 
 export type { CategoryInfo };
 
-// Small, fixed homepage thumbnails. These are public R2 object paths; no
-// products/catalog API is needed to paint the category ribbon.
-// Every currently active category has a fixed, public R2 thumbnail. These
-// URLs are independent of the product/catalog API and are shared by every
-// category card so the ribbon always renders the same way.
-const STATIC_CATEGORY_RIBBON_IMAGES: Record<string, string> = {
-  penyuar: "https://media.gulii.uz/product-images/products/1796710630035-da1b41f90665-1600.webp",
-  pinyuar: "https://media.gulii.uz/product-images/products/1796710630035-da1b41f90665-1600.webp",
-  pijama: "https://media.gulii.uz/product-images/products/1796315670419-76a14b310a74-1600.webp",
-  byusgalter: "https://media.gulii.uz/product-images/products/1788030480935-598d83edb0d9.webp",
-  byustgalter: "https://media.gulii.uz/product-images/products/1797269168141-7baefefc39d4-1600.webp",
-  mayka: "https://media.gulii.uz/product-images/products/1788033048762-876ebe8095c2.webp",
-  tursik: "https://media.gulii.uz/product-images/products/1789519240180-f59a13bbf0e8.webp",
-  trusik: "https://media.gulii.uz/product-images/products/1787917780717-d386f7a0a6fa.webp",
-  belyo: "https://media.gulii.uz/product-images/products/1797351654102-a8af57a30e25-1600.webp",
-  sexylady: "https://media.gulii.uz/product-images/products/1797268093033-af92868f8bdb-1600.webp",
+const ROTATION_INTERVAL_MS = 3000;
+const FADE_OUT_MS = 160;
+
+/** Per-entry image URL that is known to load (400px variant or the original). */
+const workingSrc = new Map<string, string>();
+/** Entries whose image failed to load; they are skipped by the rotation. */
+const brokenIds = new Set<string>();
+
+const thumbCandidates = (entry: RibbonEntry): string[] => {
+  const thumb = getResponsivePublicImageUrl(entry.image, 400);
+  return thumb && thumb !== entry.image ? [thumb, entry.image] : [entry.image];
 };
 
-const DEFAULT_CATEGORY_RIBBON_IMAGE =
-  "https://media.gulii.uz/product-images/products/1796710630035-da1b41f90665-1600.webp";
+const ribbonImageSrc = (entry: RibbonEntry): string =>
+  workingSrc.get(entry.id) ?? thumbCandidates(entry)[0];
 
-const normalizeRibbonCategory = (value: string) =>
-  value.toLocaleLowerCase("uz-UZ").replace(/[^\\p{L}\\p{N}]/gu, "");
+function loadImage(src: string, timeoutMs = 4000): Promise<boolean> {
+  return new Promise((resolve) => {
+    const image = new Image();
+    let settled = false;
+    const finish = (ok: boolean) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      image.onload = null;
+      image.onerror = null;
+      resolve(ok);
+    };
+    const timer = window.setTimeout(() => finish(false), timeoutMs);
+    image.onload = () => finish(true);
+    image.onerror = () => finish(false);
+    image.decoding = "async";
+    image.src = src;
+  });
+}
 
 interface RotatingCategoryCardProps {
   category: CategoryInfo;
-  items?: CategoryShowcaseItem[];
-  products?: Product[];
-  activeItemIndex?: number;
-  isFading?: boolean;
+  entries: RibbonEntry[];
+  activeIndex: number;
+  isFading: boolean;
+  resolveProduct: (entry: RibbonEntry) => Product;
   onSelect: (categoryName: string) => void;
   onOpenProduct: (product: Product) => void;
 }
 
 const RotatingCategoryCardBase: FC<RotatingCategoryCardProps> = ({
   category,
-  items,
-  products,
-  activeItemIndex = 0,
-  isFading = false,
+  entries,
+  activeIndex,
+  isFading,
+  resolveProduct,
   onSelect,
   onOpenProduct,
 }) => {
-  const resolvedItems = useMemo(() => {
-    if (items) return items;
-    if (!products?.length) return [];
-    return buildCategoryShowcaseMap([category], products)[category.name] || [];
-  }, [items, products, category]);
+  const [, setSrcVersion] = useState(0);
+  const [failedId, setFailedId] = useState<string | null>(null);
 
-  const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
-  const currentItem =
-    resolvedItems.length > 0
-      ? resolvedItems[activeItemIndex % resolvedItems.length] || resolvedItems[0]
-      : null;
-  const ribbonImageUrl = STATIC_CATEGORY_RIBBON_IMAGES[normalizeRibbonCategory(category.name)] || DEFAULT_CATEGORY_RIBBON_IMAGE;
+  const entry = entries.length > 0 ? entries[activeIndex % entries.length] : null;
+  const showImage = entry !== null && failedId !== entry.id;
+  const discount = Number(entry?.product.discount) || 0;
 
-  useEffect(() => {
-    setFailedImageUrl(null);
-  }, [currentItem?.imageUrl]);
+  const handleClick = () => {
+    // The product opened is always the one that belongs to the image on screen.
+    if (entry) onOpenProduct(resolveProduct(entry));
+    else onSelect(category.name);
+  };
 
-  const handleClickCard = () => {
-    if (currentItem?.product) {
-      onOpenProduct(currentItem.product);
-    } else {
-      onSelect(category.name);
+  const handleImageError = () => {
+    if (!entry) return;
+    if (ribbonImageSrc(entry) !== entry.image) {
+      workingSrc.set(entry.id, entry.image);
+      setSrcVersion((version) => version + 1);
+      return;
     }
+    brokenIds.add(entry.id);
+    setFailedId(entry.id);
   };
 
   return (
@@ -85,54 +97,22 @@ const RotatingCategoryCardBase: FC<RotatingCategoryCardProps> = ({
       type="button"
       className="rotatingCategoryCard"
       id={`cat-card-${category.name.toLowerCase().replace(/\s+/g, "-")}`}
-      onClick={handleClickCard}
+      onClick={handleClick}
       title={
-        currentItem
-          ? `${currentItem.title} mahsulotini ko'rish`
+        entry
+          ? `${entry.product.name} mahsulotini ko'rish`
           : `${category.name} toifasidagi barcha mahsulotlarni ko'rish`
       }
     >
       <div className="catCardMedia">
-        {ribbonImageUrl && failedImageUrl !== ribbonImageUrl ? (
+        {entry && showImage ? (
           <img
-            src={currentItem?.imageUrl ? getResponsivePublicImageUrl(currentItem.imageUrl, 400) : getCategoryRibbonImageUrl(ribbonImageUrl)}
-            srcSet={currentItem?.imageUrl ? getResponsivePublicImageSrcSet(currentItem.imageUrl) : undefined}
-            sizes="92px"
-            alt={currentItem?.title || category.name}
+            src={ribbonImageSrc(entry)}
+            alt={entry.product.name || category.name}
             className={isFading ? "catCardImg fading" : "catCardImg"}
             loading="lazy"
             decoding="async"
-            onError={(event) => {
-              const image = event.currentTarget;
-              const rawUrl = String(ribbonImageUrl || "");
-              const normalized = resolvePublicMediaUrl(rawUrl);
-              const fallbackStage = Number(image.dataset.fallbackStage || 0);
-              image.removeAttribute("srcset");
-              if (fallbackStage === 0 && normalized) {
-                image.dataset.fallbackStage = "1";
-                if (image.src !== normalized) {
-                  image.src = normalized;
-                } else {
-                  const retryUrl = new URL(normalized, window.location.href);
-                  retryUrl.searchParams.set("__guli_retry", "1");
-                  image.src = retryUrl.toString();
-                }
-                return;
-              }
-              if (fallbackStage === 1 && normalized) {
-                image.dataset.fallbackStage = "2";
-                const retryUrl = new URL(normalized);
-                retryUrl.searchParams.set("__guli_retry", "1");
-                image.src = retryUrl.toString();
-                return;
-              }
-              if (fallbackStage <= 2 && rawUrl && rawUrl !== normalized && image.src !== rawUrl) {
-                image.dataset.fallbackStage = "3";
-                image.src = rawUrl;
-                return;
-              }
-              setFailedImageUrl(rawUrl);
-            }}
+            onError={handleImageError}
           />
         ) : (
           <div className="catCardFallback">
@@ -156,20 +136,18 @@ const RotatingCategoryCardBase: FC<RotatingCategoryCardProps> = ({
           </div>
         )}
         <div className="catCardOverlay" aria-hidden="true" />
-        {currentItem?.discount && currentItem.discount > 0 ? (
-          <span className="catLiveDiscount">-{currentItem.discount}%</span>
-        ) : null}
+        {discount > 0 ? <span className="catLiveDiscount">-{discount}%</span> : null}
       </div>
 
       <div className="catCardBottom">
         <h3 className="catTitle">{category.name}</h3>
 
-        {currentItem ? (
+        {entry ? (
           <div className={isFading ? "catLiveMeta fading" : "catLiveMeta"}>
-            <span className="catLiveName">{currentItem.title}</span>
+            <span className="catLiveName">{entry.product.name}</span>
             <span className="catLivePriceRow">
               <span className="catLivePrice">
-                {Math.round(currentItem.price).toLocaleString("uz-UZ")} so'm
+                {Math.round(Number(entry.product.price) || 0).toLocaleString("uz-UZ")} so'm
               </span>
               <span className="catViewProductTag" aria-hidden="true">›</span>
             </span>
@@ -186,7 +164,8 @@ export const RotatingCategoryCard = memo(RotatingCategoryCardBase);
 
 interface RotatingCategoriesSectionProps {
   categories: CategoryInfo[];
-  products: Product[];
+  /** Optional live catalog snapshot already in memory; used only to prefer fresher product data on tap. */
+  products?: Product[];
   onSelectCategory: (categoryName: string) => void;
   onOpenProduct: (product: Product) => void;
   onViewAll: () => void;
@@ -199,27 +178,42 @@ export const RotatingCategoriesSection: FC<RotatingCategoriesSectionProps> = ({
   onOpenProduct,
   onViewAll,
 }) => {
+  const manifest = useCategoryRibbonManifest();
+
   const displayCategories = useMemo(
     () => categories.filter((c) => c.name !== "Barchasi"),
     [categories],
   );
-
-  const showcaseMap = useMemo(
-    () => buildCategoryShowcaseMap(displayCategories, products),
-    [displayCategories, products],
-  );
-
+  const namesKey = displayCategories.map((c) => c.name).join("|");
   const categoryNames = useMemo(
-    () => displayCategories.map((c) => c.name),
-    [displayCategories],
+    () => (namesKey ? namesKey.split("|") : []),
+    [namesKey],
   );
+
+  const entriesByCategory = useMemo(
+    () => groupRibbonEntries(manifest.items, categoryNames),
+    [manifest, categoryNames],
+  );
+  const hasRotatable = useMemo(
+    () => categoryNames.some((name) => (entriesByCategory[name]?.length || 0) > 1),
+    [categoryNames, entriesByCategory],
+  );
+
+  // Latest values are read through refs so the rotation timer is never restarted
+  // by an unrelated parent re-render.
+  const namesRef = useRef(categoryNames);
+  namesRef.current = categoryNames;
+  const entriesRef = useRef(entriesByCategory);
+  entriesRef.current = entriesByCategory;
+  const productsRef = useRef(products);
+  productsRef.current = products;
 
   const [slotIndices, setSlotIndices] = useState<Record<string, number>>({});
-  const slotIndicesRef = useRef(slotIndices);
-  slotIndicesRef.current = slotIndices;
+  const slotRef = useRef(slotIndices);
+  slotRef.current = slotIndices;
   const [fadingCategory, setFadingCategory] = useState<string | null>(null);
+  const cursorRef = useRef(0);
   const sectionRef = useRef<HTMLElement>(null);
-  const rotationCursorRef = useRef(0);
   const [isSectionVisible, setIsSectionVisible] = useState(true);
   const [isDocumentVisible, setIsDocumentVisible] = useState(() =>
     typeof document === "undefined" ? true : document.visibilityState === "visible",
@@ -230,6 +224,13 @@ export const RotatingCategoriesSection: FC<RotatingCategoriesSectionProps> = ({
       : false,
   );
 
+  const resolveProduct = useCallback((entry: RibbonEntry): Product => {
+    const live = productsRef.current?.find(
+      (product) => String(product.id) === entry.id && product.active !== false,
+    );
+    return live || entry.product;
+  }, []);
+
   useEffect(() => {
     const node = sectionRef.current;
     if (!node || typeof IntersectionObserver === "undefined") {
@@ -237,9 +238,7 @@ export const RotatingCategoriesSection: FC<RotatingCategoriesSectionProps> = ({
       return;
     }
     const observer = new IntersectionObserver(
-      ([entry]) => {
-        setIsSectionVisible(Boolean(entry?.isIntersecting));
-      },
+      ([observed]) => setIsSectionVisible(Boolean(observed?.isIntersecting)),
       { rootMargin: "120px" },
     );
     observer.observe(node);
@@ -248,80 +247,88 @@ export const RotatingCategoriesSection: FC<RotatingCategoriesSectionProps> = ({
 
   useEffect(() => {
     if (typeof document === "undefined") return;
-    const onVisibilityChange = () => {
-      setIsDocumentVisible(document.visibilityState === "visible");
-    };
+    const onVisibilityChange = () => setIsDocumentVisible(document.visibilityState === "visible");
     document.addEventListener("visibilitychange", onVisibilityChange);
     return () => document.removeEventListener("visibilitychange", onVisibilityChange);
   }, []);
 
   useEffect(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const onChange = () => setPrefersReducedMotion(mq.matches);
-    mq.addEventListener?.("change", onChange);
-    return () => mq.removeEventListener?.("change", onChange);
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const onChange = () => setPrefersReducedMotion(query.matches);
+    query.addEventListener?.("change", onChange);
+    return () => query.removeEventListener?.("change", onChange);
   }, []);
 
-  const hasRotatableCategories = useMemo(
-    () => categoryNames.some((name) => (showcaseMap[name]?.length || 0) > 1),
-    [categoryNames, showcaseMap],
-  );
-
   useEffect(() => {
-    if (!isSectionVisible || !isDocumentVisible || prefersReducedMotion || !hasRotatableCategories) {
+    if (!isSectionVisible || !isDocumentVisible || prefersReducedMotion || !hasRotatable) {
       setFadingCategory(null);
       return;
     }
 
-    let fadeTimer: number | undefined;
-    const interval = window.setInterval(() => {
-      const next = pickNextRotatableCategory(
-        categoryNames,
-        showcaseMap,
-        rotationCursorRef.current,
-      );
-      if (!next) return;
-
-      rotationCursorRef.current = next.nextCursor;
-      const targetName = next.categoryName;
-      const categoryItems = showcaseMap[targetName] || [];
-      const itemCount = categoryItems.length;
-      if (itemCount <= 1) return;
-
-      const nextIndex = ((slotIndicesRef.current[targetName] || 0) + 1) % itemCount;
-      const nextUrl = resolvePublicMediaUrl(categoryItems[nextIndex]?.imageUrl || "");
-      if (!nextUrl) {
-        setSlotIndices((prev) => ({ ...prev, [targetName]: nextIndex }));
-        return;
-      }
-
-      setFadingCategory(targetName);
-      const preload = new Image();
-      preload.decoding = "async";
-      const commitRotation = () => {
-        setSlotIndices((prev) => ({ ...prev, [targetName]: nextIndex }));
-        fadeTimer = window.setTimeout(() => {
-          setFadingCategory((current) => (current === targetName ? null : current));
-        }, 170);
-      };
-      preload.onload = commitRotation;
-      preload.onerror = commitRotation;
-      preload.src = nextUrl;
-    }, 2600);
-
-    return () => {
-      window.clearInterval(interval);
-      if (fadeTimer !== undefined) window.clearTimeout(fadeTimer);
+    let cancelled = false;
+    let busy = false;
+    const timers = new Set<number>();
+    const later = (fn: () => void, ms: number) => {
+      const id = window.setTimeout(() => {
+        timers.delete(id);
+        if (!cancelled) fn();
+      }, ms);
+      timers.add(id);
     };
-  }, [
-    isSectionVisible,
-    isDocumentVisible,
-    prefersReducedMotion,
-    hasRotatableCategories,
-    categoryNames,
-    showcaseMap,
-  ]);
+
+    const tick = () => {
+      later(tick, ROTATION_INTERVAL_MS);
+      if (busy) return;
+
+      const names = namesRef.current;
+      const map = entriesRef.current;
+      const lengths: Record<string, number> = {};
+      for (const name of names) lengths[name] = map[name]?.length || 0;
+
+      const step = pickNextRotation(names, lengths, slotRef.current, cursorRef.current, (category, index) => {
+        const candidate = map[category]?.[index];
+        return !candidate || brokenIds.has(candidate.id);
+      });
+      if (!step) return;
+      cursorRef.current = step.nextCursor;
+
+      const entry = map[step.category][step.index];
+      busy = true;
+      void (async () => {
+        // Only the NEXT image is preloaded; the card keeps its current image on failure.
+        let loaded = false;
+        for (const candidate of thumbCandidates(entry)) {
+          if (await loadImage(candidate)) {
+            workingSrc.set(entry.id, candidate);
+            loaded = true;
+            break;
+          }
+        }
+        if (cancelled) return;
+        if (!loaded) {
+          brokenIds.add(entry.id);
+          busy = false;
+          return;
+        }
+        setFadingCategory(step.category);
+        later(() => {
+          setSlotIndices((previous) => ({ ...previous, [step.category]: step.index }));
+          later(() => {
+            setFadingCategory((current) => (current === step.category ? null : current));
+            busy = false;
+          }, 40);
+        }, FADE_OUT_MS);
+      })();
+    };
+
+    later(tick, ROTATION_INTERVAL_MS);
+    return () => {
+      cancelled = true;
+      timers.forEach((id) => window.clearTimeout(id));
+      timers.clear();
+    };
+  }, [isSectionVisible, isDocumentVisible, prefersReducedMotion, hasRotatable]);
 
   return (
     <section
@@ -346,9 +353,10 @@ export const RotatingCategoriesSection: FC<RotatingCategoriesSectionProps> = ({
           <RotatingCategoryCard
             key={cat.name}
             category={cat}
-            items={showcaseMap[cat.name] || []}
-            activeItemIndex={slotIndices[cat.name] || 0}
+            entries={entriesByCategory[cat.name] || []}
+            activeIndex={slotIndices[cat.name] || 0}
             isFading={fadingCategory === cat.name}
+            resolveProduct={resolveProduct}
             onSelect={onSelectCategory}
             onOpenProduct={onOpenProduct}
           />
