@@ -1,12 +1,20 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+  SNOW_QUALITY_PROFILES,
+  SNOW_SUPPRESS_SELECTOR,
   clampSnowDelta,
   computeFlakeCount,
+  computeQualityFlakeCount,
   computeSnowMasterOpacity,
+  computeSnowPixelRatio,
   computeWindVelocity,
   createSnowflake,
+  isSnowInteractionBusy,
+  nextSnowQualityTier,
+  pickInitialSnowQuality,
   resolveSnowPalette,
+  shouldResizeSnowCanvas,
   shouldSnowfallRender,
   stepSnowflake,
 } from "../src/utils/snowSimulation.ts";
@@ -133,5 +141,85 @@ describe("snowSimulation dual-theme legibility & particle motion", () => {
     flake.x = 450;
     stepSnowflake(flake, 0.02, 2.0, 400, 800, deterministicRng);
     assert.ok(flake.x < 0);
+  });
+});
+
+describe("snowSimulation performance tiers (keeps scrolling and taps smooth)", () => {
+  it("draws far fewer flakes per frame than the old 44..88 range on every tier", () => {
+    const normalMobile = computeQualityFlakeCount(390, 844, "normal");
+    const lowMobile = computeQualityFlakeCount(390, 844, "low");
+    const minimalMobile = computeQualityFlakeCount(390, 844, "minimal");
+
+    assert.ok(normalMobile < computeFlakeCount(390, 844));
+    assert.ok(normalMobile > lowMobile && lowMobile > minimalMobile);
+    assert.ok(minimalMobile >= SNOW_QUALITY_PROFILES.minimal.minFlakes);
+    assert.ok(computeQualityFlakeCount(4000, 3000, "normal") <= 88);
+    assert.ok(computeQualityFlakeCount(100, 100, "minimal") >= 8);
+  });
+
+  it("caps the frame rate below display refresh and slows further while busy", () => {
+    for (const tier of ["normal", "low", "minimal"]) {
+      const profile = SNOW_QUALITY_PROFILES[tier];
+      assert.ok(profile.frameIntervalMs >= 1000 / 30 - 0.001);
+      assert.ok(profile.busyFrameIntervalMs > profile.frameIntervalMs);
+    }
+  });
+
+  it("caps canvas pixel ratio so 3x phone screens do not render 9x pixels", () => {
+    assert.equal(computeSnowPixelRatio(3, "normal"), 1.5);
+    assert.equal(computeSnowPixelRatio(2, "normal"), 1.5);
+    assert.equal(computeSnowPixelRatio(3, "low"), 1);
+    assert.equal(computeSnowPixelRatio(1, "normal"), 1);
+    assert.equal(computeSnowPixelRatio(Number.NaN, "normal"), 1);
+    assert.equal(computeSnowPixelRatio(0, "minimal"), 1);
+  });
+
+  it("starts budget phones, data-saver and reduced-motion users on the low tier", () => {
+    assert.equal(pickInitialSnowQuality({ hardwareConcurrency: 8, deviceMemory: 8 }), "normal");
+    assert.equal(pickInitialSnowQuality({ hardwareConcurrency: 4, deviceMemory: 8 }), "low");
+    assert.equal(pickInitialSnowQuality({ hardwareConcurrency: 8, deviceMemory: 2 }), "low");
+    assert.equal(pickInitialSnowQuality({ saveData: true }), "low");
+    assert.equal(pickInitialSnowQuality({ reducedMotion: true }), "low");
+    assert.equal(pickInitialSnowQuality({}), "normal");
+    assert.equal(pickInitialSnowQuality({ hardwareConcurrency: null, deviceMemory: null }), "normal");
+  });
+
+  it("ignores address-bar sized height changes but resizes on real layout changes", () => {
+    const prev = { width: 390, height: 844 };
+    assert.equal(shouldResizeSnowCanvas(prev, { width: 390, height: 800 }), false);
+    assert.equal(shouldResizeSnowCanvas(prev, { width: 390, height: 844 }), false);
+    assert.equal(shouldResizeSnowCanvas(prev, { width: 844, height: 390 }), true);
+    assert.equal(shouldResizeSnowCanvas(prev, { width: 390, height: 600 }), true);
+    assert.equal(shouldResizeSnowCanvas({ width: 0, height: 0 }, prev), true);
+  });
+
+  it("treats recent scroll/touch (and the boot window) as busy", () => {
+    assert.equal(isSnowInteractionBusy(1000, 900), true);
+    assert.equal(isSnowInteractionBusy(1000, 700), false);
+    // boot grace: interaction timestamp set in the future
+    assert.equal(isSnowInteractionBusy(1000, 3500), true);
+    assert.equal(isSnowInteractionBusy(Number.NaN, 0), false);
+  });
+
+  it("steps one tier down on sustained slow frames and never steps back up", () => {
+    assert.equal(nextSnowQualityTier("normal", { avgWorkMs: 1, avgGapMs: 34 }), "normal");
+    assert.equal(nextSnowQualityTier("normal", { avgWorkMs: 6, avgGapMs: 34 }), "low");
+    assert.equal(nextSnowQualityTier("normal", { avgWorkMs: 1, avgGapMs: 80 }), "low");
+    assert.equal(nextSnowQualityTier("low", { avgWorkMs: 6, avgGapMs: 50 }), "minimal");
+    assert.equal(nextSnowQualityTier("minimal", { avgWorkMs: 20, avgGapMs: 200 }), "minimal");
+    assert.equal(nextSnowQualityTier("low", { avgWorkMs: 0.5, avgGapMs: 30 }), "low");
+    assert.equal(nextSnowQualityTier("normal", { avgWorkMs: Number.NaN, avgGapMs: Number.NaN }), "normal");
+  });
+
+  it("exposes the full-screen page selector used to stop drawing hidden snow", () => {
+    for (const cls of [
+      ".reelsPageActive",
+      ".chatPageActive",
+      ".profileSettingsPage",
+      ".gsModalOverlay",
+      ".guliProfileModalOverlay",
+    ]) {
+      assert.ok(SNOW_SUPPRESS_SELECTOR.includes(cls));
+    }
   });
 });
