@@ -16,6 +16,8 @@ export const VELOCITY_STALE_MS = 80;
 const DIRECTION_SLOP_PX = 4;
 const MAX_SAMPLES = 8;
 const MIN_SAMPLE_SPAN_MS = 8;
+/** If scrollTop differs from what we last set by more than this, someone else scrolled. */
+const EXTERNAL_SCROLL_TOLERANCE_PX = 2;
 
 export interface TouchSample {
   y: number;
@@ -145,6 +147,7 @@ export function installCappedTouchScroll(): () => void {
   let samples: TouchSample[] = [];
   let velocity = 0;
   let carry = 0;
+  let expectedTop = 0;
   let animationFrame = 0;
   let lastFrameTime = 0;
   let clickGuard: ((event: Event) => void) | null = null;
@@ -200,17 +203,25 @@ export function installCappedTouchScroll(): () => void {
     }
     const before = element.scrollTop;
     element.scrollTop = before + whole;
-    carry = element.scrollTop - before === whole ? desired - whole : 0;
+    const after = element.scrollTop;
+    expectedTop = after;
+    carry = after - before === whole ? desired - whole : 0;
   };
 
   const startFling = (element: ScrollTarget, initialVelocity: number) => {
     target = element;
     velocity = initialVelocity;
     carry = 0;
+    expectedTop = element.scrollTop;
     lastFrameTime = performance.now();
     const step = (now: number) => {
       const el = target;
-      if (!el || document.visibilityState === "hidden") {
+      if (!el || !el.isConnected || document.visibilityState === "hidden") {
+        endFling();
+        return;
+      }
+      // The app (route/tab change, scrollTo(0)) moved the container: do not fight it.
+      if (Math.abs(el.scrollTop - expectedTop) > EXTERNAL_SCROLL_TOLERANCE_PX) {
         endFling();
         return;
       }
@@ -251,7 +262,12 @@ export function installCappedTouchScroll(): () => void {
 
   const onTouchMove = (event: TouchEvent) => {
     const el = target;
-    if (!tracking || !el || event.touches.length !== 1) return;
+    if (!tracking || !el) return;
+    // Pinch / second finger: end our tracking so lastY cannot jump later.
+    if (event.touches.length !== 1) {
+      releaseGesture();
+      return;
+    }
     const touch = event.touches[0];
 
     if (!verticalGesture) {
@@ -267,6 +283,13 @@ export function installCappedTouchScroll(): () => void {
       swallowTap = false;
     }
 
+    // The browser already owns this gesture (native scroll started): scrolling
+    // here too would double the distance, so hand it back completely.
+    if (!event.cancelable) {
+      releaseGesture();
+      return;
+    }
+
     const deltaY = touch.clientY - lastY;
     if (deltaY === 0) return;
     lastY = touch.clientY;
@@ -280,7 +303,7 @@ export function installCappedTouchScroll(): () => void {
       return;
     }
 
-    if (event.cancelable) event.preventDefault();
+    event.preventDefault();
     samples.push({ y: touch.clientY, t: now });
     if (samples.length > MAX_SAMPLES) samples.shift();
     applyScroll(el, -deltaY);
