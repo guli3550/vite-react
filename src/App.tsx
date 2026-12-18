@@ -3360,6 +3360,210 @@ export default function App() {
         : errorMessage);
     }
   };
+  // Similar products are fetched 10 at a time. Each page is cached on-device
+  // and the next API request is made only when the recommendation sentinel nears view.
+  const loadSimilarProducts = useCallback(async (append = false, forceRefresh = false) => {
+    const category = String(selectedProduct?.category || "").trim();
+    const productId = selectedProduct?.id;
+    if (!category || productId == null) return;
+    if (append && (similarLoadingRef.current || !similarHasMoreRef.current)) return;
+
+    const offset = append ? similarOffsetRef.current : 0;
+    if (append) {
+      similarLoadingRef.current = true;
+      setSimilarLoadingMore(true);
+    }
+
+    const queryKey = buildProductQueryKey({
+      category,
+      search: "",
+      limit: 10,
+      offset,
+    });
+
+    try {
+      const { rows, hasMore } = await runDeduplicatedProductQuery<Product>(
+        queryKey,
+        async () => {
+          const params = new URLSearchParams({
+            category,
+            limit: "10",
+            offset: String(offset),
+          });
+          const response = await fetch(`${API_URL}/api/products?${params.toString()}`, {
+            headers: { Accept: "application/json" },
+          });
+          const payload = await response.json().catch(() => null);
+          if (!response.ok || payload?.success !== true || !Array.isArray(payload.data)) {
+            throw new Error(payload?.message || `Similar products HTTP ${response.status}`);
+          }
+          return {
+            rows: payload.data as Product[],
+            hasMore: Boolean(payload.pagination?.hasMore),
+          };
+        },
+        { forceRefresh },
+      );
+
+      if (String(selectedProduct?.id) !== String(productId)) return;
+      similarOffsetRef.current = offset + rows.length;
+      similarHasMoreRef.current = hasMore;
+      setSimilarHasMore(hasMore);
+      const recommendations = rows.filter(
+        (product) =>
+          String(product.id) !== String(productId) &&
+          product.active !== false,
+      );
+      setSimilarProducts((previous) => {
+        if (!append) return recommendations;
+        const ids = new Set(previous.map((product) => String(product.id)));
+        return [...previous, ...recommendations.filter((product) => !ids.has(String(product.id)))];
+      });
+    } catch (error) {
+      console.warn("[Guli product] Similar products page could not be loaded:", error);
+      if (!append) {
+        setSimilarProducts([]);
+        similarHasMoreRef.current = false;
+        setSimilarHasMore(false);
+      }
+    } finally {
+      if (append) {
+        similarLoadingRef.current = false;
+        setSimilarLoadingMore(false);
+      }
+    }
+  }, [selectedProduct?.id, selectedProduct?.category]);
+
+  useEffect(() => {
+    similarOffsetRef.current = 0;
+    similarHasMoreRef.current = false;
+    similarLoadingRef.current = false;
+    setSimilarProducts([]);
+    setSimilarHasMore(false);
+    setSimilarLoadingMore(false);
+    if (selectedProduct?.category) void loadSimilarProducts(false);
+  }, [loadSimilarProducts]);
+
+  useEffect(() => {
+    if (page !== "product" || !similarHasMore || similarLoadingMore) return;
+    const sentinel = similarLoadMoreRef.current;
+    if (!sentinel) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries[0]?.isIntersecting) void loadSimilarProducts(true);
+    }, { rootMargin: "500px 0px" });
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [page, similarHasMore, similarLoadingMore, loadSimilarProducts]);
+
+  // One lightweight version check on startup, when the app returns to the
+  // foreground, and when customers navigate between storefront sections.
+  // No Realtime WebSocket and no timer polling: only one version row is read.
+  useEffect(() => {
+    let disposed = false;
+    const versionStorageKey = "guli_catalog_version_v1";
+    const minimumCheckIntervalMs = 2 * 60 * 1000;
+
+    const applyCatalogVersion = (version: number) => {
+      if (disposed || !Number.isFinite(version) || version < 1) return;
+      const storedVersion = Number(localStorage.getItem(versionStorageKey)) || 0;
+      const previousVersion = catalogVersionRef.current ?? storedVersion;
+      const hasLegacyProductCache = Boolean(localStorage.getItem("guli_product_query_cache_v1") || localStorage.getItem("guli_product_query_cache_v2"));
+      const changed = previousVersion > 0
+        ? previousVersion !== version
+        : hasLegacyProductCache;
+
+      catalogVersionRef.current = version;
+      try { localStorage.setItem(versionStorageKey, String(version)); } catch {}
+      if (changed) {
+        invalidateProductQueryCache();
+        setCatalogRevision((current) => current + 1);
+      }
+    };
+
+    const checkCatalogVersion = async (force = false) => {
+      if (
+        disposed ||
+        document.visibilityState === "hidden" ||
+        catalogVersionCheckInFlightRef.current
+      ) return;
+      const now = Date.now();
+      if (!force && now - lastCatalogVersionCheckAtRef.current < minimumCheckIntervalMs) return;
+      lastCatalogVersionCheckAtRef.current = now;
+      catalogVersionCheckInFlightRef.current = true;
+      try {
+        const response = await fetch(`${API_URL}/api/catalog-version`, {
+          cache: "no-store",
+          headers: { Accept: "application/json" },
+        });
+        const payload = await response.json().catch(() => null);
+        if (response.ok && payload?.success === true) {
+          applyCatalogVersion(Number(payload.version));
+        }
+      } catch (error) {
+        console.warn("[Guli catalog] Version check unavailable; keeping device cache:", error);
+      } finally {
+        catalogVersionCheckInFlightRef.current = false;
+      }
+    };
+
+    catalogVersionCheckRef.current = () => { void checkCatalogVersion(false); };
+
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void checkCatalogVersion(false);
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("online", onVisible);
+    window.addEventListener("focus", onVisible);
+    void checkCatalogVersion(true);
+
+    return () => {
+      disposed = true;
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("online", onVisible);
+    };
+  }, []);
+
+  // Re-check the tiny catalog version when the customer switches storefront
+  // sections. The two-minute guard prevents rapid tab changes from multiplying reads.
+  useEffect(() => {
+    if (page === "home" || page === "catalog" || page === "product") {
+      void catalogVersionCheckRef.current?.();
+    }
+  }, [page]);
+
+  // Refresh only the currently visible feed after a catalog version changes.
+  // Other cached pages stay discarded and are fetched 10 at a time when needed.
+  useEffect(() => {
+    if (!catalogRevision) return;
+
+    if (page === "home" && appliedHomeCatalogRevisionRef.current !== catalogRevision) {
+      appliedHomeCatalogRevisionRef.current = catalogRevision;
+      homeFeaturedOffsetRef.current = 0;
+      homeFeaturedHasMoreRef.current = true;
+      setHomeFeaturedHasMore(true);
+      void loadHomeFeaturedProducts(false, true);
+    } else if (page === "catalog" && appliedProductsCatalogRevisionRef.current !== catalogRevision) {
+      appliedProductsCatalogRevisionRef.current = catalogRevision;
+      productsOffsetRef.current = 0;
+      productsHasMoreRef.current = true;
+      productsLoadingMoreRef.current = false;
+      setProductsHasMore(true);
+      void loadProducts(true, false, true);
+    } else if (page === "product" && appliedSimilarCatalogRevisionRef.current !== catalogRevision) {
+      appliedSimilarCatalogRevisionRef.current = catalogRevision;
+      similarOffsetRef.current = 0;
+      similarHasMoreRef.current = true;
+      similarLoadingRef.current = false;
+      setSimilarHasMore(true);
+      void loadSimilarProducts(false, true);
+    }
+  }, [catalogRevision, page, loadHomeFeaturedProducts, loadProducts, loadSimilarProducts]);
+
+    ? similarProducts.filter(
+        (product) =>
+          product.category === selectedProduct.category &&
+          String(product.id) !== String(selectedProduct.id),
+      )
   const similar = selectedProduct
     ? products
         .filter(
