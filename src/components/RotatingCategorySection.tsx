@@ -9,6 +9,7 @@ import {
   pickNextRotation,
   type RibbonEntry,
 } from "../utils/categoryRibbonCore.ts";
+import { getRibbonWidth } from "../utils/ribbonImageWidth.ts";
 import "./RotatingCategorySection.css";
 
 export type { CategoryInfo };
@@ -17,14 +18,25 @@ const ROTATION_INTERVAL_MS = 3000;
 const FADE_OUT_MS = 160;
 const FADE_IN_MS = 60;
 
-/** Per-entry image URL that is known to load (400px variant or the original). */
+/** Per-entry image URL that is known to load. */
 const workingSrc = new Map<string, string>();
 /** Entries whose image failed to load; they are skipped by the rotation. */
 const brokenIds = new Set<string>();
 
+/**
+ * Candidate URLs, best first: the variant that suits the network/device (800 or
+ * 400), then the 400 variant, then the original R2 object. Images that were not
+ * produced by the 400/800/1600 pipeline only have the original.
+ */
 const thumbCandidates = (entry: RibbonEntry): string[] => {
-  const thumb = getResponsivePublicImageUrl(entry.image, 400);
-  return thumb && thumb !== entry.image ? [thumb, entry.image] : [entry.image];
+  const widths: Array<400 | 800> = getRibbonWidth() === 800 ? [800, 400] : [400];
+  const list: string[] = [];
+  for (const width of widths) {
+    const url = getResponsivePublicImageUrl(entry.image, width);
+    if (url && !list.includes(url)) list.push(url);
+  }
+  if (!list.includes(entry.image)) list.push(entry.image);
+  return list;
 };
 
 const ribbonImageSrc = (entry: RibbonEntry): string =>
@@ -50,7 +62,7 @@ function loadImage(src: string, timeoutMs = 4000): Promise<boolean> {
   });
 }
 
-/** Preloads one entry (thumb first, then original) and remembers the URL that worked. */
+/** Preloads one entry along its candidate chain and remembers the URL that worked. */
 async function preloadEntry(entry: RibbonEntry): Promise<boolean> {
   for (const candidate of thumbCandidates(entry)) {
     if (await loadImage(candidate)) {
@@ -95,8 +107,13 @@ const RotatingCategoryCardBase: FC<RotatingCategoryCardProps> = ({
 
   const handleImageError = () => {
     if (!entry) return;
-    if (ribbonImageSrc(entry) !== entry.image) {
-      workingSrc.set(entry.id, entry.image);
+    // Step down the candidate chain (800 -> 400 -> original) before giving up.
+    const candidates = thumbCandidates(entry);
+    const current = ribbonImageSrc(entry);
+    const index = candidates.indexOf(current);
+    const next = index >= 0 ? candidates[index + 1] : candidates[candidates.length - 1];
+    if (next && next !== current) {
+      workingSrc.set(entry.id, next);
       setSrcVersion((version) => version + 1);
       return;
     }

@@ -1,6 +1,8 @@
 // Build-time generator for the bundled homepage category-ribbon manifest.
 // One small read-only Supabase REST request per BUILD (never per visitor).
 // Failure is non-fatal: the previously committed/generated file is kept.
+// After generating, every image (and its 400/800 variants) is HEAD-checked on
+// media.gulii.uz and the result is printed to the build log (also non-fatal).
 import { writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
@@ -16,6 +18,47 @@ const DEFAULT_SUPABASE_URL = "https://qttwufydrvdwmhxcpgjb.supabase.co";
 // Public publishable key (same one api/_catalog.js uses); RLS is the security boundary.
 const DEFAULT_PUBLISHABLE_KEY = "sb_publishable_L0uxrZ6QTpHQUyWVDqfRdg_DTLXuqHX";
 const COLUMNS = "id,product_code,name,title,category,price,old_price,image,images,description,sizes,colors,rating,reviews,stock,featured,active,sort_order,created_at";
+const MEDIA_PREFIX = "https://media.gulii.uz/product-images/products/";
+
+async function verifyImages(manifest) {
+  const counts = new Map();
+  const urls = new Set();
+  for (const item of manifest.items) {
+    counts.set(item.category, (counts.get(item.category) || 0) + 1);
+    urls.add(item.image);
+    if (/-1600\.webp$/i.test(item.image)) {
+      for (const width of [400, 800]) urls.add(item.image.replace(/-1600\.webp$/i, `-${width}.webp`));
+    }
+  }
+  for (const [category, count] of counts) console.log(`[ribbon-verify] category ${category}: ${count} products`);
+
+  const list = [...urls];
+  let ok = 0;
+  let fail = 0;
+  let next = 0;
+  const worker = async () => {
+    while (next < list.length) {
+      const url = list[next];
+      next += 1;
+      const label = url.startsWith(MEDIA_PREFIX) ? url.slice(MEDIA_PREFIX.length) : url;
+      try {
+        const response = await fetch(url, { method: "HEAD", signal: AbortSignal.timeout(8000) });
+        const type = response.headers.get("content-type") || "-";
+        const good = response.status === 200 && /^image\//i.test(type);
+        if (good) ok += 1;
+        else fail += 1;
+        console.log(
+          `[ribbon-verify] ${good ? "OK  " : "FAIL"} ${response.status} ${type} cache=${response.headers.get("cache-control") || "-"} cf=${response.headers.get("cf-cache-status") || "-"} ${label}`,
+        );
+      } catch (error) {
+        fail += 1;
+        console.log(`[ribbon-verify] FAIL ERR ${error && error.message ? error.message : error} ${label}`);
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: 6 }, worker));
+  console.log(`[ribbon-verify] summary ok=${ok} fail=${fail} total=${list.length}`);
+}
 
 async function main() {
   const base = String(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || DEFAULT_SUPABASE_URL).trim().replace(/\/$/, "");
@@ -54,6 +97,12 @@ export const BUNDLED_CATEGORY_RIBBON_MANIFEST: CategoryRibbonManifest =
 `;
   writeFileSync(outFile, source, "utf8");
   console.log(`[category-ribbon] bundled manifest: ${manifest.items.length} products`);
+
+  try {
+    await verifyImages(manifest);
+  } catch (error) {
+    console.warn("[ribbon-verify] skipped:", error && error.message ? error.message : error);
+  }
 }
 
 main().catch((error) => {
