@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - apk/v1.3.3-production-sync-2026-12-18
+      - release/android-capacitor-2026-12-06
   workflow_dispatch:
     inputs:
       version:
