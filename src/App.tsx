@@ -1775,15 +1775,16 @@ export default function App() {
       setReuploadingOrderId(null);
     }
   };
-  const loadProducts = useCallback(async (silent = false, append = false, forceRefresh = false) => {
+  const loadProducts = useCallback(async (silent = false, append = false, forceRefresh = false, forceUnfiltered = false) => {
     const offset = append ? productsOffsetRef.current : 0;
-    const normalizedSearch = debouncedSearch.trim();
+    const normalizedSearch = forceUnfiltered ? "" : debouncedSearch.trim();
+    const effectiveCategory = forceUnfiltered ? "Barchasi" : selectedCategory;
     const isUnfilteredHomeFeed =
       offset === 0 &&
       !normalizedSearch &&
-      (!selectedCategory || selectedCategory === "Barchasi");
+      (!effectiveCategory || effectiveCategory === "Barchasi");
     const queryKey = buildProductQueryKey({
-      category: selectedCategory,
+      category: effectiveCategory,
       search: normalizedSearch,
       limit: PRODUCTS_PAGE_SIZE,
       offset,
@@ -1807,8 +1808,8 @@ export default function App() {
       limit: String(PRODUCTS_PAGE_SIZE),
       offset: String(offset),
     });
-    if (selectedCategory && selectedCategory !== "Barchasi") {
-      params.set("category", selectedCategory);
+    if (effectiveCategory && effectiveCategory !== "Barchasi") {
+      params.set("category", effectiveCategory);
     }
     if (normalizedSearch) {
       params.set("search", normalizedSearch);
@@ -3455,6 +3456,9 @@ export default function App() {
       homeFeaturedHasMoreRef.current = true;
       setHomeFeaturedHasMore(true);
       void loadHomeFeaturedProducts(false, true);
+      // Refresh the unfiltered first catalog page too, so the category ribbon
+      // receives current product snapshots after a catalog-version change.
+      void loadProducts(true, false, true, true);
     } else if (page === "catalog" && appliedProductsCatalogRevisionRef.current !== catalogRevision) {
       appliedProductsCatalogRevisionRef.current = catalogRevision;
       productsOffsetRef.current = 0;

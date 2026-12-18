@@ -45,6 +45,24 @@ export function resolvePublicMediaUrl(value: unknown): string {
   }
 }
 
+/**
+ * Homepage category ribbon thumbnails: ask Cloudflare to transform the R2
+ * original to a cached 400px WebP instead of downloading the full-size object.
+ * If URL transformations are not enabled for the media zone, the component
+ * falls back to the original public R2 URL.
+ */
+export function getCategoryRibbonImageUrl(value: unknown): string {
+  const resolved = resolvePublicMediaUrl(value);
+  if (!resolved) return "";
+  try {
+    const url = new URL(resolved);
+    if (url.hostname !== "media.gulii.uz" || url.protocol !== "https:") return resolved;
+    return `https://media.gulii.uz/cdn-cgi/image/width=400,quality=75,format=webp,fit=scale-down${url.pathname}`;
+  } catch {
+    return resolved;
+  }
+}
+
 /** Return responsive WebP variants only for the known 400/800/1600 upload pipeline. */
 export function getResponsivePublicImageUrl(value: unknown, width: 400 | 800 | 1600): string {
   const resolved = resolvePublicMediaUrl(value);
