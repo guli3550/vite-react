@@ -107,6 +107,7 @@ import { copyToClipboard } from "./utils/clipboard";
 import { VideoAdCard } from "./components/videoAds/VideoAdCard";
 import { getAdsForPlacement, isAdActiveAndVisible, type VideoAd } from "./types/videoAd";
 import { markStartupPhase } from "./utils/startupProgress";
+import { installCappedTouchScroll } from "./utils/cappedTouchScroll";
 
 declare global {
   interface Window {
@@ -352,6 +353,8 @@ function OrdersListSkeleton({ count = 3 }: { count?: number }) {
 const LocationPicker = YandexCheckoutMap;
 
 export default function App() {
+  useEffect(() => installCappedTouchScroll(), []);
+
   const isTelegramWebapp = useMemo(() => detectPlatform().isTelegram, []);
   const telegramUser = tg()?.initDataUnsafe?.user || (globalThis as any).__guliOriginalTelegramUser || undefined;
 
