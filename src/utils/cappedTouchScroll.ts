@@ -3,8 +3,8 @@
  * with a short, capped inertial glide. Shared by browser, Telegram WebView and
  * Capacitor Android because all three render the same storefront.
  */
-export const MAX_TOUCH_FLING_PX_PER_MS = 1.05;
-export const TOUCH_FLING_DECAY_PER_FRAME = 0.92;
+export const MAX_TOUCH_FLING_PX_PER_MS = 1.8;
+export const TOUCH_FLING_DECAY_PER_FRAME = 0.965;
 export const TOUCH_FLING_FRAME_MS = 16;
 
 export function clampTouchVelocity(velocity: number): number {
@@ -126,7 +126,7 @@ export function installCappedTouchScroll(): () => void {
 
     const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     tracking = false;
-    if (reducedMotion || Math.abs(velocity) < 0.08) {
+    if (reducedMotion || Math.abs(velocity) < 0.025) {
       target = null;
       return;
     }
@@ -142,7 +142,7 @@ export function installCappedTouchScroll(): () => void {
       lastFrameTime = now;
       target.scrollTop += velocity * elapsed;
       velocity = decayTouchVelocity(velocity, elapsed / TOUCH_FLING_FRAME_MS);
-      if (Math.abs(velocity) < 0.035) {
+      if (Math.abs(velocity) < 0.006) {
         stopFling();
         target = null;
         return;
