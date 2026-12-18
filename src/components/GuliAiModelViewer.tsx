@@ -21,6 +21,7 @@ const MODEL_URLS: Record<ModelId, string> = {
 export const GuliAiModelViewer: React.FC<GuliAiModelViewerProps> = ({ model, onClose }) => {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const [loadState, setLoadState] = useState<"loading" | "ready" | "error">("loading");
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -88,7 +89,7 @@ export const GuliAiModelViewer: React.FC<GuliAiModelViewerProps> = ({ model, onC
     }
 
     const disposeMaterial = (material: THREE.Material) => {
-      const values = material as THREE.Material & Record<string, unknown>;
+      const values = material as unknown as Record<string, unknown>;
       Object.values(values).forEach((value) => {
         if (value && typeof value === "object" && (value as THREE.Texture).isTexture) {
           (value as THREE.Texture).dispose();
@@ -175,7 +176,7 @@ export const GuliAiModelViewer: React.FC<GuliAiModelViewerProps> = ({ model, onC
       renderer.forceContextLoss();
       if (renderer.domElement.parentElement === host) host.removeChild(renderer.domElement);
     };
-  }, [model]);
+  }, [model, attempt]);
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -219,7 +220,7 @@ export const GuliAiModelViewer: React.FC<GuliAiModelViewerProps> = ({ model, onC
             <AlertTriangle size={30} />
             <strong>Modelni yuklab bo‘lmadi</strong>
             <span>Internet aloqasini tekshiring va qayta urinib ko‘ring.</span>
-            <button type="button" onClick={() => window.location.reload()}><RotateCcw size={15} /> Qayta yuklash</button>
+            <button type="button" onClick={() => { setLoadState("loading"); setAttempt((value) => value + 1); }}><RotateCcw size={15} /> Qayta yuklash</button>
           </div>
         )}
         {loadState === "ready" && (
