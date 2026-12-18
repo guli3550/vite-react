@@ -6,6 +6,7 @@ import { getResponsivePublicImageUrl } from "../utils/resolvePublicMediaUrl";
 import { useCategoryRibbonManifest } from "../utils/categoryRibbon.ts";
 import {
   groupRibbonEntries,
+  pickNextReveal,
   pickNextRotation,
   type RibbonEntry,
 } from "../utils/categoryRibbonCore.ts";
@@ -13,8 +14,9 @@ import "./RotatingCategorySection.css";
 
 export type { CategoryInfo };
 
-const ROTATION_INTERVAL_MS = 3000;
+const STEP_INTERVAL_MS = 3000;
 const FADE_OUT_MS = 160;
+const FADE_IN_MS = 60;
 
 /** Per-entry image URL that is known to load (400px variant or the original). */
 const workingSrc = new Map<string, string>();
@@ -49,9 +51,21 @@ function loadImage(src: string, timeoutMs = 4000): Promise<boolean> {
   });
 }
 
+/** Preloads one entry (thumb first, then original) and remembers the URL that worked. */
+async function preloadEntry(entry: RibbonEntry): Promise<boolean> {
+  for (const candidate of thumbCandidates(entry)) {
+    if (await loadImage(candidate)) {
+      workingSrc.set(entry.id, candidate);
+      return true;
+    }
+  }
+  return false;
+}
+
 interface RotatingCategoryCardProps {
   category: CategoryInfo;
   entries: RibbonEntry[];
+  revealed: boolean;
   activeIndex: number;
   isFading: boolean;
   resolveProduct: (entry: RibbonEntry) => Product;
@@ -62,6 +76,7 @@ interface RotatingCategoryCardProps {
 const RotatingCategoryCardBase: FC<RotatingCategoryCardProps> = ({
   category,
   entries,
+  revealed,
   activeIndex,
   isFading,
   resolveProduct,
@@ -71,7 +86,8 @@ const RotatingCategoryCardBase: FC<RotatingCategoryCardProps> = ({
   const [, setSrcVersion] = useState(0);
   const [failedId, setFailedId] = useState<string | null>(null);
 
-  const entry = entries.length > 0 ? entries[activeIndex % entries.length] : null;
+  // Until its turn in the staged reveal a card shows the branded placeholder.
+  const entry = revealed && entries.length > 0 ? entries[activeIndex % entries.length] : null;
   const showImage = entry !== null && failedId !== entry.id;
   const discount = Number(entry?.product.discount) || 0;
 
@@ -194,13 +210,13 @@ export const RotatingCategoriesSection: FC<RotatingCategoriesSectionProps> = ({
     () => groupRibbonEntries(manifest.items, categoryNames),
     [manifest, categoryNames],
   );
-  const hasRotatable = useMemo(
-    () => categoryNames.some((name) => (entriesByCategory[name]?.length || 0) > 1),
+  const hasAnyEntries = useMemo(
+    () => categoryNames.some((name) => (entriesByCategory[name]?.length || 0) > 0),
     [categoryNames, entriesByCategory],
   );
 
-  // Latest values are read through refs so the rotation timer is never restarted
-  // by an unrelated parent re-render.
+  // Latest values are read through refs so the timer is never restarted by an
+  // unrelated parent re-render.
   const namesRef = useRef(categoryNames);
   namesRef.current = categoryNames;
   const entriesRef = useRef(entriesByCategory);
@@ -211,6 +227,9 @@ export const RotatingCategoriesSection: FC<RotatingCategoriesSectionProps> = ({
   const [slotIndices, setSlotIndices] = useState<Record<string, number>>({});
   const slotRef = useRef(slotIndices);
   slotRef.current = slotIndices;
+  const [revealed, setRevealed] = useState<Record<string, boolean>>({});
+  const revealedRef = useRef(revealed);
+  revealedRef.current = revealed;
   const [fadingCategory, setFadingCategory] = useState<string | null>(null);
   const cursorRef = useRef(0);
   const sectionRef = useRef<HTMLElement>(null);
@@ -261,7 +280,7 @@ export const RotatingCategoriesSection: FC<RotatingCategoriesSectionProps> = ({
   }, []);
 
   useEffect(() => {
-    if (!isSectionVisible || !isDocumentVisible || prefersReducedMotion || !hasRotatable) {
+    if (!isSectionVisible || !isDocumentVisible || prefersReducedMotion || !hasAnyEntries) {
       setFadingCategory(null);
       return;
     }
@@ -277,15 +296,42 @@ export const RotatingCategoriesSection: FC<RotatingCategoriesSectionProps> = ({
       timers.add(id);
     };
 
+    const lengthsOf = (names: string[], map: Record<string, RibbonEntry[]>) => {
+      const lengths: Record<string, number> = {};
+      for (const name of names) lengths[name] = map[name]?.length || 0;
+      return lengths;
+    };
+
     const tick = () => {
-      later(tick, ROTATION_INTERVAL_MS);
+      later(tick, STEP_INTERVAL_MS);
       if (busy) return;
 
       const names = namesRef.current;
       const map = entriesRef.current;
-      const lengths: Record<string, number> = {};
-      for (const name of names) lengths[name] = map[name]?.length || 0;
+      const lengths = lengthsOf(names, map);
 
+      // Phase 1 - staged reveal: one category per step, in order, first image.
+      const toReveal = pickNextReveal(names, lengths, revealedRef.current);
+      if (toReveal) {
+        const list = map[toReveal];
+        const entry = list[(slotRef.current[toReveal] || 0) % list.length];
+        busy = true;
+        void (async () => {
+          const loaded = await preloadEntry(entry);
+          if (cancelled) return;
+          if (!loaded) brokenIds.add(entry.id);
+          // Mount the image faded, then let it fade in.
+          setFadingCategory(toReveal);
+          setRevealed((previous) => ({ ...previous, [toReveal]: true }));
+          later(() => {
+            setFadingCategory((current) => (current === toReveal ? null : current));
+            busy = false;
+          }, FADE_IN_MS);
+        })();
+        return;
+      }
+
+      // Phase 2 - rotation: one category per step, next image; wraps around.
       const step = pickNextRotation(names, lengths, slotRef.current, cursorRef.current, (category, index) => {
         const candidate = map[category]?.[index];
         return !candidate || brokenIds.has(candidate.id);
@@ -297,14 +343,7 @@ export const RotatingCategoriesSection: FC<RotatingCategoriesSectionProps> = ({
       busy = true;
       void (async () => {
         // Only the NEXT image is preloaded; the card keeps its current image on failure.
-        let loaded = false;
-        for (const candidate of thumbCandidates(entry)) {
-          if (await loadImage(candidate)) {
-            workingSrc.set(entry.id, candidate);
-            loaded = true;
-            break;
-          }
-        }
+        const loaded = await preloadEntry(entry);
         if (cancelled) return;
         if (!loaded) {
           brokenIds.add(entry.id);
@@ -317,18 +356,25 @@ export const RotatingCategoriesSection: FC<RotatingCategoriesSectionProps> = ({
           later(() => {
             setFadingCategory((current) => (current === step.category ? null : current));
             busy = false;
-          }, 40);
+          }, FADE_IN_MS);
         }, FADE_OUT_MS);
       })();
     };
 
-    later(tick, ROTATION_INTERVAL_MS);
+    // The first card is revealed immediately; every following step is 3 s apart.
+    const pendingReveal = pickNextReveal(
+      namesRef.current,
+      lengthsOf(namesRef.current, entriesRef.current),
+      revealedRef.current,
+    );
+    later(tick, pendingReveal && Object.keys(revealedRef.current).length === 0 ? 0 : STEP_INTERVAL_MS);
+
     return () => {
       cancelled = true;
       timers.forEach((id) => window.clearTimeout(id));
       timers.clear();
     };
-  }, [isSectionVisible, isDocumentVisible, prefersReducedMotion, hasRotatable]);
+  }, [isSectionVisible, isDocumentVisible, prefersReducedMotion, hasAnyEntries]);
 
   return (
     <section
@@ -354,6 +400,7 @@ export const RotatingCategoriesSection: FC<RotatingCategoriesSectionProps> = ({
             key={cat.name}
             category={cat}
             entries={entriesByCategory[cat.name] || []}
+            revealed={prefersReducedMotion || Boolean(revealed[cat.name])}
             activeIndex={slotIndices[cat.name] || 0}
             isFading={fadingCategory === cat.name}
             resolveProduct={resolveProduct}

@@ -71,6 +71,21 @@ export function groupRibbonEntries(
   return result;
 }
 
+/**
+ * Staged reveal: returns the first category (in order) that has at least one
+ * image and has not been revealed yet, or null when every card is revealed.
+ */
+export function pickNextReveal(
+  names: string[],
+  lengths: Record<string, number>,
+  revealed: Record<string, boolean>,
+): string | null {
+  for (const name of names) {
+    if ((lengths[name] || 0) > 0 && !revealed[name]) return name;
+  }
+  return null;
+}
+
 export interface RotationStep {
   category: string;
   index: number;
