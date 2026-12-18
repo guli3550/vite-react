@@ -42,10 +42,12 @@ export function buildProductQueryKey(params: {
   search?: string;
   limit: number;
   offset: number;
+  featured?: boolean;
 }): string {
   const cat = (params.category || "Barchasi").trim() || "Barchasi";
   const q = (params.search || "").trim().toLowerCase();
-  return `${cat}|${q}|${params.limit}|${params.offset}`;
+  const featured = params.featured ? "|featured" : "";
+  return `${cat}|${q}|${params.limit}|${params.offset}${featured}`;
 }
 
 export function getCachedProductQuery<T>(
