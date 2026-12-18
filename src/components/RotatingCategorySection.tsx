@@ -341,7 +341,8 @@ export const RotatingCategoriesSection: FC<RotatingCategoriesSectionProps> = ({
         const loaded = await preloadEntry(entry);
         if (cancelled) return;
         if (!loaded) {
-          brokenIds.add(entry.id);
+          // A preload timeout/network hiccup is not proof that the asset is
+          // permanently broken. Keep it eligible so a later rotation can retry.
           busy = false;
           return;
         }
