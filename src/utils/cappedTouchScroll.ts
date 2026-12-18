@@ -28,10 +28,7 @@ const EXCLUDED_SELECTOR = [
   "input",
   "textarea",
   "select",
-  "button",
-  "a",
   "[contenteditable='true']",
-  ".productGallerySwipe",
   ".reelsContainer",
 ].join(",");
 
