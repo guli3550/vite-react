@@ -1077,6 +1077,44 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
                 </div>
               </section>
 
+              {/* GULI AI 3D ASSISTANTS — inside Profile Settings */}
+              <section className="profileSection guliAiProfileSection">
+                <h2 className="gpSectionHeading">
+                  <Sparkles size={13} strokeWidth={2.4} />
+                  <span>GULI AI</span>
+                </h2>
+                <div className="gpMenuGroup">
+                  <button
+                    type="button"
+                    className="menuRow"
+                    id="profile-guli-ai-1-btn"
+                    onClick={() => setActiveGuliAiModel(1)}
+                  >
+                    <span className="gpMenuIconBox guliAiModelIcon"><Sparkles size={19} strokeWidth={2} /></span>
+                    <div className="gpMenuBody">
+                      <b className="gpMenuTitle">Guli AI</b>
+                      <small className="gpMenuSub">3D yordamchi modelini ochish</small>
+                    </div>
+                    <span className="guliAiModelNumber">01</span>
+                    <ChevronRight size={18} className="gpMenuChevron" />
+                  </button>
+                  <button
+                    type="button"
+                    className="menuRow"
+                    id="profile-guli-ai-2-btn"
+                    onClick={() => setActiveGuliAiModel(2)}
+                  >
+                    <span className="gpMenuIconBox guliAiModelIcon is-second"><Sparkles size={19} strokeWidth={2} /></span>
+                    <div className="gpMenuBody">
+                      <b className="gpMenuTitle">Gulii AI 2</b>
+                      <small className="gpMenuSub">Ikkinchi 3D yordamchi modelini ochish</small>
+                    </div>
+                    <span className="guliAiModelNumber">02</span>
+                    <ChevronRight size={18} className="gpMenuChevron" />
+                  </button>
+                </div>
+              </section>
+
               {/* Settings & Account Security Section */}
               <section className="profileSection">
                 <h2 className="gpSectionHeading">
@@ -1495,44 +1533,6 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
                 </span>
                 <b className="gpOrderStatusCount gpTabularNums">{metrics.deliveredCount}</b>
                 <span className="gpOrderStatusLabel">{t("status_delivered")}</span>
-              </button>
-            </div>
-          </section>
-
-          {/* GULI AI 3D ASSISTANTS */}
-          <section className="profileSection guliAiProfileSection">
-            <h2 className="gpSectionHeading">
-              <Sparkles size={13} strokeWidth={2.4} />
-              <span>GULI AI</span>
-            </h2>
-            <div className="gpMenuGroup">
-              <button
-                type="button"
-                className="menuRow"
-                id="profile-guli-ai-1-btn"
-                onClick={() => setActiveGuliAiModel(1)}
-              >
-                <span className="gpMenuIconBox guliAiModelIcon"><Sparkles size={19} strokeWidth={2} /></span>
-                <div className="gpMenuBody">
-                  <b className="gpMenuTitle">Guli AI</b>
-                  <small className="gpMenuSub">3D yordamchi modelini ochish</small>
-                </div>
-                <span className="guliAiModelNumber">01</span>
-                <ChevronRight size={18} className="gpMenuChevron" />
-              </button>
-              <button
-                type="button"
-                className="menuRow"
-                id="profile-guli-ai-2-btn"
-                onClick={() => setActiveGuliAiModel(2)}
-              >
-                <span className="gpMenuIconBox guliAiModelIcon is-second"><Sparkles size={19} strokeWidth={2} /></span>
-                <div className="gpMenuBody">
-                  <b className="gpMenuTitle">Gulii AI 2</b>
-                  <small className="gpMenuSub">Ikkinchi 3D yordamchi modelini ochish</small>
-                </div>
-                <span className="guliAiModelNumber">02</span>
-                <ChevronRight size={18} className="gpMenuChevron" />
               </button>
             </div>
           </section>
