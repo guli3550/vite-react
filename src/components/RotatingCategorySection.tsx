@@ -301,7 +301,7 @@ export const RotatingCategoriesSection: FC<RotatingCategoriesSectionProps> = ({
   }, []);
 
   useEffect(() => {
-    if (!isSectionVisible || !isDocumentVisible || prefersReducedMotion || !hasRotatable) {
+    if (!isSectionVisible || !isDocumentVisible || !hasRotatable) {
       setFadingCategory(null);
       return;
     }
@@ -342,6 +342,13 @@ export const RotatingCategoriesSection: FC<RotatingCategoriesSectionProps> = ({
         if (cancelled) return;
         if (!loaded) {
           brokenIds.add(entry.id);
+          busy = false;
+          return;
+        }
+        // Reduced-motion is an animation preference, not a request to freeze
+        // the product feed. Keep rotating and update without fade effects.
+        if (prefersReducedMotion) {
+          setSlotIndices((previous) => ({ ...previous, [step.category]: step.index }));
           busy = false;
           return;
         }
