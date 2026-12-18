@@ -1589,3 +1589,40 @@ html[data-theme="dark"] .guliProfileModalOverlay {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* --------------------------------------------------------------------------
+   GULI AI 3D model launch rows
+   -------------------------------------------------------------------------- */
+.guliAiProfileSection .guliAiModelIcon {
+  color: #a33a83;
+  background: linear-gradient(145deg, rgba(244, 114, 182, 0.18), rgba(168, 85, 247, 0.12));
+  border-color: rgba(190, 70, 145, 0.2);
+}
+.guliAiProfileSection .guliAiModelIcon.is-second {
+  color: #6d55c7;
+  background: linear-gradient(145deg, rgba(129, 140, 248, 0.2), rgba(192, 132, 252, 0.14));
+}
+.guliAiModelNumber {
+  flex: 0 0 auto;
+  padding: 4px 7px;
+  border-radius: 8px;
+  color: var(--gp-text-muted);
+  background: var(--gp-surface-subtle);
+  border: 1px solid var(--gp-border);
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 0.06em;
+}
+.guliAiViewerLoadingFallback {
+  position: fixed;
+  inset: 0;
+  z-index: 100000000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  color: var(--gp-text, #211923);
+  background: var(--bg-main, #fff8fb);
+  font-size: 14px;
+  font-weight: 750;
+}
