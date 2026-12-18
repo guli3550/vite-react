@@ -29,6 +29,14 @@ export interface SnowPalette {
 export const SNOW_FADE_IN_RATE = 0.62; // ~1.61s gentle, gradual fade in
 export const SNOW_FADE_OUT_RATE = 0.85; // ~1.18s gentle fade out when paused
 
+/**
+ * Pages/overlays that fully cover the storefront (Reels, Chat, Settings, modals).
+ * The snow canvas is hidden by CSS there, so the render loop must not keep
+ * drawing frames nobody can see.
+ */
+export const SNOW_SUPPRESS_SELECTOR =
+  ".reelsPageActive, .chatPageActive, .profileSettingsPage, .gsModalOverlay, .guliProfileModalOverlay";
+
 export function clampSnowDelta(rawDeltaSeconds: number): number {
   if (!Number.isFinite(rawDeltaSeconds) || rawDeltaSeconds <= 0) return 0;
   return Math.min(0.05, rawDeltaSeconds);
@@ -44,6 +52,126 @@ export function computeFlakeCount(width: number, height: number): number {
   const area = safeW * safeH;
   const raw = Math.round(area / 14500);
   return Math.min(88, Math.max(44, raw));
+}
+
+/* ------------------------------------------------------------------------
+   Performance tiers — keep the snow cheap on the main thread so scrolling,
+   taps and page opening never wait for it.
+   ------------------------------------------------------------------------ */
+
+export type SnowQualityTier = "normal" | "low" | "minimal";
+
+export interface SnowQualityProfile {
+  /** Multiplier applied to computeFlakeCount(). */
+  density: number;
+  /** Highest canvas pixel ratio used by the overlay. */
+  maxDpr: number;
+  /** Minimum time between drawn frames while the screen is idle. */
+  frameIntervalMs: number;
+  /** Minimum time between drawn frames while the user scrolls/touches or the app boots. */
+  busyFrameIntervalMs: number;
+  /** Lower bound for the flake count of this tier. */
+  minFlakes: number;
+}
+
+export const SNOW_QUALITY_PROFILES: Record<SnowQualityTier, SnowQualityProfile> = {
+  normal: {
+    density: 0.8,
+    maxDpr: 1.5,
+    frameIntervalMs: 1000 / 30,
+    busyFrameIntervalMs: 1000 / 20,
+    minFlakes: 16,
+  },
+  low: {
+    density: 0.5,
+    maxDpr: 1,
+    frameIntervalMs: 1000 / 24,
+    busyFrameIntervalMs: 1000 / 15,
+    minFlakes: 12,
+  },
+  minimal: {
+    density: 0.3,
+    maxDpr: 1,
+    frameIntervalMs: 1000 / 20,
+    busyFrameIntervalMs: 1000 / 12,
+    minFlakes: 8,
+  },
+};
+
+/** Picks the starting tier from cheap device hints (budget phones start lighter). */
+export function pickInitialSnowQuality(env: {
+  hardwareConcurrency?: number | null;
+  deviceMemory?: number | null;
+  saveData?: boolean | null;
+  reducedMotion?: boolean | null;
+}): SnowQualityTier {
+  if (env.saveData || env.reducedMotion) return "low";
+  const memory = Number(env.deviceMemory);
+  if (Number.isFinite(memory) && memory > 0 && memory <= 3) return "low";
+  const cores = Number(env.hardwareConcurrency);
+  if (Number.isFinite(cores) && cores > 0 && cores <= 4) return "low";
+  return "normal";
+}
+
+/** Flake count for a quality tier (never below the tier's own minimum). */
+export function computeQualityFlakeCount(
+  width: number,
+  height: number,
+  tier: SnowQualityTier
+): number {
+  const profile = SNOW_QUALITY_PROFILES[tier] ?? SNOW_QUALITY_PROFILES.normal;
+  return Math.max(profile.minFlakes, Math.round(computeFlakeCount(width, height) * profile.density));
+}
+
+/** Canvas pixel ratio, capped per tier (soft snow does not need native 3x density). */
+export function computeSnowPixelRatio(devicePixelRatio: number, tier: SnowQualityTier): number {
+  const profile = SNOW_QUALITY_PROFILES[tier] ?? SNOW_QUALITY_PROFILES.normal;
+  const safe = Number.isFinite(devicePixelRatio) && devicePixelRatio > 0 ? devicePixelRatio : 1;
+  return Math.min(profile.maxDpr, Math.max(1, safe));
+}
+
+/**
+ * Reallocating a canvas backing store is expensive and clears it. Mobile
+ * browsers fire tiny viewport height changes while the address bar collapses,
+ * so only real width changes or large height changes justify a resize.
+ */
+export function shouldResizeSnowCanvas(
+  prev: { width: number; height: number },
+  next: { width: number; height: number },
+  minHeightDelta = 80
+): boolean {
+  if (!(prev.width > 0) || !(prev.height > 0)) return true;
+  if (Math.abs(next.width - prev.width) >= 1) return true;
+  return Math.abs(next.height - prev.height) >= minHeightDelta;
+}
+
+/** True while the user is scrolling/touching (or the app is still booting). */
+export function isSnowInteractionBusy(
+  nowMs: number,
+  lastInteractionMs: number,
+  holdMs = 220
+): boolean {
+  if (!Number.isFinite(nowMs) || !Number.isFinite(lastInteractionMs)) return false;
+  return nowMs - lastInteractionMs < holdMs;
+}
+
+/**
+ * Runtime governor: steps one tier down when frames keep costing too much
+ * main-thread time or keep arriving late. It never steps back up, which
+ * avoids flip-flopping on a struggling device.
+ */
+export function nextSnowQualityTier(
+  current: SnowQualityTier,
+  metrics: { avgWorkMs: number; avgGapMs: number }
+): SnowQualityTier {
+  if (current === "minimal") return current;
+  const profile = SNOW_QUALITY_PROFILES[current] ?? SNOW_QUALITY_PROFILES.normal;
+  const work = Number.isFinite(metrics.avgWorkMs) ? metrics.avgWorkMs : 0;
+  const gap = Number.isFinite(metrics.avgGapMs) ? metrics.avgGapMs : 0;
+  const slowWork = work > 4;
+  const slowFrames = gap > profile.frameIntervalMs * 1.7;
+  if (!slowWork && !slowFrames) return current;
+  return current === "normal" ? "low" : "minimal";
 }
 
 /**

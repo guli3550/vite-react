@@ -27,8 +27,14 @@ self.addEventListener("activate", (event) => {
 function isStorageImage(request, url) {
   return (
     request.destination === "image" &&
-    /\.supabase\.(co|in)$/i.test(url.hostname) &&
-    url.pathname.indexOf("/storage/v1/object/public/") === 0
+    (
+      (/\.supabase\.(co|in)$/i.test(url.hostname) &&
+        url.pathname.indexOf("/storage/v1/object/public/") === 0) ||
+      (url.hostname === "media.gulii.uz" &&
+        /^\/(product-images|reels-media|video-ads|review-images)\//.test(url.pathname)) ||
+      (/\.r2\.dev$/i.test(url.hostname) &&
+        /^\/(product-images|reels-media|video-ads|review-images)\//.test(url.pathname))
+    )
   );
 }
 
@@ -46,9 +52,12 @@ async function cacheFirstImage(request) {
     const hit = await cache.match(request.url);
     if (hit) return hit;
 
-    // A CORS request lets us see the status, so an error page is never cached.
-    const response = await fetch(request.url, { mode: "cors", credentials: "omit" });
-    if (response && response.ok) {
+    // Prefer CORS when available, but also cache opaque no-cors image
+    // responses: <img> can display them even when the CDN omits CORS headers.
+    const response = request.mode === "no-cors"
+      ? await fetch(request)
+      : await fetch(request.url, { mode: "cors", credentials: "omit" });
+    if (response && (response.ok || response.type === "opaque")) {
       await cache.put(request.url, response.clone());
       trimImageCache(cache).catch(() => {});
     }

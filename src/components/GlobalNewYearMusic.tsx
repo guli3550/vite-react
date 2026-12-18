@@ -29,6 +29,8 @@ import "./GlobalNewYearMusic.css";
 const MUSIC_SRC = "/audio/gulii-market-new-year.mp3";
 const TOGGLE_EVENT = "guli_new_year_music_toggle";
 const SPLASH_EVENT = "guli_splash_finished";
+/** localStorage writes are synchronous: while dragging the volume slider, save once after it settles. */
+const VOLUME_SAVE_DEBOUNCE_MS = 250;
 
 function isSplashDoneOnMount(): boolean {
   if (typeof window === "undefined") return false;
@@ -111,10 +113,16 @@ export function GlobalNewYearMusic() {
     didDrag: boolean;
     latestLeft: number;
     latestTop: number;
+    // Measured once when the drag starts: reading layout on every pointermove forces reflow.
+    bounds: { width: number; height: number; minTop: number; bottomMargin: number };
   } | null>(null);
   const suppressNextClickRef = useRef(false);
   const snapTimerRef = useRef<number | null>(null);
   const snapRafRef = useRef<number | null>(null);
+  const dragRafRef = useRef<number | null>(null);
+  const viewportRef = useRef(viewportSize);
+  const volumeSaveTimerRef = useRef<number | null>(null);
+  const pendingVolumeRef = useRef<number | null>(null);
 
   useEffect(() => {
     userEnabledRef.current = userEnabled;
@@ -134,6 +142,38 @@ export function GlobalNewYearMusic() {
       recoveryTimerRef.current = null;
     }
   }, []);
+
+  const cancelPendingVolumeSave = useCallback(() => {
+    if (volumeSaveTimerRef.current !== null) {
+      window.clearTimeout(volumeSaveTimerRef.current);
+      volumeSaveTimerRef.current = null;
+    }
+    pendingVolumeRef.current = null;
+  }, []);
+
+  const flushVolumeSave = useCallback(() => {
+    if (volumeSaveTimerRef.current !== null) {
+      window.clearTimeout(volumeSaveTimerRef.current);
+      volumeSaveTimerRef.current = null;
+    }
+    const pending = pendingVolumeRef.current;
+    if (pending === null) return;
+    pendingVolumeRef.current = null;
+    saveMusicPrefs(typeof localStorage !== "undefined" ? localStorage : null, {
+      volume: pending,
+    });
+  }, []);
+
+  const scheduleVolumeSave = useCallback(
+    (nextVolume: number) => {
+      pendingVolumeRef.current = nextVolume;
+      if (volumeSaveTimerRef.current !== null) {
+        window.clearTimeout(volumeSaveTimerRef.current);
+      }
+      volumeSaveTimerRef.current = window.setTimeout(flushVolumeSave, VOLUME_SAVE_DEBOUNCE_MS);
+    },
+    [flushVolumeSave]
+  );
 
   const syncPlayback = useCallback(
     async (fromUserGesture = false) => {
@@ -203,6 +243,9 @@ export function GlobalNewYearMusic() {
       volume: volumeRef.current,
     });
 
+    // A debounced slider save must never overwrite the value saved right below.
+    cancelPendingVolumeSave();
+
     userExplicitlyPausedRef.current = !nextEnabled;
     userEnabledRef.current = nextEnabled;
     volumeRef.current = nextVolume;
@@ -226,7 +269,7 @@ export function GlobalNewYearMusic() {
     autoplayUnlockedRef.current = true;
     recoveryAttemptsRef.current = 0;
     void syncPlayback(true);
-  }, [clearRecoveryTimer, syncPlayback]);
+  }, [cancelPendingVolumeSave, clearRecoveryTimer, syncPlayback]);
 
   const applySliderVolume = useCallback(
     (nextVol: number) => {
@@ -236,6 +279,7 @@ export function GlobalNewYearMusic() {
 
       const shouldEnable = clamped > 0;
       if (shouldEnable && !userEnabledRef.current) {
+        cancelPendingVolumeSave();
         userExplicitlyPausedRef.current = false;
         userEnabledRef.current = true;
         setUserEnabled(true);
@@ -247,9 +291,8 @@ export function GlobalNewYearMusic() {
         if (!shouldEnable) {
           userExplicitlyPausedRef.current = true;
         }
-        saveMusicPrefs(typeof localStorage !== "undefined" ? localStorage : null, {
-          volume: clamped,
-        });
+        // Debounced: the slider fires dozens of updates per second while dragging.
+        scheduleVolumeSave(clamped);
       }
 
       const audio = audioRef.current;
@@ -267,7 +310,7 @@ export function GlobalNewYearMusic() {
         }
       }
     },
-    [clearRecoveryTimer, syncPlayback]
+    [cancelPendingVolumeSave, clearRecoveryTimer, scheduleVolumeSave, syncPlayback]
   );
 
   // Sync audio element listeners, splash readiness, contextual pause reasons, and visibility
@@ -406,7 +449,10 @@ export function GlobalNewYearMusic() {
 
     const onVisibility = () => {
       setPageHidden(document.hidden);
-      if (!document.hidden) {
+      if (document.hidden) {
+        // The app may be closed from the background: persist a pending volume now.
+        flushVolumeSave();
+      } else {
         recoveryAttemptsRef.current = 0;
       }
       void syncPlayback(false);
@@ -487,7 +533,7 @@ export function GlobalNewYearMusic() {
       document.removeEventListener("click", onFirstUnlockGesture, true);
       document.removeEventListener("keydown", onFirstUnlockGesture, true);
     };
-  }, [clearRecoveryTimer, handleToggleSound, syncPlayback]);
+  }, [clearRecoveryTimer, flushVolumeSave, handleToggleSound, syncPlayback]);
 
   // Close expanded top-right capsule on outside tap or Escape
   useEffect(() => {
@@ -510,13 +556,16 @@ export function GlobalNewYearMusic() {
     };
   }, [expanded]);
 
+  // Stable identity (reads the latest viewport from a ref) so the resize effect below
+  // is not torn down and re-created every time the viewport size changes.
   const getStickerBounds = useCallback(() => {
+    const fallback = viewportRef.current;
     const width =
       typeof document !== "undefined"
-        ? document.documentElement.clientWidth || window.innerWidth || viewportSize.width
-        : viewportSize.width;
+        ? document.documentElement.clientWidth || window.innerWidth || fallback.width
+        : fallback.width;
     const height =
-      typeof window !== "undefined" ? window.innerHeight || viewportSize.height : viewportSize.height;
+      typeof window !== "undefined" ? window.innerHeight || fallback.height : fallback.height;
 
     const topbarEl = typeof document !== "undefined" ? document.querySelector(".topbar") : null;
     const topbarRect = topbarEl?.getBoundingClientRect();
@@ -534,25 +583,41 @@ export function GlobalNewYearMusic() {
         : STICKER_BOTTOM_MARGIN;
 
     return { width, height, minTop, bottomMargin };
-  }, [viewportSize.height, viewportSize.width]);
+  }, []);
 
-  // Keep viewport dimensions and safe top/bottom bounds synced across layouts & resizes
+  // Keep viewport dimensions and safe top/bottom bounds synced across layouts & resizes.
+  // Resize events are coalesced to one measurement per frame and skip no-op state updates.
   useEffect(() => {
+    let rafId: number | null = null;
+
     const updateViewport = () => {
+      rafId = null;
       const bounds = getStickerBounds();
-      setViewportSize({ width: bounds.width, height: bounds.height });
+      viewportRef.current = { width: bounds.width, height: bounds.height };
+      setViewportSize((prev) =>
+        prev.width === bounds.width && prev.height === bounds.height
+          ? prev
+          : { width: bounds.width, height: bounds.height }
+      );
       setSafeBounds((prev) =>
         prev.minTop === bounds.minTop && prev.bottomMargin === bounds.bottomMargin
           ? prev
           : { minTop: bounds.minTop, bottomMargin: bounds.bottomMargin }
       );
     };
+
+    const scheduleViewportUpdate = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(updateViewport);
+    };
+
     updateViewport();
-    window.addEventListener("resize", updateViewport);
-    window.visualViewport?.addEventListener("resize", updateViewport);
+    window.addEventListener("resize", scheduleViewportUpdate);
+    window.visualViewport?.addEventListener("resize", scheduleViewportUpdate);
     return () => {
-      window.removeEventListener("resize", updateViewport);
-      window.visualViewport?.removeEventListener("resize", updateViewport);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      window.removeEventListener("resize", scheduleViewportUpdate);
+      window.visualViewport?.removeEventListener("resize", scheduleViewportUpdate);
     };
   }, [getStickerBounds, splashFinished, expanded]);
 
@@ -560,8 +625,10 @@ export function GlobalNewYearMusic() {
     return () => {
       if (snapTimerRef.current !== null) window.clearTimeout(snapTimerRef.current);
       if (snapRafRef.current !== null) window.cancelAnimationFrame(snapRafRef.current);
+      if (dragRafRef.current !== null) window.cancelAnimationFrame(dragRafRef.current);
+      flushVolumeSave();
     };
-  }, []);
+  }, [flushVolumeSave]);
 
   const handleTriggerPointerDown = (event: React.PointerEvent<HTMLButtonElement>) => {
     if (event.button !== 0 && event.pointerType === "mouse") return;
@@ -596,6 +663,7 @@ export function GlobalNewYearMusic() {
       didDrag: false,
       latestLeft: rect.left,
       latestTop: rect.top,
+      bounds: getStickerBounds(),
     };
   };
 
@@ -617,7 +685,7 @@ export function GlobalNewYearMusic() {
     }
 
     event.preventDefault();
-    const bounds = getStickerBounds();
+    const bounds = drag.bounds;
     const nextCoords = clampStickerPosition({
       left: drag.startLeft + dx,
       top: drag.startTop + dy,
@@ -630,7 +698,17 @@ export function GlobalNewYearMusic() {
     });
     drag.latestLeft = nextCoords.left;
     drag.latestTop = nextCoords.top;
-    setDragCoords(nextCoords);
+
+    // Pointer events can arrive faster than the screen refreshes: render at most once per frame.
+    if (dragRafRef.current === null) {
+      dragRafRef.current = window.requestAnimationFrame(() => {
+        dragRafRef.current = null;
+        const current = triggerDragRef.current;
+        if (current && current.didDrag) {
+          setDragCoords({ left: current.latestLeft, top: current.latestTop });
+        }
+      });
+    }
   };
 
   const finishTriggerDrag = (event: React.PointerEvent<HTMLButtonElement>) => {
@@ -645,6 +723,11 @@ export function GlobalNewYearMusic() {
     const drag = triggerDragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
     triggerDragRef.current = null;
+
+    if (dragRafRef.current !== null) {
+      window.cancelAnimationFrame(dragRafRef.current);
+      dragRafRef.current = null;
+    }
 
     if (!drag.didDrag) return;
 
@@ -720,6 +803,7 @@ export function GlobalNewYearMusic() {
     try {
       event.currentTarget.releasePointerCapture(event.pointerId);
     } catch {}
+    flushVolumeSave();
   };
 
   const handleSliderKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
