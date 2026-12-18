@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type FC } from "react";
 import type { Product } from "./ProductImageGallery";
-import type { CategoryInfo } from "../utils/categoryUtils";
+import { normalizeCategory, type CategoryInfo } from "../utils/categoryUtils";
 import { GULI_LOGO_BASE64 } from "../utils/guliLogoBase64";
 import { getResponsivePublicImageUrl } from "../utils/resolvePublicMediaUrl";
 import { useCategoryRibbonManifest } from "../utils/categoryRibbon.ts";
@@ -209,10 +209,21 @@ export const RotatingCategoriesSection: FC<RotatingCategoriesSectionProps> = ({
 }) => {
   const manifest = useCategoryRibbonManifest();
 
-  const displayCategories = useMemo(
-    () => categories.filter((c) => c.name !== "Barchasi"),
-    [categories],
-  );
+  const displayCategories = useMemo(() => {
+    const byName = new Map<string, CategoryInfo>();
+    categories
+      .filter((category) => category.name !== "Barchasi")
+      .forEach((category) => byName.set(normalizeCategory(category.name), category));
+
+    // The bundled/CDN manifest is generated from the full active catalog, so
+    // it also supplies dynamic categories that may not appear in page one.
+    manifest.items.forEach((entry) => {
+      const name = normalizeCategory(entry.category);
+      if (name && !byName.has(name)) byName.set(name, { name, icon: "🌸" });
+    });
+
+    return Array.from(byName.values());
+  }, [categories, manifest]);
   const namesKey = displayCategories.map((c) => c.name).join("|");
   const categoryNames = useMemo(
     () => (namesKey ? namesKey.split("|") : []),
