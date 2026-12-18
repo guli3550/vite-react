@@ -58,6 +58,7 @@ function loadImage(src: string, timeoutMs = 4000): Promise<boolean> {
     image.onload = () => finish(true);
     image.onerror = () => finish(false);
     image.decoding = "async";
+    image.fetchPriority = "low";
     image.src = src;
   });
 }
@@ -139,8 +140,9 @@ const RotatingCategoryCardBase: FC<RotatingCategoryCardProps> = ({
             src={ribbonImageSrc(entry)}
             alt={entry.product.name || category.name}
             className={isFading ? "catCardImg fading" : "catCardImg"}
-            loading="eager"
+            loading="lazy"
             decoding="async"
+            fetchPriority="low"
             onError={handleImageError}
           />
         ) : (
@@ -254,6 +256,8 @@ export const RotatingCategoriesSection: FC<RotatingCategoriesSectionProps> = ({
   const [fadingCategory, setFadingCategory] = useState<string | null>(null);
   const cursorRef = useRef(0);
   const sectionRef = useRef<HTMLElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const isInteractingRef = useRef(false);
   const [isSectionVisible, setIsSectionVisible] = useState(true);
   const [isDocumentVisible, setIsDocumentVisible] = useState(() =>
     typeof document === "undefined" ? true : document.visibilityState === "visible",
@@ -301,13 +305,14 @@ export const RotatingCategoriesSection: FC<RotatingCategoriesSectionProps> = ({
   }, []);
 
   useEffect(() => {
-    if (!isSectionVisible || !isDocumentVisible || prefersReducedMotion || !hasRotatable) {
+    if (!isSectionVisible || !isDocumentVisible || !hasRotatable) {
       setFadingCategory(null);
       return;
     }
 
     let cancelled = false;
     let busy = false;
+    let interactionTimer = 0;
     const timers = new Set<number>();
     const later = (fn: () => void, ms: number) => {
       const id = window.setTimeout(() => {
@@ -319,7 +324,7 @@ export const RotatingCategoriesSection: FC<RotatingCategoriesSectionProps> = ({
 
     const tick = () => {
       later(tick, ROTATION_INTERVAL_MS);
-      if (busy) return;
+      if (busy || isInteractingRef.current) return;
 
       const names = namesRef.current;
       const map = entriesRef.current;
@@ -341,7 +346,15 @@ export const RotatingCategoriesSection: FC<RotatingCategoriesSectionProps> = ({
         const loaded = await preloadEntry(entry);
         if (cancelled) return;
         if (!loaded) {
-          brokenIds.add(entry.id);
+          // A preload timeout/network hiccup is not proof that the asset is
+          // permanently broken. Keep it eligible so a later rotation can retry.
+          busy = false;
+          return;
+        }
+        // Reduced-motion is an animation preference, not a request to freeze
+        // the product feed. Keep rotating and update without fade effects.
+        if (prefersReducedMotion) {
+          setSlotIndices((previous) => ({ ...previous, [step.category]: step.index }));
           busy = false;
           return;
         }
@@ -356,9 +369,26 @@ export const RotatingCategoriesSection: FC<RotatingCategoriesSectionProps> = ({
       })();
     };
 
+    const scrollNode = scrollRef.current;
+    const pauseDuringInteraction = () => {
+      isInteractingRef.current = true;
+      window.clearTimeout(interactionTimer);
+      interactionTimer = window.setTimeout(() => {
+        isInteractingRef.current = false;
+      }, 700);
+    };
+    scrollNode?.addEventListener("scroll", pauseDuringInteraction, { passive: true });
+    scrollNode?.addEventListener("touchstart", pauseDuringInteraction, { passive: true });
+    scrollNode?.addEventListener("pointerdown", pauseDuringInteraction, { passive: true });
+
     later(tick, ROTATION_INTERVAL_MS);
     return () => {
       cancelled = true;
+      window.clearTimeout(interactionTimer);
+      isInteractingRef.current = false;
+      scrollNode?.removeEventListener("scroll", pauseDuringInteraction);
+      scrollNode?.removeEventListener("touchstart", pauseDuringInteraction);
+      scrollNode?.removeEventListener("pointerdown", pauseDuringInteraction);
       timers.forEach((id) => window.clearTimeout(id));
       timers.clear();
     };
@@ -382,7 +412,7 @@ export const RotatingCategoriesSection: FC<RotatingCategoriesSectionProps> = ({
         </button>
       </div>
 
-      <div className="categoryScroll rotatingCategoryScroll">
+      <div ref={scrollRef} className="categoryScroll rotatingCategoryScroll">
         {displayCategories.map((cat) => (
           <RotatingCategoryCard
             key={cat.name}
