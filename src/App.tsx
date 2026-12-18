@@ -3559,11 +3559,6 @@ export default function App() {
     }
   }, [catalogRevision, page, loadHomeFeaturedProducts, loadProducts, loadSimilarProducts]);
 
-    ? similarProducts.filter(
-        (product) =>
-          product.category === selectedProduct.category &&
-          String(product.id) !== String(selectedProduct.id),
-      )
   const similar = selectedProduct
     ? similarProducts.filter(
         (product) =>
