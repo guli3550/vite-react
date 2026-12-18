@@ -1,8 +1,9 @@
 // Build-time generator for the bundled homepage category-ribbon manifest.
 // One small read-only Supabase REST request per BUILD (never per visitor).
 // Failure is non-fatal: the previously committed/generated file is kept.
-// After generating, every image (and its 400/800 variants) is HEAD-checked on
-// media.gulii.uz and the result is printed to the build log (also non-fatal).
+// After generating, image URLs are HEAD-checked for availability. One 400px
+// WebP is then GET-probed twice to verify Cloudflare edge caching (HEAD alone
+// is not a reliable cache test because Cloudflare may report DYNAMIC for HEAD).
 import { writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
@@ -48,7 +49,7 @@ async function verifyImages(manifest) {
         if (good) ok += 1;
         else fail += 1;
         console.log(
-          `[ribbon-verify] ${good ? "OK  " : "FAIL"} ${response.status} ${type} cache=${response.headers.get("cache-control") || "-"} cf=${response.headers.get("cf-cache-status") || "-"} ${label}`,
+          `[ribbon-verify] ${good ? "OK  " : "FAIL"} ${response.status} ${type} cache=${response.headers.get("cache-control") || "-"} ${label}`,
         );
       } catch (error) {
         fail += 1;
@@ -58,6 +59,33 @@ async function verifyImages(manifest) {
   };
   await Promise.all(Array.from({ length: 6 }, worker));
   console.log(`[ribbon-verify] summary ok=${ok} fail=${fail} total=${list.length}`);
+  return list;
+}
+
+async function verifyEdgeCache(urls) {
+  const sample = urls.find((url) => /-400\\.webp$/i.test(url)) || urls.find((url) => /\\.webp$/i.test(url));
+  if (!sample) {
+    console.warn("[ribbon-cache] skipped: no WebP image available");
+    return;
+  }
+  const probe = async () => {
+    const response = await fetch(sample, { signal: AbortSignal.timeout(15000) });
+    const cacheStatus = response.headers.get("cf-cache-status") || "-";
+    const cacheControl = response.headers.get("cache-control") || "-";
+    const contentType = response.headers.get("content-type") || "-";
+    const good = response.status === 200 && /^image\\//i.test(contentType);
+    await response.arrayBuffer();
+    return { status: response.status, cacheStatus, cacheControl, good };
+  };
+  try {
+    const first = await probe();
+    const second = await probe();
+    const passed = first.good && second.good && second.cacheStatus.toUpperCase() === "HIT";
+    console.log("[ribbon-cache] " + (passed ? "PASS" : "WARN") + " first=" + first.cacheStatus + " second=" + second.cacheStatus + " status=" + second.status + " cache=" + second.cacheControl);
+    if (!passed) console.warn("[ribbon-cache] Edge HIT not confirmed. Check the Cloudflare Cache Rule match and GET cache eligibility.");
+  } catch (error) {
+    console.warn("[ribbon-cache] probe failed:", error && error.message ? error.message : error);
+  }
 }
 
 async function main() {
@@ -99,7 +127,8 @@ export const BUNDLED_CATEGORY_RIBBON_MANIFEST: CategoryRibbonManifest =
   console.log(`[category-ribbon] bundled manifest: ${manifest.items.length} products`);
 
   try {
-    await verifyImages(manifest);
+    const verifiedUrls = await verifyImages(manifest);
+    await verifyEdgeCache(verifiedUrls);
   } catch (error) {
     console.warn("[ribbon-verify] skipped:", error && error.message ? error.message : error);
   }
