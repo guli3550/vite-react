@@ -63,7 +63,7 @@ async function verifyImages(manifest) {
 }
 
 async function verifyEdgeCache(urls) {
-  const sample = urls.find((url) => /-400\\.webp$/i.test(url)) || urls.find((url) => /\\.webp$/i.test(url));
+  const sample = urls.find((url) => /-400\.webp$/i.test(url)) || urls.find((url) => /\.webp$/i.test(url));
   if (!sample) {
     console.warn("[ribbon-cache] skipped: no WebP image available");
     return;
@@ -73,7 +73,7 @@ async function verifyEdgeCache(urls) {
     const cacheStatus = response.headers.get("cf-cache-status") || "-";
     const cacheControl = response.headers.get("cache-control") || "-";
     const contentType = response.headers.get("content-type") || "-";
-    const good = response.status === 200 && /^image\\//i.test(contentType);
+    const good = response.status === 200 && /^image\//i.test(contentType);
     await response.arrayBuffer();
     return { status: response.status, cacheStatus, cacheControl, good };
   };
