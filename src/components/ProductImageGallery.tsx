@@ -67,6 +67,11 @@ const getPreloadRootMargin = () => {
   return "900px 0px";
 };
 
+// <img sizes> va preload bir xil bo'lishi shart: aks holda brauzer boshqa variantni tanlab,
+// bir xil rasmni ikki marta yuklaydi.
+const DETAIL_IMAGE_SIZES = "(max-width: 768px) 100vw, 800px";
+const CARD_IMAGE_SIZES = "(max-width: 768px) 50vw, 400px";
+
 export const ProductImageGallery: FC<GalleryProps> = ({ product, detail = false, onOpen }) => {
   const [index, setIndex] = useState(0);
   const [dragX, setDragX] = useState(0);
@@ -114,18 +119,27 @@ export const ProductImageGallery: FC<GalleryProps> = ({ product, detail = false,
 
   // Faqat mahsulot tafsiloti ochilganda galereyani preload qilamiz.
   // Katalog kartalarida barcha qo'shimcha rasmlarni oldindan yuklamaymiz.
+  // Preload ko'rinadigan <img> bilan aynan bir xil variantni (src + srcset + sizes) so'raydi,
+  // shunda asl 1600px fayl qo'shimcha yuklanmaydi va keshdan qayta ishlatiladi.
   useEffect(() => {
     if (!detail || imageList.length <= 1) return;
 
     imageList.forEach((url) => {
       const normalized = formatImageUrl(url);
-      if (!normalized || preloadedImagesRef.current.has(normalized)) return;
+      if (!normalized) return;
+      const src = getResponsivePublicImageUrl(normalized, 800) || normalized;
+      if (preloadedImagesRef.current.has(src)) return;
+      preloadedImagesRef.current.add(src);
 
       const image = new Image();
       image.decoding = "async";
-      image.onload = () => preloadedImagesRef.current.add(normalized);
-      image.onerror = () => {};
-      image.src = normalized;
+      image.sizes = DETAIL_IMAGE_SIZES;
+      const srcSet = getResponsivePublicImageSrcSet(normalized);
+      if (srcSet) image.srcset = srcSet;
+      image.onerror = () => {
+        preloadedImagesRef.current.delete(src);
+      };
+      image.src = src;
     });
   }, [detail, imageList]);
 
@@ -248,7 +262,7 @@ export const ProductImageGallery: FC<GalleryProps> = ({ product, detail = false,
                 key={`${product.id}-${slot}-${url}`}
                 src={isNearViewport ? (optimizedSrc || normalized || placeholder(product.name)) : placeholder(product.name)}
                 srcSet={isNearViewport ? srcSet : undefined}
-                sizes={detail ? "(max-width: 768px) 100vw, 800px" : "(max-width: 768px) 50vw, 400px"}
+                sizes={detail ? DETAIL_IMAGE_SIZES : CARD_IMAGE_SIZES}
                 alt={`${product.name} - rasm ${index + 1}`}
                 loading={detail || (isNearViewport && isVisibleSlot) ? "eager" : "lazy"}
                 fetchPriority={detail ? "high" : isVisibleSlot ? "auto" : "low"}
