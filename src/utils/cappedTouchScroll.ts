@@ -3,7 +3,7 @@
  * with a short, capped inertial glide. Shared by browser, Telegram WebView and
  * Capacitor Android because all three render the same storefront.
  */
-export const MAX_TOUCH_FLING_PX_PER_MS = 1.45;
+export const MAX_TOUCH_FLING_PX_PER_MS = 1.0;
 export const TOUCH_FLING_DECAY_PER_FRAME = 0.95;
 export const TOUCH_FLING_FRAME_MS = 16;
 export const TOUCH_FLING_STOP_PX_PER_MS = 0.025;

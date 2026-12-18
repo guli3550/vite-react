@@ -10,8 +10,8 @@ import {
   TOUCH_FLING_FRAME_MS,
 } from "../src/utils/cappedTouchScroll.ts";
 
-test("tuning constants stay at the agreed test values", () => {
-  assert.equal(MAX_TOUCH_FLING_PX_PER_MS, 1.45);
+test("tuning constants stay at the agreed values", () => {
+  assert.equal(MAX_TOUCH_FLING_PX_PER_MS, 1.0);
   assert.equal(TOUCH_FLING_DECAY_PER_FRAME, 0.95);
 });
 
@@ -113,7 +113,7 @@ test("glide distance is identical on 60, 90 and 120 Hz", () => {
 
 test("maximum glide stays bounded for the capped velocity", () => {
   const total = simulate(MAX_TOUCH_FLING_PX_PER_MS, 1000 / 60, 5000);
-  assert.ok(total > 400 && total < 470, `unexpected total ${total}`);
+  assert.ok(total > 280 && total < 340, `unexpected total ${total}`);
 });
 
 test("flingDistance rejects invalid input", () => {
