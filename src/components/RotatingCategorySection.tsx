@@ -7,10 +7,23 @@ import {
   type CategoryShowcaseItem,
 } from "../utils/categoryShowcase";
 import { GULI_LOGO_BASE64 } from "../utils/guliLogoBase64";
-import { getResponsivePublicImageSrcSet, getResponsivePublicImageUrl, resolvePublicMediaUrl } from "../utils/resolvePublicMediaUrl";
+import { getCategoryRibbonImageUrl, getResponsivePublicImageSrcSet, getResponsivePublicImageUrl, resolvePublicMediaUrl } from "../utils/resolvePublicMediaUrl";
 import "./RotatingCategorySection.css";
 
 export type { CategoryInfo };
+
+// Small, fixed homepage thumbnails. These are public R2 object paths; no
+// products/catalog API is needed to paint the category ribbon.
+const STATIC_CATEGORY_RIBBON_IMAGES: Record<string, string> = {
+  byusgalter: "https://media.gulii.uz/product-images/products/1787761592048-97511188e7a4.webp",
+  byustgalter: "https://media.gulii.uz/product-images/products/1787761592048-97511188e7a4.webp",
+  mayka: "https://media.gulii.uz/product-images/products/1787761505860-a11e756d6ea3.webp",
+  tursik: "https://media.gulii.uz/product-images/products/1789519240180-f59a13bbf0e8.webp",
+  trusik: "https://media.gulii.uz/product-images/products/1787917780717-d386f7a0a6fa.webp",
+};
+
+const normalizeRibbonCategory = (value: string) =>
+  value.toLocaleLowerCase("uz-UZ").replace(/[^\\p{L}\\p{N}]/gu, "");
 
 interface RotatingCategoryCardProps {
   category: CategoryInfo;
@@ -42,6 +55,7 @@ const RotatingCategoryCardBase: FC<RotatingCategoryCardProps> = ({
     resolvedItems.length > 0
       ? resolvedItems[activeItemIndex % resolvedItems.length] || resolvedItems[0]
       : null;
+  const ribbonImageUrl = currentItem?.imageUrl || STATIC_CATEGORY_RIBBON_IMAGES[normalizeRibbonCategory(category.name)] || "";
 
   useEffect(() => {
     setFailedImageUrl(null);
@@ -68,18 +82,18 @@ const RotatingCategoryCardBase: FC<RotatingCategoryCardProps> = ({
       }
     >
       <div className="catCardMedia">
-        {currentItem?.imageUrl && failedImageUrl !== currentItem.imageUrl ? (
+        {ribbonImageUrl && failedImageUrl !== ribbonImageUrl ? (
           <img
-            src={getResponsivePublicImageUrl(currentItem.imageUrl, 400)}
-            srcSet={getResponsivePublicImageSrcSet(currentItem.imageUrl)}
+            src={currentItem?.imageUrl ? getResponsivePublicImageUrl(currentItem.imageUrl, 400) : getCategoryRibbonImageUrl(ribbonImageUrl)}
+            srcSet={currentItem?.imageUrl ? getResponsivePublicImageSrcSet(currentItem.imageUrl) : undefined}
             sizes="92px"
-            alt={currentItem.title}
+            alt={currentItem?.title || category.name}
             className={isFading ? "catCardImg fading" : "catCardImg"}
             loading="lazy"
             decoding="async"
             onError={(event) => {
               const image = event.currentTarget;
-              const rawUrl = String(currentItem.imageUrl || "");
+              const rawUrl = String(ribbonImageUrl || "");
               const normalized = resolvePublicMediaUrl(rawUrl);
               const fallbackStage = Number(image.dataset.fallbackStage || 0);
               image.removeAttribute("srcset");
