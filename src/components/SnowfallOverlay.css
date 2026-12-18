@@ -13,20 +13,21 @@
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
+  /* The canvas never affects page layout: isolate its layout/paint work. */
+  contain: layout paint size;
   transition: opacity 0.3s ease;
 }
 
-/* Float gracefully over the loading splash screen (z-index: 999999) */
-body:has(.guliSplash) .guliSnowCanvas {
+/* Float gracefully over the loading splash screen (z-index: 999999).
+   Driven by the component's data attribute (no page-wide :has() lookup needed). */
+.guliSnowCanvas[data-over-splash="true"] {
   z-index: 1000000;
 }
 
-/* Hide cleanly while Reels, Chat, Settings Hub, or Modals are active */
-body:has(.reelsPageActive) .guliSnowCanvas,
-body:has(.chatPageActive) .guliSnowCanvas,
-body:has(.profileSettingsPage) .guliSnowCanvas,
-body:has(.gsModalOverlay) .guliSnowCanvas,
-body:has(.guliProfileModalOverlay) .guliSnowCanvas {
+/* Hide cleanly while Reels, Chat, Settings Hub, or Modals are active.
+   One consolidated :has() rule instead of five separate ones. The render
+   loop also stops drawing while any of these pages is open. */
+body:has(.reelsPageActive, .chatPageActive, .profileSettingsPage, .gsModalOverlay, .guliProfileModalOverlay) .guliSnowCanvas {
   opacity: 0 !important;
   visibility: hidden;
 }
