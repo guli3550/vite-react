@@ -1,11 +1,19 @@
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 import {
-  computeFlakeCount,
+  SNOW_QUALITY_PROFILES,
+  SNOW_SUPPRESS_SELECTOR,
+  computeQualityFlakeCount,
   computeSnowMasterOpacity,
+  computeSnowPixelRatio,
   createSnowflake,
+  isSnowInteractionBusy,
+  nextSnowQualityTier,
+  pickInitialSnowQuality,
   resolveSnowPalette,
+  shouldResizeSnowCanvas,
   stepSnowflake,
   type SnowPalette,
+  type SnowQualityTier,
   type SnowTheme,
   type Snowflake,
 } from "../utils/snowSimulation";
@@ -20,6 +28,17 @@ interface SpriteSet {
   glow: HTMLCanvasElement;
   crystal: HTMLCanvasElement;
 }
+
+/** Extra "busy" time after mount: the app is booting and the main thread is crowded. */
+const BOOT_BUSY_MS = 2500;
+/** Governor stays silent while the app boots, so start-up jank never downgrades the snow. */
+const GOVERNOR_GRACE_MS = 4000;
+/** Frames measured per governor window. */
+const GOVERNOR_WINDOW_FRAMES = 60;
+/** How often the (cheap) "is a full-screen page open?" check runs. */
+const SUPPRESS_CHECK_MS = 500;
+/** While a full-screen page hides the snow, wake up only this often. */
+const SUPPRESSED_POLL_MS = 400;
 
 function getDocumentTheme(forceLight = false): SnowTheme {
   if (forceLight || typeof document === "undefined") return "light";
@@ -89,72 +108,112 @@ function buildSnowSprites(palette: SnowPalette): SpriteSet {
   return { glow, crystal };
 }
 
-export function SnowfallOverlay({ active, forceLightTheme = false }: SnowfallOverlayProps) {
+type NavigatorHints = Navigator & {
+  deviceMemory?: number;
+  connection?: { saveData?: boolean };
+};
+
+function SnowfallOverlayImpl({ active, forceLightTheme = false }: SnowfallOverlayProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const ctxRef = useRef<CanvasRenderingContext2D | null>(null);
   const activeRef = useRef(active);
   const forceLightRef = useRef(forceLightTheme);
   const masterOpacityRef = useRef(0);
   const flakesRef = useRef<Snowflake[]>([]);
   const spritesRef = useRef<SpriteSet | null>(null);
-  const sizeRef = useRef({ width: 390, height: 844, dpr: 1 });
+  const sizeRef = useRef({ width: 0, height: 0, dpr: 1 });
+  const tierRef = useRef<SnowQualityTier>("normal");
   const rafRef = useRef<number | null>(null);
-  const lastTsRef = useRef<number>(0);
-  const timeSecRef = useRef<number>(0);
+  const timerRef = useRef<number | null>(null);
+  const lastDrawRef = useRef(0);
+  const timeSecRef = useRef(0);
+  const lastInteractionRef = useRef(0);
   const reducedMotionRef = useRef(false);
+  const startLoopRef = useRef<(() => void) | null>(null);
 
-  useEffect(() => {
-    activeRef.current = active;
-  }, [active]);
-
+  // Theme sprites (rebuilt only when the forced-light splash state changes).
+  // Declared first so sprites exist before the render loop starts.
   useEffect(() => {
     forceLightRef.current = forceLightTheme;
-    if (typeof document !== "undefined") {
-      spritesRef.current = buildSnowSprites(resolveSnowPalette(getDocumentTheme(forceLightTheme)));
-    }
+    if (typeof document === "undefined") return;
+    spritesRef.current = buildSnowSprites(resolveSnowPalette(getDocumentTheme(forceLightTheme)));
   }, [forceLightTheme]);
 
-  // Setup canvas dimensions, theme sprite cache, and reduced-motion detection
+  // One-time setup: canvas size, quality tier, listeners and the render loop.
   useEffect(() => {
     if (typeof window === "undefined") return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
 
+    const hints = navigator as NavigatorHints;
     const motionQuery = window.matchMedia?.("(prefers-reduced-motion: reduce)");
     reducedMotionRef.current = Boolean(motionQuery?.matches);
 
-    const refreshSprites = () => {
-      spritesRef.current = buildSnowSprites(
-        resolveSnowPalette(getDocumentTheme(forceLightRef.current))
-      );
-    };
-    refreshSprites();
+    tierRef.current = pickInitialSnowQuality({
+      hardwareConcurrency: hints.hardwareConcurrency,
+      deviceMemory: hints.deviceMemory,
+      saveData: hints.connection?.saveData,
+      reducedMotion: reducedMotionRef.current,
+    });
 
-    const syncCanvasSize = () => {
-      const canvas = canvasRef.current;
-      if (!canvas) return;
-      const width = document.documentElement.clientWidth || window.innerWidth || 390;
-      const height = window.innerHeight || 844;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    ctxRef.current = canvas.getContext("2d", { alpha: true });
 
-      sizeRef.current = { width, height, dpr };
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
+    const mountedAt = performance.now();
+    // Treat the boot window as "busy" so the snow runs lighter while the app starts.
+    lastInteractionRef.current = mountedAt + BOOT_BUSY_MS;
+    const governorStartsAt = mountedAt + GOVERNOR_GRACE_MS;
 
-      const targetCount = computeFlakeCount(width, height);
-      const current = flakesRef.current;
-      if (current.length < targetCount) {
-        for (let i = current.length; i < targetCount; i++) {
-          current.push(createSnowflake(width, height, false));
+    const syncFlakeCount = () => {
+      const { width, height } = sizeRef.current;
+      const target = computeQualityFlakeCount(width, height, tierRef.current);
+      const flakes = flakesRef.current;
+      if (flakes.length < target) {
+        for (let i = flakes.length; i < target; i++) {
+          flakes.push(createSnowflake(width, height, false));
         }
-      } else if (current.length > targetCount) {
-        current.length = targetCount;
+      } else if (flakes.length > target) {
+        flakes.length = target;
       }
     };
 
-    syncCanvasSize();
+    const applyCanvasSize = (force: boolean) => {
+      const width = document.documentElement.clientWidth || window.innerWidth || 390;
+      const height = window.innerHeight || 844;
+      const dpr = computeSnowPixelRatio(window.devicePixelRatio || 1, tierRef.current);
+      const prev = sizeRef.current;
+      if (!force && prev.dpr === dpr && !shouldResizeSnowCanvas(prev, { width, height })) {
+        return;
+      }
+      sizeRef.current = { width, height, dpr };
+      // Assigning width/height reallocates the backing store, so only do it when needed.
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      syncFlakeCount();
+    };
+
+    applyCanvasSize(true);
+
+    // Resize is debounced: mobile browsers fire many viewport resizes while scrolling.
+    let resizeTimer: number | null = null;
+    const onResize = () => {
+      if (resizeTimer !== null) window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        resizeTimer = null;
+        applyCanvasSize(false);
+      }, 200);
+    };
+
+    // Scrolling / touching marks the app busy so snow drops to a lighter frame rate.
+    const markInteraction = () => {
+      lastInteractionRef.current = performance.now();
+    };
 
     const themeObserver = new MutationObserver((mutations) => {
       for (const m of mutations) {
         if (m.attributeName === "data-theme") {
-          refreshSprites();
+          spritesRef.current = buildSnowSprites(
+            resolveSnowPalette(getDocumentTheme(forceLightRef.current))
+          );
           break;
         }
       }
@@ -168,121 +227,191 @@ export function SnowfallOverlay({ active, forceLightTheme = false }: SnowfallOve
       reducedMotionRef.current = event.matches;
     };
 
-    window.addEventListener("resize", syncCanvasSize);
-    window.visualViewport?.addEventListener("resize", syncCanvasSize);
+    window.addEventListener("resize", onResize);
+    window.visualViewport?.addEventListener("resize", onResize);
+    window.addEventListener("scroll", markInteraction, { capture: true, passive: true });
+    window.addEventListener("touchmove", markInteraction, { passive: true });
+    window.addEventListener("wheel", markInteraction, { passive: true });
     motionQuery?.addEventListener?.("change", onMotionChange);
 
-    return () => {
-      themeObserver.disconnect();
-      window.removeEventListener("resize", syncCanvasSize);
-      window.visualViewport?.removeEventListener("resize", syncCanvasSize);
-      motionQuery?.removeEventListener?.("change", onMotionChange);
-      if (rafRef.current !== null) {
-        window.cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
-      }
+    // Frame-cost governor state
+    const perf = { workEma: 0, gapEma: 0, workSamples: 0, gapSamples: 0, frames: 0, badStreak: 0 };
+    let suppressed = false;
+    let lastSuppressCheck = 0;
+    let clearedWhileSuppressed = false;
+
+    const clearCanvas = (ctx: CanvasRenderingContext2D) => {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
     };
-  }, []);
 
-  // Drive smooth rAF loop ONLY while active or gently fading out
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (!active && masterOpacityRef.current <= 0) return;
-
-    if (flakesRef.current.length === 0) {
-      const { width, height } = sizeRef.current;
-      const count = computeFlakeCount(width, height);
-      for (let i = 0; i < count; i++) {
-        flakesRef.current.push(createSnowflake(width, height, false));
-      }
-    }
-
-    if (rafRef.current !== null) return;
-    lastTsRef.current = performance.now();
-
-    const renderFrame = (now: number) => {
-      const canvas = canvasRef.current;
+    const frame = (now: number) => {
+      rafRef.current = null;
+      const ctx = ctxRef.current;
       const sprites = spritesRef.current;
-      if (!canvas || !sprites) {
-        rafRef.current = null;
+      if (!ctx || !sprites) return;
+
+      // A full-screen page (Reels, chat, settings, modal) hides the canvas: do not draw for nobody.
+      if (now - lastSuppressCheck >= SUPPRESS_CHECK_MS) {
+        lastSuppressCheck = now;
+        suppressed = document.querySelector(SNOW_SUPPRESS_SELECTOR) !== null;
+      }
+      if (suppressed) {
+        if (!clearedWhileSuppressed) {
+          clearCanvas(ctx);
+          clearedWhileSuppressed = true;
+        }
+        lastDrawRef.current = now;
+        // Nothing to show once faded out: end the loop; it restarts when snow becomes active.
+        if (!activeRef.current && masterOpacityRef.current <= 0) return;
+        lastSuppressCheck = 0; // re-check on the very next wake-up
+        timerRef.current = window.setTimeout(() => {
+          timerRef.current = null;
+          if (rafRef.current === null) rafRef.current = window.requestAnimationFrame(frame);
+        }, SUPPRESSED_POLL_MS);
         return;
       }
+      clearedWhileSuppressed = false;
 
-      const rawDt = (now - lastTsRef.current) / 1000;
-      lastTsRef.current = now;
-      const baseDt = Math.min(0.05, Math.max(0.001, rawDt));
-      const motionDt = reducedMotionRef.current ? baseDt * 0.42 : baseDt;
+      // Frame-rate cap: skip vsyncs until the tier's interval has elapsed.
+      const profile = SNOW_QUALITY_PROFILES[tierRef.current];
+      const busy = isSnowInteractionBusy(now, lastInteractionRef.current);
+      const interval = busy ? profile.busyFrameIntervalMs : profile.frameIntervalMs;
+      const elapsed = now - lastDrawRef.current;
+      if (elapsed < interval - 2) {
+        rafRef.current = window.requestAnimationFrame(frame);
+        return;
+      }
+      lastDrawRef.current = now;
+
+      const workStart = performance.now();
+      const dt = Math.min(0.12, Math.max(0.001, elapsed / 1000));
+      const motionDt = reducedMotionRef.current ? dt * 0.42 : dt;
       timeSecRef.current += motionDt;
 
-      const nextOpacity = computeSnowMasterOpacity(
-        masterOpacityRef.current,
-        activeRef.current,
-        baseDt
-      );
+      const nextOpacity = computeSnowMasterOpacity(masterOpacityRef.current, activeRef.current, dt);
       masterOpacityRef.current = nextOpacity;
 
-      const ctx = canvas.getContext("2d");
-      if (!ctx) {
-        rafRef.current = null;
-        return;
-      }
-
       const { width, height, dpr } = sizeRef.current;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, width, height);
+      clearCanvas(ctx);
 
       if (nextOpacity <= 0 && !activeRef.current) {
-        rafRef.current = null;
-        return;
+        return; // fully faded out: let the loop end until snow is active again
       }
 
       const flakes = flakesRef.current;
       const timeSec = timeSecRef.current;
-      const easedMasterOpacity =
-        nextOpacity * nextOpacity * (3 - 2 * nextOpacity);
+      const easedMasterOpacity = nextOpacity * nextOpacity * (3 - 2 * nextOpacity);
 
       for (let i = 0; i < flakes.length; i++) {
         const flake = flakes[i];
-        stepSnowflake(flake, motionDt, timeSec, width, height);
+
+        // Long (degraded) frames are split so flake speed never depends on frame rate.
+        let remaining = motionDt;
+        while (remaining > 0.0005) {
+          const slice = remaining > 0.05 ? 0.05 : remaining;
+          stepSnowflake(flake, slice, timeSec, width, height);
+          remaining -= slice;
+        }
 
         const drawAlpha = flake.alpha * easedMasterOpacity;
         if (drawAlpha <= 0.01) continue;
 
         ctx.globalAlpha = drawAlpha;
 
+        // setTransform per flake replaces save()/translate()/rotate()/restore().
         if (flake.kind === "crystal") {
           const size = flake.radius * 3.8;
-          ctx.save();
-          ctx.translate(flake.x, flake.y);
-          ctx.rotate(flake.rotation);
+          const cos = Math.cos(flake.rotation) * dpr;
+          const sin = Math.sin(flake.rotation) * dpr;
+          ctx.setTransform(cos, sin, -sin, cos, flake.x * dpr, flake.y * dpr);
           ctx.drawImage(sprites.crystal, -size / 2, -size / 2, size, size);
-          ctx.restore();
         } else {
           const size = flake.radius * 3.2;
-          ctx.drawImage(
-            sprites.glow,
-            flake.x - size / 2,
-            flake.y - size / 2,
-            size,
-            size
-          );
+          ctx.setTransform(dpr, 0, 0, dpr, flake.x * dpr, flake.y * dpr);
+          ctx.drawImage(sprites.glow, -size / 2, -size / 2, size, size);
         }
       }
 
       ctx.globalAlpha = 1;
-      rafRef.current = window.requestAnimationFrame(renderFrame);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+
+      // Governor: measure what a frame costs and step down if the device struggles.
+      const work = performance.now() - workStart;
+      perf.workEma = perf.workSamples === 0 ? work : perf.workEma * 0.9 + work * 0.1;
+      perf.workSamples++;
+      if (!busy && elapsed < 250) {
+        perf.gapEma = perf.gapSamples === 0 ? elapsed : perf.gapEma * 0.9 + elapsed * 0.1;
+        perf.gapSamples++;
+      }
+      perf.frames++;
+      if (perf.frames >= GOVERNOR_WINDOW_FRAMES) {
+        if (now >= governorStartsAt) {
+          const nextTier = nextSnowQualityTier(tierRef.current, {
+            avgWorkMs: perf.workEma,
+            avgGapMs: perf.gapSamples > 10 ? perf.gapEma : 0,
+          });
+          perf.badStreak = nextTier !== tierRef.current ? perf.badStreak + 1 : 0;
+          if (perf.badStreak >= 2) {
+            tierRef.current = nextTier;
+            perf.badStreak = 0;
+            applyCanvasSize(true);
+          }
+        }
+        perf.frames = 0;
+        perf.workSamples = 0;
+        perf.gapSamples = 0;
+      }
+
+      rafRef.current = window.requestAnimationFrame(frame);
     };
 
-    rafRef.current = window.requestAnimationFrame(renderFrame);
+    startLoopRef.current = () => {
+      if (rafRef.current !== null || timerRef.current !== null) return;
+      lastDrawRef.current = performance.now();
+      rafRef.current = window.requestAnimationFrame(frame);
+    };
+
+    return () => {
+      startLoopRef.current = null;
+      themeObserver.disconnect();
+      if (resizeTimer !== null) window.clearTimeout(resizeTimer);
+      window.removeEventListener("resize", onResize);
+      window.visualViewport?.removeEventListener("resize", onResize);
+      window.removeEventListener("scroll", markInteraction, true);
+      window.removeEventListener("touchmove", markInteraction);
+      window.removeEventListener("wheel", markInteraction);
+      motionQuery?.removeEventListener?.("change", onMotionChange);
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+  }, []);
+
+  // Run the loop ONLY while snow is active or still fading out.
+  useEffect(() => {
+    activeRef.current = active;
+    if (active || masterOpacityRef.current > 0) {
+      startLoopRef.current?.();
+    }
   }, [active]);
 
   return (
     <canvas
       ref={canvasRef}
       className="guliSnowCanvas"
+      data-over-splash={forceLightTheme ? "true" : undefined}
       aria-hidden="true"
     />
   );
 }
+
+// memo: the music panel re-renders on every drag/slider move; snow only needs to react to its two props.
+export const SnowfallOverlay = memo(SnowfallOverlayImpl);
 
 export default SnowfallOverlay;
