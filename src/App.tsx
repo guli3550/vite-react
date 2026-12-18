@@ -543,7 +543,6 @@ export default function App() {
   const PRODUCTS_PAGE_SIZE = 10;
   const [products, setProducts] = useState<Product[]>([]);
   const [homeCatalogSnapshot, setHomeCatalogSnapshot] = useState<Product[]>([]);
-  const [homeCategoryProducts, setHomeCategoryProducts] = useState<Product[]>([]);
   const [homeFeaturedProducts, setHomeFeaturedProducts] = useState<Product[] | null>(null);
   const [homeFeaturedHasMore, setHomeFeaturedHasMore] = useState(false);
   const [homeFeaturedLoadingMore, setHomeFeaturedLoadingMore] = useState(false);
@@ -2247,33 +2246,6 @@ export default function App() {
     [telegramUser?.id, authUser?.phone, registerOrderStateChanges],
   );
 
-  // The home category carousel needs a catalog-wide sample, not only the first
-  // 10 products loaded for the paginated storefront feed. Fetch one bounded
-  // snapshot so categories later in the catalog also have real product images.
-  useEffect(() => {
-    let cancelled = false;
-    const loadCategoryShowcase = async () => {
-      try {
-        const response = await fetch(`${API_URL}/api/products?limit=100&offset=0`, {
-          cache: "no-store",
-          headers: { Accept: "application/json" },
-        });
-        if (!response.ok) throw new Error(`Category showcase request failed: ${response.status}`);
-        const payload = await response.json();
-        if (!payload || payload.success !== true || !Array.isArray(payload.data)) {
-          throw new Error("Category showcase returned an invalid catalog response");
-        }
-        if (!cancelled) setHomeCategoryProducts(payload.data as Product[]);
-      } catch {
-        // Keep the existing first-page snapshot as a graceful fallback.
-      }
-    };
-    void loadCategoryShowcase();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
   useEffect(() => {
     loadProducts(false).catch(() => {});
     return () => {
@@ -2841,10 +2813,8 @@ export default function App() {
   const appliedCashback = useCashback ? maxCashbackDeduction : 0;
   const total = Math.max(0, payableBeforeCashback - appliedCashback);
   const homeShowcaseProducts = useMemo(
-    () => homeCategoryProducts.length > 0
-      ? homeCategoryProducts
-      : homeCatalogSnapshot.length > 0 ? homeCatalogSnapshot : products,
-    [homeCategoryProducts, homeCatalogSnapshot, products],
+    () => (homeCatalogSnapshot.length > 0 ? homeCatalogSnapshot : products),
+    [homeCatalogSnapshot, products],
   );
   const allCategories = useMemo(
     () => getSynchronizedCategories(homeShowcaseProducts),
