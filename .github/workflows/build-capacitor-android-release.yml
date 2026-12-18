@@ -75,6 +75,8 @@ jobs:
         run: npm install --no-audit --no-fund
 
       - name: Run tests and build web bundle
+        env:
+          REQUIRE_CATEGORY_RIBBON_MANIFEST: "1"
         run: |
           npm test
           npm run build
