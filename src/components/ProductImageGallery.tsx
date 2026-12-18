@@ -53,6 +53,20 @@ const formatImageUrl = (url: string) => {
   }
 };
 
+// Katalog kartalari uchun oldindan yuklash masofasi: tez tarmoqda uzoqroq,
+// sekin yoki traffic-saver tarmoqda qisqaroq (kanalni keraksiz band qilmaslik uchun).
+const getPreloadRootMargin = () => {
+  try {
+    const connection = (navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string };
+    }).connection;
+    const type = connection?.effectiveType;
+    if (connection?.saveData || type === "slow-2g" || type === "2g") return "300px 0px";
+    if (type === "3g") return "600px 0px";
+  } catch {}
+  return "900px 0px";
+};
+
 export const ProductImageGallery: FC<GalleryProps> = ({ product, detail = false, onOpen }) => {
   const [index, setIndex] = useState(0);
   const [dragX, setDragX] = useState(0);
@@ -93,7 +107,7 @@ export const ProductImageGallery: FC<GalleryProps> = ({ product, detail = false,
         setIsNearViewport(true);
         observer.disconnect();
       }
-    }, { rootMargin: "900px 0px" });
+    }, { rootMargin: getPreloadRootMargin() });
     observer.observe(target);
     return () => observer.disconnect();
   }, [detail, isNearViewport]);
@@ -226,6 +240,9 @@ export const ProductImageGallery: FC<GalleryProps> = ({ product, detail = false,
             const imageWidth = detail ? 800 : 400;
             const optimizedSrc = getResponsivePublicImageUrl(normalized, imageWidth as 400 | 800);
             const srcSet = getResponsivePublicImageSrcSet(normalized);
+            // Ko'rinib turgan rasm (slot 1) birinchi yuklanadi; qo'shni (prev/next) slaydlar
+            // katalog kartasida lazy + past ustuvorlik bilan yuklanadi.
+            const isVisibleSlot = slot === 1;
             return (
               <img
                 key={`${product.id}-${slot}-${url}`}
@@ -233,8 +250,8 @@ export const ProductImageGallery: FC<GalleryProps> = ({ product, detail = false,
                 srcSet={isNearViewport ? srcSet : undefined}
                 sizes={detail ? "(max-width: 768px) 100vw, 800px" : "(max-width: 768px) 50vw, 400px"}
                 alt={`${product.name} - rasm ${index + 1}`}
-                loading={detail || isNearViewport ? "eager" : "lazy"}
-                fetchPriority={detail ? "high" : "auto"}
+                loading={detail || (isNearViewport && isVisibleSlot) ? "eager" : "lazy"}
+                fetchPriority={detail ? "high" : isVisibleSlot ? "auto" : "low"}
                 decoding="async"
                 draggable={false}
                 onError={(event) => {
