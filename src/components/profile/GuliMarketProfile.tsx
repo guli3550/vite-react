@@ -11,7 +11,7 @@ import { PromosModal, DeliveryTermsModal } from "../ProfileExtraModals";
 import { FullscreenVideoAdModal } from "../videoAds/FullscreenVideoAdModal";
 import { SocialPromoSection } from "../socialPromo/SocialPromoSection";
 import "./GuliMarketProfile.css";
-import { resolvePublicMediaUrl } from "../../utils/resolvePublicMediaUrl";
+import { getCategoryRibbonImageUrl, resolvePublicMediaUrl } from "../../utils/resolvePublicMediaUrl";
 import { BUNDLED_PROFILE_PRODUCTS_MANIFEST } from "../../data/profileProductsManifest";
 
 interface GuliMarketProfileProps {
@@ -650,7 +650,10 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
               <>
                 <div className="brandProfileProductGrid">
                   {displayedProducts.slice(0, visibleProductCount).map((product) => {
-                    const imgUrl = product.image || resolvePublicMediaUrl(product.images?.[0] || "");
+                    const originalImgUrl = resolvePublicMediaUrl(product.image || product.images?.[0] || "");
+                    // 400px WebP is sufficient for compact 3-column and 2-column profile tiles.
+                    // Cloudflare caches the transformed variant; the original R2 object remains the fallback.
+                    const imgUrl = getCategoryRibbonImageUrl(originalImgUrl) || originalImgUrl;
                     const priceFormatted = product.price
                       ? product.price.toLocaleString("uz-UZ") + " so‘m"
                       : "";
@@ -671,7 +674,15 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
                           fetchPriority="low"
                           className="brandProfileProductImg"
                           onError={(e) => {
-                            (e.target as HTMLImageElement).src =
+                            const image = e.currentTarget;
+                            const fallbackStage = Number(image.dataset.fallbackStage || 0);
+                            if (fallbackStage === 0 && originalImgUrl && image.src !== originalImgUrl) {
+                              image.dataset.fallbackStage = "1";
+                              image.src = originalImgUrl;
+                              return;
+                            }
+                            image.dataset.fallbackStage = "2";
+                            image.src =
                               "https://images.unsplash.com/photo-1518049362265-d5b2a6467637?auto=format&fit=crop&w=400&q=80";
                           }}
                         />
