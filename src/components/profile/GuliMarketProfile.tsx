@@ -12,6 +12,7 @@ import { FullscreenVideoAdModal } from "../videoAds/FullscreenVideoAdModal";
 import { SocialPromoSection } from "../socialPromo/SocialPromoSection";
 import "./GuliMarketProfile.css";
 import { resolvePublicMediaUrl } from "../../utils/resolvePublicMediaUrl";
+import { BUNDLED_PROFILE_PRODUCTS_MANIFEST } from "../../data/profileProductsManifest";
 
 interface GuliMarketProfileProps {
   onBack: () => void;
@@ -66,7 +67,9 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
   const [videoAds, setVideoAds] = useState<VideoAd[]>([]);
   const [profileManifestProducts, setProfileManifestProducts] = useState<Array<{
     id: string; category: string; image: string; price: number; featured: boolean; sortOrder: number;
-  }> | null>(null);
+  }> | null>(() => Array.isArray(BUNDLED_PROFILE_PRODUCTS_MANIFEST.items)
+    ? [...BUNDLED_PROFILE_PRODUCTS_MANIFEST.items]
+    : null);
   const [selectedAdForModal, setSelectedAdForModal] = useState<VideoAd | null>(null);
 
   // Registered users count for real subscriber stat
