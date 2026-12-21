@@ -11,6 +11,8 @@ const { createClient } = require("@supabase/supabase-js");
 const { uploadMedia, getR2Storage, objectKey } = require("./r2StorageRuntime");
 const {
   buildCategoryRibbonManifest,
+  buildProfileProductsManifest,
+  PROFILE_PRODUCTS_MANIFEST_OBJECT_PATH,
   MANIFEST_BUCKET,
   MANIFEST_OBJECT_PATH,
 } = require("./categoryRibbonManifest");
@@ -49,12 +51,17 @@ async function publishManifest(reason) {
   if (error) throw error;
 
   const manifest = buildCategoryRibbonManifest(data || []);
-  const body = Buffer.from(JSON.stringify(manifest), "utf8");
-  await uploadMedia(MANIFEST_BUCKET, MANIFEST_OBJECT_PATH, body, {
+  const profileManifest = buildProfileProductsManifest(data || []);
+  const cacheOptions = {
     contentType: "application/json; charset=utf-8",
     cacheControl: "public, max-age=300, stale-while-revalidate=600",
-  });
+  };
+  await Promise.all([
+    uploadMedia(MANIFEST_BUCKET, MANIFEST_OBJECT_PATH, Buffer.from(JSON.stringify(manifest), "utf8"), cacheOptions),
+    uploadMedia(MANIFEST_BUCKET, PROFILE_PRODUCTS_MANIFEST_OBJECT_PATH, Buffer.from(JSON.stringify(profileManifest), "utf8"), cacheOptions),
+  ]);
   console.log("[category-ribbon] manifest yangilandi (" + reason + "): " + manifest.items.length + " ta mahsulot");
+  console.log("[profile-products] R2 manifest yangilandi (" + reason + "): " + profileManifest.items.length + " ta faol mahsulot");
 }
 
 async function runPublish(reason) {
@@ -107,9 +114,17 @@ if (ENABLED) {
   const bootTimer = setTimeout(async () => {
     try {
       const storage = getR2Storage(MANIFEST_BUCKET);
-      const url = storage.publicObjectUrl(objectKey(MANIFEST_BUCKET, MANIFEST_OBJECT_PATH));
-      const response = await fetch(url, { method: "HEAD" });
-      if (response.status === 404) await runPublish("boot-missing");
+      const categoryUrl = storage.publicObjectUrl(objectKey(MANIFEST_BUCKET, MANIFEST_OBJECT_PATH));
+      const profileUrl = storage.publicObjectUrl(objectKey(MANIFEST_BUCKET, PROFILE_PRODUCTS_MANIFEST_OBJECT_PATH));
+      const [categoryResponse, profileResponse] = await Promise.all([
+        fetch(categoryUrl, { method: "HEAD" }),
+        fetch(profileUrl, { method: "HEAD" }),
+      ]);
+      // The profile manifest may be missing even when the older category
+      // manifest already exists. Publish both if either public object is absent.
+      if (categoryResponse.status === 404 || profileResponse.status === 404) {
+        await runPublish("boot-missing");
+      }
     } catch (error) {
       console.warn("[category-ribbon] boot tekshiruvi o'tkazib yuborildi:", error && error.message ? error.message : error);
     }

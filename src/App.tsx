@@ -1525,10 +1525,7 @@ export default function App() {
         try {
           tg()?.HapticFeedback?.impactOccurred?.("light");
         } catch {}
-        setSelectedProduct(nextMatch.product);
-        setSelectedSize(nextMatch.product.sizes?.[0] || "");
-        setSelectedColor(nextMatch.product.colors?.[0] || "");
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        void openBrandQueueProduct(nextMatch.product);
       }
       return;
     }
@@ -2718,6 +2715,40 @@ export default function App() {
     search,
     selectedProduct,
   ]);
+  // Profile navigation queue contains lightweight R2 manifest snapshots.
+  // Hydrate each adjacent item before rendering its detail page.
+  const openBrandQueueProduct = async (item: Product) => {
+    try {
+      const response = await fetch(`/api/products/${encodeURIComponent(String(item.id))}`, {
+        headers: { Accept: "application/json" },
+      });
+      if (response.ok) {
+        const payload = await response.json();
+        if (payload?.success && payload.data) {
+          const fullProduct = payload.data as Product;
+          setSelectedProduct(fullProduct);
+          setSelectedSize(fullProduct.sizes?.[0] || "");
+          setSelectedColor(fullProduct.colors?.[0] || "");
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          return;
+        }
+      }
+    } catch (error) {
+      console.warn("[GuliProfile] Adjacent product detail fetch failed:", error);
+    }
+
+    // If the catalog already has the full record, use it as a safe fallback.
+    const cachedProduct = products.find((product) => String(product.id) === String(item.id));
+    if (cachedProduct) {
+      setSelectedProduct(cachedProduct);
+      setSelectedSize(cachedProduct.sizes?.[0] || "");
+      setSelectedColor(cachedProduct.colors?.[0] || "");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    showToast("Mahsulot ma’lumotlarini yuklab bo‘lmadi. Qayta urinib ko‘ring.");
+  };
+
   const openProduct = (product: Product, from: Page = page, queue?: Product[]) => {
     // When another recommendation is opened from an already-open product page,
     // the page key does not change; reset the document scroll explicitly.
@@ -5238,10 +5269,7 @@ export default function App() {
                     onClick={() => {
                       const prev = brandProfileProductQueue[brandQueueIdx - 1];
                       if (prev) {
-                        setSelectedProduct(prev);
-                        setSelectedSize(prev.sizes?.[0] || "");
-                        setSelectedColor(prev.colors?.[0] || "");
-                        window.scrollTo({ top: 0, behavior: "smooth" });
+                        void openBrandQueueProduct(prev);
                       }
                     }}
                     aria-label="Oldingi tavar"
@@ -5258,10 +5286,7 @@ export default function App() {
                     onClick={() => {
                       const next = brandProfileProductQueue[brandQueueIdx + 1];
                       if (next) {
-                        setSelectedProduct(next);
-                        setSelectedSize(next.sizes?.[0] || "");
-                        setSelectedColor(next.colors?.[0] || "");
-                        window.scrollTo({ top: 0, behavior: "smooth" });
+                        void openBrandQueueProduct(next);
                       }
                     }}
                     aria-label="Keyingi tavar"

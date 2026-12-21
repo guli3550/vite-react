@@ -109,8 +109,45 @@ function buildCategoryRibbonManifest(rows, options = {}) {
   return { version: 1, generatedAt: now.toISOString(), items };
 }
 
+
+const PROFILE_PRODUCTS_MANIFEST_OBJECT_PATH = "manifests/profile-products.v1.json";
+
+/**
+ * Lightweight public profile feed. Only the fields needed to paint product
+ * tiles are included; full product details are fetched by ID after a click.
+ */
+function buildProfileProductsManifest(rows, options = {}) {
+  const now = options.now instanceof Date ? options.now : new Date();
+  const sorted = (Array.isArray(rows) ? rows : [])
+    .filter((row) => row && row.id != null && row.active !== false)
+    .slice()
+    .sort((a, b) => timeOf(b.created_at) - timeOf(a.created_at));
+
+  const seen = new Set();
+  const items = [];
+  for (const row of sorted) {
+    const id = String(row.id);
+    if (seen.has(id)) continue;
+    const images = toArray(row.images).map(toMediaUrl).filter(Boolean);
+    const image = toMediaUrl(row.image) || images[0] || "";
+    if (!image) continue;
+    seen.add(id);
+    items.push({
+      id,
+      category: String(row.category || ""),
+      image,
+      price: Number(row.price || 0),
+      featured: Boolean(row.featured),
+      sortOrder: Number(row.sort_order || 0),
+    });
+  }
+  return { version: 1, generatedAt: now.toISOString(), items };
+}
+
 module.exports = {
   buildCategoryRibbonManifest,
+  buildProfileProductsManifest,
+  PROFILE_PRODUCTS_MANIFEST_OBJECT_PATH,
   toMediaUrl,
   canonicalCategory,
   MANIFEST_BUCKET,
