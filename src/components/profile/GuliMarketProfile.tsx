@@ -228,7 +228,9 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
   const manifestProductRows = useMemo(() => {
     if (!profileManifestProducts) return null;
     return profileManifestProducts.map((item) => ({
-      id: Number(item.id),
+      // Preserve the database ID exactly. Supabase IDs may be UUID strings;
+      // Number(UUID) becomes NaN and breaks the product-detail request.
+      id: item.id as unknown as number,
       name: "",
       category: item.category,
       price: Number(item.price || 0),
@@ -268,7 +270,12 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
       console.warn("[GuliProfile] Product detail fetch failed; using local snapshot:", error);
     }
     const existing = products.find((item) => String(item.id) === String(product.id));
-    onOpenProduct(existing || product, list);
+    if (existing) {
+      onOpenProduct(existing, list);
+      return;
+    }
+    // Do not open the image-only manifest snapshot as if it were a real detail page.
+    onShowToast("Mahsulot ma’lumotlarini yuklab bo‘lmadi. Internetni tekshirib qayta urinib ko‘ring.");
   };
 
   // Filtered products for Tovarlar tab
