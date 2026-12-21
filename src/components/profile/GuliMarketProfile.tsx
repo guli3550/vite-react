@@ -30,66 +30,23 @@ const FOLLOW_STORAGE_KEY = "guli_market_followed";
 
 const ReelProfileCover: React.FC<{ reel: ReelItem }> = ({ reel }) => {
   const [posterFailed, setPosterFailed] = useState(false);
-  const [shouldLoadVideo, setShouldLoadVideo] = useState(false);
-  const coverRef = useRef<HTMLDivElement>(null);
   const posterUrl = reel.posterUrl ? resolvePublicMediaUrl(reel.posterUrl) : "";
-  const videoUrl = resolvePublicMediaUrl(reel.videoUrl);
 
-  // Only fetch/decode a fallback video when its tile is near the viewport.
-  // This prevents dozens of metadata requests and decoders opening at once.
-  useEffect(() => {
-    if (posterUrl && !posterFailed) return;
-    const node = coverRef.current;
-    if (!node) return;
-
-    if (typeof IntersectionObserver === "undefined") {
-      setShouldLoadVideo(true);
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setShouldLoadVideo(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: "320px 0px", threshold: 0.01 }
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [posterUrl, posterFailed]);
+  // Profile tiles are image-only: never create video elements or video decoders here.
+  if (!posterUrl || posterFailed) {
+    return <div className="brandProfileReelCoverPlaceholder" aria-hidden="true" />;
+  }
 
   return (
-    <div ref={coverRef} className="brandProfileReelCover">
-      {posterUrl && !posterFailed ? (
-        <img
-          src={posterUrl}
-          alt={reel.caption}
-          loading="lazy"
-          decoding="async"
-          className="brandProfileReelPoster"
-          onError={() => setPosterFailed(true)}
-        />
-      ) : shouldLoadVideo ? (
-        <video
-          src={videoUrl}
-          className="brandProfileReelPoster"
-          muted
-          playsInline
-          preload="metadata"
-          aria-label={reel.caption || "Reels video muqovasi"}
-          onLoadedMetadata={(event) => {
-            const video = event.currentTarget;
-            if (Number.isFinite(video.duration) && video.duration > 0) {
-              try { video.currentTime = Math.min(0.1, video.duration / 2); } catch {}
-            }
-          }}
-        />
-      ) : (
-        <div className="brandProfileReelCoverPlaceholder" aria-hidden="true" />
-      )}
-    </div>
+    <img
+      src={posterUrl}
+      alt={reel.caption}
+      loading="lazy"
+      decoding="async"
+      fetchPriority="low"
+      className="brandProfileReelPoster"
+      onError={() => setPosterFailed(true)}
+    />
   );
 };
 
