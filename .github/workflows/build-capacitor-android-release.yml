@@ -5,6 +5,7 @@ on:
     branches:
       - apk/v1.3.3-production-sync-2026-12-18
       - apk/v1.3.5-category-ribbon-bundled-2026-12-18
+      - apk/v1.3.6-production-sync-2026-12-21
       - release/android-capacitor-2026-12-06
   workflow_dispatch:
     inputs:
@@ -31,8 +32,8 @@ jobs:
   build-android:
     runs-on: ubuntu-latest
     env:
-      VERSION: ${{ github.event.inputs.version || (github.ref_name == 'apk/v1.3.5-category-ribbon-bundled-2026-12-18' && '1.3.5') || '1.3.3' }}
-      VERSION_CODE: ${{ github.event.inputs.version_code || (github.ref_name == 'apk/v1.3.5-category-ribbon-bundled-2026-12-18' && '18') || '16' }}
+      VERSION: ${{ github.event.inputs.version || (github.ref_name == 'apk/v1.3.6-production-sync-2026-12-21' && '1.3.6') || (github.ref_name == 'apk/v1.3.5-category-ribbon-bundled-2026-12-18' && '1.3.5') || '1.3.3' }}
+      VERSION_CODE: ${{ github.event.inputs.version_code || (github.ref_name == 'apk/v1.3.6-production-sync-2026-12-21' && '19') || (github.ref_name == 'apk/v1.3.5-category-ribbon-bundled-2026-12-18' && '18') || '16' }}
     timeout-minutes: 45
     steps:
       - name: Checkout latest release branch
@@ -156,7 +157,7 @@ jobs:
           retention-days: 30
 
       - name: Publish public GitHub Release
-        if: ${{ (github.event_name == 'push' && github.ref_name != 'apk/v1.3.5-category-ribbon-bundled-2026-12-18') || (github.event_name == 'workflow_dispatch' && inputs.publish_release) }}
+        if: ${{ (github.event_name == 'push' && github.ref_name != 'apk/v1.3.5-category-ribbon-bundled-2026-12-18' && github.ref_name != 'apk/v1.3.6-production-sync-2026-12-21') || (github.event_name == 'workflow_dispatch' && inputs.publish_release) }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-v${{ env.VERSION }}
