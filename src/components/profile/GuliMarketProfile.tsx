@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import type { Product } from "../ProductImageGallery";
 import type { ReelItem } from "../../types/reels";
 import type { VideoAd } from "../../types/videoAd";
@@ -30,38 +30,66 @@ const FOLLOW_STORAGE_KEY = "guli_market_followed";
 
 const ReelProfileCover: React.FC<{ reel: ReelItem }> = ({ reel }) => {
   const [posterFailed, setPosterFailed] = useState(false);
+  const [shouldLoadVideo, setShouldLoadVideo] = useState(false);
+  const coverRef = useRef<HTMLDivElement>(null);
   const posterUrl = reel.posterUrl ? resolvePublicMediaUrl(reel.posterUrl) : "";
+  const videoUrl = resolvePublicMediaUrl(reel.videoUrl);
 
-  // If the admin did not upload a poster (or it cannot be loaded), let the
-  // browser decode the actual video and display its first frame in the grid.
-  if (posterUrl && !posterFailed) {
-    return (
-      <img
-        src={posterUrl}
-        alt={reel.caption}
-        loading="lazy"
-        className="brandProfileReelPoster"
-        onError={() => setPosterFailed(true)}
-      />
+  // Only fetch/decode a fallback video when its tile is near the viewport.
+  // This prevents dozens of metadata requests and decoders opening at once.
+  useEffect(() => {
+    if (posterUrl && !posterFailed) return;
+    const node = coverRef.current;
+    if (!node) return;
+
+    if (typeof IntersectionObserver === "undefined") {
+      setShouldLoadVideo(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShouldLoadVideo(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "320px 0px", threshold: 0.01 }
     );
-  }
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [posterUrl, posterFailed]);
 
   return (
-    <video
-      src={resolvePublicMediaUrl(reel.videoUrl)}
-      className="brandProfileReelPoster"
-      muted
-      playsInline
-      preload="metadata"
-      aria-label={reel.caption || "Reels video muqovasi"}
-      onLoadedMetadata={(event) => {
-        const video = event.currentTarget;
-        // Decode a frame just after the beginning without starting playback.
-        if (Number.isFinite(video.duration) && video.duration > 0) {
-          try { video.currentTime = Math.min(0.1, video.duration / 2); } catch {}
-        }
-      }}
-    />
+    <div ref={coverRef} className="brandProfileReelCover">
+      {posterUrl && !posterFailed ? (
+        <img
+          src={posterUrl}
+          alt={reel.caption}
+          loading="lazy"
+          decoding="async"
+          className="brandProfileReelPoster"
+          onError={() => setPosterFailed(true)}
+        />
+      ) : shouldLoadVideo ? (
+        <video
+          src={videoUrl}
+          className="brandProfileReelPoster"
+          muted
+          playsInline
+          preload="metadata"
+          aria-label={reel.caption || "Reels video muqovasi"}
+          onLoadedMetadata={(event) => {
+            const video = event.currentTarget;
+            if (Number.isFinite(video.duration) && video.duration > 0) {
+              try { video.currentTime = Math.min(0.1, video.duration / 2); } catch {}
+            }
+          }}
+        />
+      ) : (
+        <div className="brandProfileReelCoverPlaceholder" aria-hidden="true" />
+      )}
+    </div>
   );
 };
 
