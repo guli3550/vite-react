@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import type { Product } from "../ProductImageGallery";
 import type { ReelItem } from "../../types/reels";
 import type { VideoAd } from "../../types/videoAd";
