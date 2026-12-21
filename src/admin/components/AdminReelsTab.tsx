@@ -80,6 +80,8 @@ export const AdminReelsTab: React.FC<AdminReelsTabProps> = ({ notify }) => {
   const [previewReel, setPreviewReel] = useState<ReelItem | null>(null);
   const [deleteCandidate, setDeleteCandidate] = useState<ReelItem | null>(null);
   const [isSavingReel, setIsSavingReel] = useState(false);
+  const [isBackfillingCovers, setIsBackfillingCovers] = useState(false);
+  const [coverBackfillProgress, setCoverBackfillProgress] = useState("");
 
   // Instagram Auto Fetch State
   const [isAutoFetchingInsta, setIsAutoFetchingInsta] = useState(false);
@@ -302,6 +304,42 @@ export const AdminReelsTab: React.FC<AdminReelsTabProps> = ({ notify }) => {
     }
   };
 
+  // One-time admin migration for older Reels that do not yet have an R2 poster.
+  // Runs sequentially to avoid opening many video decoders or saturating the device.
+  const handleBackfillMissingCovers = async () => {
+    const missing = reels.filter((reel) => reel.videoUrl && !reel.posterUrl?.trim());
+    if (!missing.length) {
+      notify("✓ Barcha Reels muqovalari mavjud");
+      return;
+    }
+    setIsBackfillingCovers(true);
+    let completed = 0;
+    let failed = 0;
+    try {
+      for (const reel of missing) {
+        setCoverBackfillProgress(`${completed + failed + 1}/${missing.length}`);
+        try {
+          const posterFile = await createReelPosterFile(reel.videoUrl);
+          const posterUrl = await uploadReelMedia(posterFile);
+          const saved = await saveServerReel({ ...reel, posterUrl }, true);
+          setReels((current) => {
+            const updated = current.map((item) => item.id === reel.id ? { ...item, ...saved } : item);
+            saveReelsToStorage(updated);
+            return updated;
+          });
+          completed += 1;
+        } catch (error) {
+          failed += 1;
+          console.warn("[Admin Reels] Existing poster migration failed for", reel.id, error);
+        }
+      }
+      notify(`Muqova migratsiyasi yakunlandi: ${completed} ta yaratildi, ${failed} tasida xatolik.`);
+    } finally {
+      setIsBackfillingCovers(false);
+      setCoverBackfillProgress("");
+    }
+  };
+
   const handleCoverFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -495,6 +533,24 @@ export const AdminReelsTab: React.FC<AdminReelsTabProps> = ({ notify }) => {
         </div>
 
         <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+          <button
+            type="button"
+            onClick={handleBackfillMissingCovers}
+            disabled={isBackfillingCovers}
+            style={{
+              padding: "10px 16px",
+              background: "#ffffff",
+              color: "#6e5d64",
+              border: "1px solid #ebd4db",
+              borderRadius: "12px",
+              fontSize: "13px",
+              fontWeight: 700,
+              cursor: isBackfillingCovers ? "wait" : "pointer",
+              opacity: isBackfillingCovers ? 0.7 : 1,
+            }}
+          >
+            {isBackfillingCovers ? `⏳ Muqovalar ${coverBackfillProgress}` : "🖼️ Eski muqovalarni yaratish"}
+          </button>
           <button
             type="button"
             onClick={handleResetDemoData}
