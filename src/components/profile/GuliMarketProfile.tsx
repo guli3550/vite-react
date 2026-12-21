@@ -28,6 +28,28 @@ interface GuliMarketProfileProps {
 
 const FOLLOW_STORAGE_KEY = "guli_market_followed";
 
+const ReelProfileCover: React.FC<{ reel: ReelItem }> = ({ reel }) => {
+  const [posterFailed, setPosterFailed] = useState(false);
+  const posterUrl = reel.posterUrl ? resolvePublicMediaUrl(reel.posterUrl) : "";
+
+  // Profile tiles are image-only: never create video elements or video decoders here.
+  if (!posterUrl || posterFailed) {
+    return <div className="brandProfileReelCoverPlaceholder" aria-hidden="true" />;
+  }
+
+  return (
+    <img
+      src={posterUrl}
+      alt={reel.caption}
+      loading="lazy"
+      decoding="async"
+      fetchPriority="low"
+      className="brandProfileReelPoster"
+      onError={() => setPosterFailed(true)}
+    />
+  );
+};
+
 export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
   onBack,
   products,
@@ -619,16 +641,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
                       onClick={() => onSelectReel(reel.id)}
                       aria-label={reel.caption || "Guli Market Reels videosi"}
                     >
-                      <img
-                        src={resolvePublicMediaUrl(reel.posterUrl)}
-                        alt={reel.caption}
-                        loading="lazy"
-                        className="brandProfileReelPoster"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src =
-                            "https://images.unsplash.com/photo-1518049362265-d5b2a6467637?auto=format&fit=crop&w=400&q=80";
-                        }}
-                      />
+                      <ReelProfileCover reel={reel} />
                       <div className="brandProfileReelOverlay">
                         <div className="brandProfileReelTopIcon">
                           <svg
