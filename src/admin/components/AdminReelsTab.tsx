@@ -9,6 +9,62 @@ import {
   fetchInstagramReelData,
 } from "../../utils/instagramFetcher";
 
+
+// Create a small WebP poster from a video without uploading/decoding it in the customer grid.
+async function createReelPosterFile(source: string, isLocalFile = false): Promise<File> {
+  const video = document.createElement("video");
+  const objectUrl = isLocalFile ? source : "";
+  video.muted = true;
+  video.playsInline = true;
+  video.preload = "auto";
+  if (!isLocalFile) video.crossOrigin = "anonymous";
+
+  const cleanup = () => {
+    video.removeAttribute("src");
+    video.load();
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+  };
+
+  try {
+    const blob = await new Promise<Blob>((resolve, reject) => {
+      const timeout = window.setTimeout(() => reject(new Error("Video muqovasi yaratish vaqti tugadi")), 20000);
+      const fail = () => { window.clearTimeout(timeout); reject(new Error("Videodan muqova kadrini olib bo‘lmadi")); };
+      video.onerror = fail;
+      video.onloadedmetadata = () => {
+        const duration = Number.isFinite(video.duration) ? video.duration : 0;
+        if (duration <= 0) return fail();
+        try { video.currentTime = Math.min(0.35, Math.max(0.05, duration * 0.05)); }
+        catch { fail(); }
+      };
+      video.onseeked = () => {
+        try {
+          const maxDimension = 720;
+          const scale = Math.min(1, maxDimension / Math.max(video.videoWidth, video.videoHeight));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+          canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+          const context = canvas.getContext("2d");
+          if (!context) throw new Error("Canvas ochilmadi");
+          context.drawImage(video, 0, 0, canvas.width, canvas.height);
+          canvas.toBlob((result) => {
+            window.clearTimeout(timeout);
+            if (result && result.type === "image/webp") resolve(result);
+            else reject(new Error("WebP muqova yaratilmadi"));
+          }, "image/webp", 0.78);
+        } catch (error) {
+          window.clearTimeout(timeout);
+          reject(error instanceof Error ? error : new Error("Video kadrini o‘qib bo‘lmadi"));
+        }
+      };
+      video.src = source;
+      video.load();
+    });
+    return new File([blob], "reel-cover-" + Date.now() + ".webp", { type: "image/webp" });
+  } finally {
+    cleanup();
+  }
+}
+
 interface AdminReelsTabProps {
   notify: (msg: string) => void;
 }
@@ -217,10 +273,24 @@ export const AdminReelsTab: React.FC<AdminReelsTabProps> = ({ notify }) => {
     setIsVideoUploading(true);
     try {
       const url = await uploadReelMedia(file);
-      if (!url?.trim()) throw new Error("Storage video URL qaytarmadi. Qayta yuklang yoki URL kiriting.");
+      if (!url?.trim()) throw new Error("Cloudflare R2 video URL qaytarmadi. Qayta yuklang yoki URL kiriting.");
       setFormData((prev) => ({ ...prev, videoUrl: url.trim() }));
       setVideoUploadError("");
-      notify(`✓ "${file.name}" video Storage’ga yuklandi`);
+      notify(`✓ "${file.name}" video Cloudflare R2 ga yuklandi. Muqova tayyorlanmoqda...`);
+
+      // Automatically create and upload the poster to the same R2 media pipeline.
+      try {
+        const localUrl = URL.createObjectURL(file);
+        let posterFile: File;
+        try { posterFile = await createReelPosterFile(localUrl, true); }
+        finally { URL.revokeObjectURL(localUrl); }
+        const posterUrl = await uploadReelMedia(posterFile);
+        setFormData((prev) => ({ ...prev, posterUrl }));
+        notify("✓ Video va WebP muqova Cloudflare R2 ga yuklandi");
+      } catch (posterError) {
+        console.warn("[Admin Reels] Automatic poster generation failed:", posterError);
+        notify("⚠️ Video R2 ga yuklandi, lekin muqova avtomatik yaratilmadi. Alohida muqova yuklashingiz mumkin.");
+      }
     } catch (error) {
       console.error("[Admin Reels] Video upload error:", error);
       const message = error instanceof Error ? error.message : "Video yuklanmadi";
