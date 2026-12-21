@@ -5635,7 +5635,9 @@ export default function App() {
               const target = previousPage && previousPage !== "brand_profile" ? previousPage : "reels";
               go(target);
             }}
-            products={products}
+            // The profile must use the unfiltered home catalog snapshot, not the
+            // currently selected/paginated catalog category (e.g. Pijama).
+            products={homeCatalogSnapshot.length > 0 ? homeCatalogSnapshot : products}
             onOpenProduct={(prod, list) => openProduct(prod, "brand_profile", list)}
             onNavigateToCatalog={(cat) => {
               if (cat) setSelectedCategory(cat);
