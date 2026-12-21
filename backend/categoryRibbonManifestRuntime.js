@@ -114,9 +114,17 @@ if (ENABLED) {
   const bootTimer = setTimeout(async () => {
     try {
       const storage = getR2Storage(MANIFEST_BUCKET);
-      const url = storage.publicObjectUrl(objectKey(MANIFEST_BUCKET, MANIFEST_OBJECT_PATH));
-      const response = await fetch(url, { method: "HEAD" });
-      if (response.status === 404) await runPublish("boot-missing");
+      const categoryUrl = storage.publicObjectUrl(objectKey(MANIFEST_BUCKET, MANIFEST_OBJECT_PATH));
+      const profileUrl = storage.publicObjectUrl(objectKey(MANIFEST_BUCKET, PROFILE_PRODUCTS_MANIFEST_OBJECT_PATH));
+      const [categoryResponse, profileResponse] = await Promise.all([
+        fetch(categoryUrl, { method: "HEAD" }),
+        fetch(profileUrl, { method: "HEAD" }),
+      ]);
+      // The profile manifest may be missing even when the older category
+      // manifest already exists. Publish both if either public object is absent.
+      if (categoryResponse.status === 404 || profileResponse.status === 404) {
+        await runPublish("boot-missing");
+      }
     } catch (error) {
       console.warn("[category-ribbon] boot tekshiruvi o'tkazib yuborildi:", error && error.message ? error.message : error);
     }
