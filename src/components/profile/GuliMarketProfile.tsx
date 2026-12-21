@@ -28,6 +28,43 @@ interface GuliMarketProfileProps {
 
 const FOLLOW_STORAGE_KEY = "guli_market_followed";
 
+const ReelProfileCover: React.FC<{ reel: ReelItem }> = ({ reel }) => {
+  const [posterFailed, setPosterFailed] = useState(false);
+  const posterUrl = reel.posterUrl ? resolvePublicMediaUrl(reel.posterUrl) : "";
+
+  // If the admin did not upload a poster (or it cannot be loaded), let the
+  // browser decode the actual video and display its first frame in the grid.
+  if (posterUrl && !posterFailed) {
+    return (
+      <img
+        src={posterUrl}
+        alt={reel.caption}
+        loading="lazy"
+        className="brandProfileReelPoster"
+        onError={() => setPosterFailed(true)}
+      />
+    );
+  }
+
+  return (
+    <video
+      src={resolvePublicMediaUrl(reel.videoUrl)}
+      className="brandProfileReelPoster"
+      muted
+      playsInline
+      preload="metadata"
+      aria-label={reel.caption || "Reels video muqovasi"}
+      onLoadedMetadata={(event) => {
+        const video = event.currentTarget;
+        // Decode a frame just after the beginning without starting playback.
+        if (Number.isFinite(video.duration) && video.duration > 0) {
+          try { video.currentTime = Math.min(0.1, video.duration / 2); } catch {}
+        }
+      }}
+    />
+  );
+};
+
 export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
   onBack,
   products,
@@ -619,16 +656,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
                       onClick={() => onSelectReel(reel.id)}
                       aria-label={reel.caption || "Guli Market Reels videosi"}
                     >
-                      <img
-                        src={resolvePublicMediaUrl(reel.posterUrl)}
-                        alt={reel.caption}
-                        loading="lazy"
-                        className="brandProfileReelPoster"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src =
-                            "https://images.unsplash.com/photo-1518049362265-d5b2a6467637?auto=format&fit=crop&w=400&q=80";
-                        }}
-                      />
+                      <ReelProfileCover reel={reel} />
                       <div className="brandProfileReelOverlay">
                         <div className="brandProfileReelTopIcon">
                           <svg
