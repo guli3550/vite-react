@@ -13,6 +13,7 @@ import { SocialPromoSection } from "../socialPromo/SocialPromoSection";
 import "./GuliMarketProfile.css";
 import { getCategoryRibbonImageUrl, resolvePublicMediaUrl } from "../../utils/resolvePublicMediaUrl";
 import { BUNDLED_PROFILE_PRODUCTS_MANIFEST } from "../../data/profileProductsManifest";
+import { buildApiUrl } from "../../lib/apiOrigin";
 
 interface GuliMarketProfileProps {
   onBack: () => void;
@@ -84,7 +85,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
 
   // Fetch real registered users count from system
   useEffect(() => {
-    fetch("/api/registered-users-count")
+    fetch(buildApiUrl("/api/registered-users-count"), { headers: { Accept: "application/json" }, cache: "no-store" })
       .then((r) => r.json())
       .then((j) => {
         if (j.success && typeof j.count === "number") {
@@ -182,7 +183,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
     } catch {}
 
     // Also fetch fresh active video ads
-    fetch("/api/video-ads?placement=all")
+    fetch(buildApiUrl("/api/video-ads?placement=all"), { headers: { Accept: "application/json" } })
       .then((r) => r.json())
       .then((j) => {
         if (j.success && Array.isArray(j.data)) {
