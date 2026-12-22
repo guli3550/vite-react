@@ -69,8 +69,35 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
   // Instagram-style horizontal album: neighboring tabs follow the finger and snap into place.
   const tabSwipeStartRef = useRef<{ x: number; y: number } | null>(null);
   const [tabDragOffset, setTabDragOffset] = useState(0);
+  const [profileBackDragOffset, setProfileBackDragOffset] = useState(0);
+  const [isLeavingProfile, setIsLeavingProfile] = useState(false);
   const profileTabs = ["tovarlar", "reels", "reklamalar"] as const;
   const activeTabIndex = profileTabs.indexOf(activeTab);
+
+  // Remember each feed's own vertical position so switching tabs never inherits another feed's scroll.
+  const tabScrollPositionsRef = useRef<Record<(typeof profileTabs)[number], number>>({
+    tovarlar: 0,
+    reels: 0,
+    reklamalar: 0,
+  });
+  const previousActiveTabRef = useRef(activeTab);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      tabScrollPositionsRef.current[activeTab] = window.scrollY;
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [activeTab]);
+
+  useEffect(() => {
+    const previousTab = previousActiveTabRef.current;
+    if (previousTab === activeTab) return;
+    tabScrollPositionsRef.current[previousTab] = window.scrollY;
+    previousActiveTabRef.current = activeTab;
+    const targetY = tabScrollPositionsRef.current[activeTab] || 0;
+    requestAnimationFrame(() => window.scrollTo({ top: targetY, behavior: "instant" }));
+  }, [activeTab]);
 
   const handleTabSwipeStart = (event: React.TouchEvent<HTMLDivElement>) => {
     const touch = event.touches[0];
@@ -86,9 +113,15 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
     const deltaX = touch.clientX - start.x;
     const deltaY = touch.clientY - start.y;
     if (Math.abs(deltaX) > Math.abs(deltaY) * 1.15) {
-      // Add gentle resistance at the first and last page instead of exposing blank space.
-      const atEdge = (activeTabIndex === 0 && deltaX > 0) ||
-        (activeTabIndex === profileTabs.length - 1 && deltaX < 0);
+      // On the first tab, drag the entire profile toward its actual previous page.
+      if (activeTabIndex === 0 && deltaX > 0) {
+        setTabDragOffset(0);
+        setProfileBackDragOffset(deltaX * 0.72);
+        return;
+      }
+      setProfileBackDragOffset(0);
+      // Add gentle resistance at the final tab instead of exposing blank space.
+      const atEdge = activeTabIndex === profileTabs.length - 1 && deltaX < 0;
       setTabDragOffset(atEdge ? deltaX * 0.28 : deltaX);
     }
   };
@@ -104,12 +137,20 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
     const deltaX = touch.clientX - start.x;
     const deltaY = touch.clientY - start.y;
     if (Math.abs(deltaX) >= 56 && Math.abs(deltaX) > Math.abs(deltaY) * 1.15) {
+      if (activeTabIndex === 0 && deltaX > 0) {
+        setIsLeavingProfile(true);
+        setProfileBackDragOffset(window.innerWidth);
+        window.setTimeout(() => onBack(), 240);
+        setTabDragOffset(0);
+        return;
+      }
       const nextIndex = deltaX < 0
         ? Math.min(profileTabs.length - 1, activeTabIndex + 1)
         : Math.max(0, activeTabIndex - 1);
       setActiveTab(profileTabs[nextIndex]);
     }
     setTabDragOffset(0);
+    setProfileBackDragOffset(0);
   };
   const [reels, setReels] = useState<ReelItem[]>([]);
   const [videoAds, setVideoAds] = useState<VideoAd[]>([]);
@@ -417,7 +458,14 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
   };
 
   return (
-    <main className="brandProfileContainer" aria-label="Guli Market rasmiy profili">
+    <main
+      className="brandProfileContainer"
+      aria-label="Guli Market rasmiy profili"
+      style={{
+        transform: profileBackDragOffset > 0 || isLeavingProfile ? `translate3d(${profileBackDragOffset}px, 0, 0)` : undefined,
+        transition: isLeavingProfile ? "transform 240ms cubic-bezier(0.22, 0.61, 0.36, 1)" : profileBackDragOffset === 0 ? "transform 220ms ease-out" : "none",
+      }}
+    >
       {/* 1. Sticky Instagram Top Bar */}
       <header className="brandProfileTopBar">
         <button
@@ -695,7 +743,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
         onTouchStart={handleTabSwipeStart}
         onTouchMove={handleTabSwipeMove}
         onTouchEnd={handleTabSwipeEnd}
-        onTouchCancel={() => { tabSwipeStartRef.current = null; setTabDragOffset(0); }}
+        onTouchCancel={() => { tabSwipeStartRef.current = null; setTabDragOffset(0); setProfileBackDragOffset(0); }}
       >
         <div
           className="brandProfileTabTrack"
