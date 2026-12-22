@@ -232,22 +232,6 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
   const [visibleProductCount, setVisibleProductCount] = useState<number>(24);
   const productLoadSentinelRef = useRef<HTMLDivElement | null>(null);
 
-  // Automatically append the next product batch before the shopper reaches the end.
-  useEffect(() => {
-    if (activeTab !== "tovarlar" || visibleProductCount >= displayedProducts.length) return;
-    const sentinel = productLoadSentinelRef.current;
-    if (!sentinel || typeof IntersectionObserver === "undefined") return;
-
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) {
-        setVisibleProductCount((count) => Math.min(count + 24, displayedProducts.length));
-      }
-    }, { root: null, rootMargin: "1200px 0px", threshold: 0 });
-
-    observer.observe(sentinel);
-    return () => observer.disconnect();
-  }, [activeTab, visibleProductCount, displayedProducts.length, selectedHighlightCategory]);
-
   // Modals for highlights
   const [isPromosOpen, setIsPromosOpen] = useState(false);
   const [isDeliveryOpen, setIsDeliveryOpen] = useState(false);
@@ -454,6 +438,22 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
       return cat.includes(target) || target.includes(cat);
     });
   }, [activeProducts, selectedHighlightCategory]);
+
+  // Automatically append the next product batch before the shopper reaches the end.
+  useEffect(() => {
+    if (activeTab !== "tovarlar" || visibleProductCount >= displayedProducts.length) return;
+    const sentinel = productLoadSentinelRef.current;
+    if (!sentinel || typeof IntersectionObserver === "undefined") return;
+
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setVisibleProductCount((count) => Math.min(count + 24, displayedProducts.length));
+      }
+    }, { root: null, rootMargin: "1200px 0px", threshold: 0 });
+
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [activeTab, visibleProductCount, displayedProducts.length, selectedHighlightCategory]);
 
   // Real follower count based on registered users count + user follow state
   const followersCount = useMemo(() => {
