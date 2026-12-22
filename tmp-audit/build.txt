@@ -1,26 +1,29 @@
-OK=0
-[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796163035464-69780ba1dd26-1600.webp
-[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796163035464-69780ba1dd26-400.webp
-[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796163035464-69780ba1dd26-800.webp
-[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1790325373865-5deb56a07f79-1600.webp
-[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1790325373865-5deb56a07f79-400.webp
-[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1790325373865-5deb56a07f79-800.webp
-[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1790322803409-7cd36869c5a9-1600.webp
-[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1790322803409-7cd36869c5a9-800.webp
-[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1790322803409-7cd36869c5a9-400.webp
-[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1790293127977-ae1fcb15fc54-1600.webp
-[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1790293127977-ae1fcb15fc54-400.webp
-[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1790293127977-ae1fcb15fc54-800.webp
-[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1789793122542-2ead4830a588-1600.webp
-[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1789793122542-2ead4830a588-400.webp
-[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1789793122542-2ead4830a588-800.webp
-[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1789519240180-f59a13bbf0e8.webp
-[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1788035466318-c7465e960dda.webp
-[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1788036425057-10d9b94ef064.webp
-[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1788033048762-876ebe8095c2.webp
-[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1788030480935-598d83edb0d9.webp
-[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1787917780717-d386f7a0a6fa.webp
-[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1788019170807-d7ba5c6f30bd.webp
-[ribbon-verify] summary ok=85 fail=0 total=85
-[ribbon-cache] PASS first=HIT second=HIT status=200 cache=public, max-age=31536000, immutable
-src/App.tsx(2625,11): error TS2367: This comparison appears to be unintentional because the types '"catalog"' and '"home"' have no overlap.
+OK=1 TESTS=pass
+[2mdist/[22m[2massets/[22m[36mindex-BB-bkrxb.js               [39m[1m[33m2,322.20 kB[39m[22m[2m │ gzip: 694.11 kB[22m
+[33m
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[32m✓ built in 5.88s[39m
+[SEO sitemap] Generated 41 active product URLs and crawlable product pages.
+✔ Fullscreen video ad: user gesture transition requests unmuted sound (0.160913ms)
+✔ getAdsForPlacement: returns all matching ads, not only the first (0.228244ms)
+✔ Fullscreen video ad auto-advances when gallery length >= 2 and bio is not expanded (0.201564ms)
+✔ transliterateCyrillicToUzbekLatin converts Russian/Uzbek Cyrillic street & city names cleanly (0.7992ms)
+✔ matchUzbekistanRegionAndDistrict resolves Cyrillic Tashkent district and Fergana cities (1.537844ms)
+✔ extractExactCheckoutAddress returns 100% synced region, district, street, house, and formattedAddress (0.433824ms)
+✔ extractExactCheckoutAddress clears house and street when moved to a point without building metadata (0.163144ms)
+✔ CheckoutView uses BTS branch selection instead of the retired home-address map (0.463628ms)
+✔ the app shell prevents browser translation from mutating React-managed checkout DOM (0.132226ms)
+✔ BTS branch cancel clears only the selected branch through the React callback (0.127904ms)
+✔ legacy checkout enhancer no longer reparents or removes React-owned checkout nodes (0.17141ms)
+✔ legacy payment text enhancer never rewrites React-managed text nodes (0.224238ms)
+ℹ tests 207
+ℹ suites 10
+ℹ pass 207
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 895.609285

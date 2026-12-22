@@ -6920,3 +6920,9 @@ html.guli-theme-transitioning *::after {
   opacity: 0.72;
   cursor: default;
 }
+
+/* keep-alive: do not replay entrance animations */
+.guliKept.seen .hero,
+.guliKept.seen .section,
+.guliKept.seen .productCard,
+.guliKept.seen main.page { animation: none !important; }
