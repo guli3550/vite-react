@@ -6,6 +6,7 @@ import "./ApkUpdatePrompt.css";
 
 const RELEASE_API = "https://gulii.uz/api/latest-android-release";
 const CACHE_KEY = "guli_apk_update_check_v1";
+// Recheck once per 24 hours per installed APK; reuse the cached result between launches.
 const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 type UpdateInfo = { version: string; downloadUrl: string };
