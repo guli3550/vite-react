@@ -4,6 +4,7 @@ import type { ReelItem } from "../../types/reels";
 import type { VideoAd } from "../../types/videoAd";
 import { loadReelsFromStorage } from "../../data/demoReels";
 import { fetchPublicReels, loadCachedPublicReels, saveCachedPublicReels } from "../../lib/reelsApi";
+import { buildApiUrl } from "../../lib/apiOrigin";
 import { getSocialLinks } from "../../utils/socialLinks";
 import { GULI_LOGO_BASE64 } from "../../utils/guliLogoBase64";
 import { copyToClipboard } from "../../utils/clipboard";
@@ -84,7 +85,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
 
   // Fetch real registered users count from system
   useEffect(() => {
-    fetch("/api/registered-users-count")
+    fetch(buildApiUrl("/api/registered-users-count"))
       .then((r) => r.json())
       .then((j) => {
         if (j.success && typeof j.count === "number") {
@@ -182,7 +183,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
     } catch {}
 
     // Also fetch fresh active video ads
-    fetch("/api/video-ads?placement=all")
+    fetch(buildApiUrl("/api/video-ads?placement=all"))
       .then((r) => r.json())
       .then((j) => {
         if (j.success && Array.isArray(j.data)) {
@@ -256,7 +257,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
 
   const handleOpenProfileProduct = async (product: Product, list: Product[]) => {
     try {
-      const response = await fetch(`/api/products/${encodeURIComponent(String(product.id))}`, {
+      const response = await fetch(buildApiUrl(`/api/products/${encodeURIComponent(String(product.id))}`), {
         headers: { Accept: "application/json" },
       });
       if (response.ok) {
