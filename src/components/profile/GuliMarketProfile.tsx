@@ -18,6 +18,7 @@ interface GuliMarketProfileProps {
   onBack: () => void;
   products: Product[];
   onOpenProduct: (product: Product, productList?: Product[]) => void;
+  onHydrateProduct?: (product: Product) => void;
   onNavigateToCatalog: (category?: string) => void;
   onSelectReel: (reelId: string) => void;
   onOpenChat: () => void;
@@ -55,6 +56,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
   onBack,
   products,
   onOpenProduct,
+  onHydrateProduct,
   onSelectReel,
   onOpenChat,
   onShowToast,
@@ -254,28 +256,43 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
     return source.filter((p) => p && p.active !== false);
   }, [manifestProductRows, products]);
 
-  const handleOpenProfileProduct = async (product: Product, list: Product[]) => {
-    try {
-      const response = await fetch(`/api/products/${encodeURIComponent(String(product.id))}`, {
-        headers: { Accept: "application/json" },
-      });
-      if (response.ok) {
+  const handleOpenProfileProduct = (product: Product, list: Product[]) => {
+    // Open from the in-memory catalog immediately. The profile manifest contains
+    // only the fields needed to paint a tile, so it is a lightweight instant shell.
+    const cachedProduct = products.find((item) => String(item.id) === String(product.id));
+    const initialProduct = cachedProduct || {
+      ...product,
+      name: product.name || "Mahsulot yuklanmoqda…",
+      description: product.description || "Mahsulot ma’lumotlari yuklanmoqda…",
+      sizes: product.sizes || [],
+      colors: product.colors || [],
+      rating: product.rating || 0,
+      reviews: product.reviews || 0,
+      stock: product.stock || 0,
+    };
+    onOpenProduct(initialProduct, list);
+
+    // A full catalog record needs no blocking request. For manifest-only tiles,
+    // hydrate the already-open detail view in the background.
+    if (cachedProduct) return;
+
+    void (async () => {
+      try {
+        const response = await fetch(`/api/products/${encodeURIComponent(String(product.id))}`, {
+          headers: { Accept: "application/json" },
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const payload = await response.json();
         if (payload?.success && payload.data) {
-          onOpenProduct(payload.data as Product, list);
+          onHydrateProduct?.(payload.data as Product);
           return;
         }
+        throw new Error("Invalid product detail response");
+      } catch (error) {
+        console.warn("[GuliProfile] Background product detail fetch failed:", error);
+        onShowToast("Mahsulotning qo‘shimcha ma’lumotlari yuklanmadi. Internetni tekshiring.");
       }
-    } catch (error) {
-      console.warn("[GuliProfile] Product detail fetch failed; using local snapshot:", error);
-    }
-    const existing = products.find((item) => String(item.id) === String(product.id));
-    if (existing) {
-      onOpenProduct(existing, list);
-      return;
-    }
-    // Do not open the image-only manifest snapshot as if it were a real detail page.
-    onShowToast("Mahsulot ma’lumotlarini yuklab bo‘lmadi. Internetni tekshirib qayta urinib ko‘ring.");
+    })();
   };
 
   // Filtered products for Tovarlar tab
