@@ -527,12 +527,12 @@ export default function App() {
   // shared-window smooth-scroll animation when switching between the feeds.
   useLayoutEffect(() => {
     const previous = previousScrollPageRef.current;
-    if (previous === "home" || previous === "catalog") {
+    if (previous === "home" || previous === "catalog" || previous === "brand_profile") {
       pageScrollPositionsRef.current[previous] = window.scrollY;
     }
 
     const targetScroll =
-      page === "home" || page === "catalog"
+      page === "home" || page === "catalog" || page === "brand_profile"
         ? pageScrollPositionsRef.current[page] ?? 0
         : 0;
 
@@ -5654,7 +5654,11 @@ export default function App() {
             onNavigateToCatalog={() => go("catalog")}
           />
         )}
-        {page === "brand_profile" && (
+        <div
+          className="persistentBrandProfileHost"
+          style={{ display: page === "brand_profile" ? "contents" : "none" }}
+          aria-hidden={page !== "brand_profile"}
+        >
           <GuliMarketProfile
             onBack={() => {
               const target = previousPage && previousPage !== "brand_profile" ? previousPage : "reels";
@@ -5687,7 +5691,7 @@ export default function App() {
               setIsCustomerAuthOpen(true);
             }}
           />
-        )}
+        </div>
         {page === "wishlist" && (
           <main className="page">
             <div className="pageHeader">
