@@ -1,0 +1,97 @@
+TOTAL 6246
+300:  return (
+324:  return (
+535:      page === "home" || page === "catalog" || page === "brand_profile"
+1387:        if (page !== "chat") {
+1427:      detail: { reason: "reels", paused: page === "reels" },
+1438:    if (page === "chat") {
+1441:    } else if (page === "orders") {
+1457:    page === "product" &&
+1464:    if (page === "reels" && previousPage === "brand_profile") {
+1503:    if (page === "reels" && previousPage === "brand_profile") {
+1993:    if (page !== "home" || !homeFeaturedHasMore || homeFeaturedLoadingMore) return;
+2261:    if (page !== "catalog" || !productsHasMore || productsLoading || productsLoadingMore) {
+2407:      page === "orders" &&
+2462:    if (next === "home" && page !== "home") {
+2466:        (page === "profile" && next === "chat") ||
+2467:        (page === "chat" && next === "profile");
+2550:    if (page === "profile" && isProfileSettingsHubOpen) {
+2556:    if (page === "chat") {
+2561:    if (page === "product" || selectedProduct) {
+2569:    if (page === "reels" && previousPage === "brand_profile") {
+2575:    if (page === "brand_profile") {
+2585:    if (selectedCategory !== "Barchasi" || search.trim() !== "" || page === "catalog") {
+2588:      if (page !== "home") {
+2607:    if (page !== "home") {
+2678:      page !== "home" ||
+2755:    if (page === "product") {
+2945:    if (page === "checkout" && pending && subtotal > 0 && !promoApplied && !promoLoading) {
+3396:    if (page !== "product" || !similarHasMore || similarLoadingMore) return;
+3477:    if (page === "home" || page === "catalog" || page === "product") {
+3487:    if (page === "home" && appliedHomeCatalogRevisionRef.current !== catalogRevision) {
+3496:    } else if (page === "catalog" && appliedProductsCatalogRevisionRef.current !== catalogRevision) {
+3503:    } else if (page === "product" && appliedSimilarCatalogRevisionRef.current !== catalogRevision) {
+3720:        <main className="page" style={{ padding: "36px 16px", textAlign: "center", maxWidth: "480px", margin: "0 auto" }}>
+3856:        </main>
+3902:      <PullToRefresh
+3909:        <main className="page ordersPageContainer">
+4766:        </main>
+4767:      </PullToRefresh>
+4773:      <main className="page" style={{ padding: "0 0 40px" }}>
+4774:        <ModernProfileView
+4835:      </main>
+4839:  return (
+4842:      className={`appShell ${page === "chat" ? "chatPageActive" : ""} ${page === "reels" ? "reelsPageActive" : ""}`}
+4845:      <PwaInstallPrompt hidden={page === "reels"} />
+4846:      {page !== "chat" && page !== "reels" && page !== "brand_profile" && (
+4965:        {page === "home" && (
+4979:                className="heroSlideTrack"
+5001:                    <div key={banner.id || idx} className="heroSlideItem" onClick={handleBannerClick}>
+5006:                        className="heroSlideImg"
+5015:                        className="heroOverlay"
+5018:                        <span className="heroBadge">{badge}</span>
+5019:                        <h1 className="heroTitle">{title}</h1>
+5020:                        <p className="heroSubtitle">{subtitle}</p>
+5021:                        <div className="heroCtaWrap">
+5024:                            className="hero3dBtn"
+5042:            <VideoAdHighlights
+5066:            <RotatingCategoriesSection
+5122:        {page === "catalog" && (
+5123:          <PullToRefresh
+5135:            <main className="page">
+5240:            </main>
+5241:          </PullToRefresh>
+5243:        {page === "product" && selectedProduct && (() => {
+5262:            <main className="productDetail">
+5487:            </main>
+5490:        {page === "cart" && (
+5491:          <main className="page">
+5587:          </main>
+5589:        {page === "checkout" && (
+5628:        {page === "reels" && (
+5629:          <ReelsFeed
+5659:          style={{ display: page === "brand_profile" ? "contents" : "none" }}
+5660:          aria-hidden={page !== "brand_profile"}
+5662:          <GuliMarketProfile
+5695:        {page === "wishlist" && (
+5696:          <main className="page">
+5752:          </main>
+5754:        {page === "orders" && ordersPage()}
+5755:        {page === "profile" && profilePage()}
+5756:        {page === "addresses" && (
+5770:        {page === "chat" && (
+5790:      {page !== "chat" && (
+5793:          className={page === "home" ? "active" : ""}
+5799:            <Home3DIcon active={page === "home"} />
+5803:          className={page === "catalog" ? "active" : ""}
+5809:            <Search3DIcon active={page === "catalog"} />
+5813:          className={page === "reels" ? "active" : ""}
+5819:            <Reels3DIcon active={page === "reels"} />
+5823:          className={page === "cart" ? "active" : ""}
+5829:            <Bag3DIcon active={page === "cart"} />
+5835:            page === "profile" ||
+5836:            page === "orders" ||
+5837:            page === "addresses"
+5848:                page === "profile" ||
+5849:                page === "orders" ||
+5850:                page === "addresses"
