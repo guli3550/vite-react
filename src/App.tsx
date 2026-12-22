@@ -520,6 +520,28 @@ export default function App() {
   });
   const pageScrollPositionsRef = useRef<Partial<Record<Page, number>>>({});
   const previousScrollPageRef = useRef<Page>(page);
+  // Keep-alive: Home and Catalog stay mounted after the first visit.
+  const visitedPagesRef = useRef(new Set<Page>());
+  const leftPagesRef = useRef(new Set<Page>());
+  visitedPagesRef.current.add(page);
+  visitedPagesRef.current.forEach((p) => { if (p !== page) leftPagesRef.current.add(p); });
+  const keptProps = (p: Page) => ({
+    className: leftPagesRef.current.has(p) ? "guliKept seen" : "guliKept",
+    "data-page": p,
+    style: { display: page === p ? "contents" : "none" },
+  });
+  useEffect(() => {
+    document.querySelectorAll<HTMLElement>(".guliKept").forEach((box) => {
+      box.querySelectorAll("video").forEach((video) => {
+        if (box.dataset.page !== page) {
+          if (!video.paused) { video.dataset.guliResume = "1"; video.pause(); }
+        } else if (video.dataset.guliResume) {
+          delete video.dataset.guliResume;
+          void video.play().catch(() => {});
+        }
+      });
+    });
+  }, [page]);
   const [previousPage, setPreviousPage] = useState<Page>("home");
 
   // Keep the Home and Catalog feeds' scroll positions independent.
@@ -972,12 +994,12 @@ export default function App() {
 
   // Automatic banner rotation every 5s if multiple active banners
   useEffect(() => {
-    if (heroBanners.length <= 1 || isHeroDragging) return;
+    if (page !== "home" || heroBanners.length <= 1 || isHeroDragging) return;
     const timer = setInterval(() => {
       setActiveBannerIdx((prev) => (prev + 1) % heroBanners.length);
     }, 5000);
     return () => clearInterval(timer);
-  }, [heroBanners.length, isHeroDragging]);
+  }, [page, heroBanners.length, isHeroDragging]);
 
   // Load active video ads for Home and Feed
   useEffect(() => {
@@ -1775,6 +1797,8 @@ export default function App() {
       setReuploadingOrderId(null);
     }
   };
+  const categoryListsRef = useRef(new Map<string, { rows: Product[]; hasMore: boolean }>());
+  const activeListKeyRef = useRef("");
   const loadProducts = useCallback(async (silent = false, append = false, forceRefresh = false, forceUnfiltered = false) => {
     const offset = append ? productsOffsetRef.current : 0;
     const normalizedSearch = forceUnfiltered ? "" : debouncedSearch.trim();
@@ -1790,6 +1814,20 @@ export default function App() {
       offset,
     });
     const hasWarmCache = !append && !forceRefresh && Boolean(getCachedProductQuery<Product>(queryKey));
+
+    const listKey = `${effectiveCategory}|${normalizedSearch}`;
+    if (!forceUnfiltered) activeListKeyRef.current = listKey;
+    if (forceRefresh) categoryListsRef.current.clear();
+    const savedList = categoryListsRef.current.get(listKey);
+    if (!append && !forceRefresh && !silent && savedList) {
+      productsOffsetRef.current = savedList.rows.length;
+      productsHasMoreRef.current = savedList.hasMore;
+      setProductsHasMore(savedList.hasMore);
+      setProducts(savedList.rows);
+      setProductsError("");
+      setProductsLoading(false);
+      return savedList.rows;
+    }
 
     if (append) {
       if (productsLoadingMoreRef.current || !productsHasMoreRef.current) return [];
@@ -1867,6 +1905,7 @@ export default function App() {
         { forceRefresh },
       );
 
+      if (!forceUnfiltered && activeListKeyRef.current !== listKey) return rows;
       const nextOffset = offset + rows.length;
       productsOffsetRef.current = nextOffset;
       productsHasMoreRef.current = hasMore;
@@ -1882,10 +1921,10 @@ export default function App() {
       }
 
       setProducts((prev) => {
-        if (!append) return rows;
         const existingIds = new Set(prev.map((p) => String(p.id)));
-        const uniqueNew = rows.filter((p) => !existingIds.has(String(p.id)));
-        return [...prev, ...uniqueNew];
+        const next = append ? [...prev, ...rows.filter((p) => !existingIds.has(String(p.id)))] : rows;
+        categoryListsRef.current.set(listKey, { rows: next, hasMore });
+        return next;
       });
 
       return rows;
@@ -2582,13 +2621,9 @@ export default function App() {
     }
 
     // 3. Kategoriya va rekomendatsiya bo'limida bo'lsa asosiy ekranga qaytish
-    if (selectedCategory !== "Barchasi" || search.trim() !== "" || page === "catalog") {
-      setSelectedCategory("Barchasi");
-      setSearch("");
-      if (page !== "home") {
-        setPage("home");
-        setPageHistory(["home"]);
-      }
+    if (page === "catalog") {
+      setPage("home");
+      setPageHistory(["home"]);
       return true;
     }
 
@@ -4958,12 +4993,11 @@ export default function App() {
 
       <div
         className="tabSwipeArea pageAnimEnter"
-        key={page}
         onTouchStart={handleTabTouchStart}
         onTouchEnd={handleTabTouchEnd}
       >
-        {page === "home" && (
-          <>
+        {visitedPagesRef.current.has("home") && (
+          <div {...keptProps("home")}>
             <section
               className={`hero ${isTelegramWebapp ? "telegramHeroBanner" : ""}`}
               onTouchStart={handleHeroTouchStart}
@@ -5117,9 +5151,10 @@ export default function App() {
                 </div>
               </div>
             </div>
-          </>
+          </div>
         )}
-        {page === "catalog" && (
+        {visitedPagesRef.current.has("catalog") && (
+          <div {...keptProps("catalog")}>
           <PullToRefresh
             language={language}
             onRefresh={async () => {
@@ -5239,6 +5274,7 @@ export default function App() {
               )}
             </main>
           </PullToRefresh>
+          </div>
         )}
         {page === "product" && selectedProduct && (() => {
           const productRating = selectedProduct.rating && selectedProduct.rating > 0 ? selectedProduct.rating : 5.0;
