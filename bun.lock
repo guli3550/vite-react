@@ -584,7 +584,7 @@
 
     "ignore": ["ignore@5.3.2", "", {}, "sha512-hsBTNUqQTDwkWtcdYI2i06Y/nUBEsNEDJKjWdigLvegy8kDuJAS8uRlpkkcQpyEXL0Z/pjDy5HBmMjRCJ2gq+g=="],
 
-    "immer": ["immer@11.2.16", "", {}, "sha512-6bHcAbK1Wi2iAzaFWu7BYJc0h8GZPRjl30oMsdsWMJEdgi/2T3FdNz+q2I+yXRvz6JXG9a1eTCMkdLUYXimp+w=="],
+    "immer": ["immer@11.2.24", "", {}, "sha512-Z9ADNCj6qWK8Bq/JBsMzYpCOqluADVAsOe9+S1r5HStnVxbN6NOAL1DiOCCiYO4gQqkS5wOuk2W+MTLG76mXsw=="],
 
     "import-fresh": ["import-fresh@3.3.1", "", { "dependencies": { "parent-module": "^1.0.0", "resolve-from": "^4.0.0" } }, "sha512-TR3KfrTZTYLPB6jUjfx6MF9WcWrHL9su5TObK4ZkYgBdWKPOFoSoQIdEuTuR82pmtxH2spWG9h6etwfr1pLBqQ=="],
 
