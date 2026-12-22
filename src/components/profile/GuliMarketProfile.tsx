@@ -30,7 +30,7 @@ interface GuliMarketProfileProps {
 
 const FOLLOW_STORAGE_KEY = "guli_market_followed";
 
-const ReelProfileCover: React.FC<{ reel: ReelItem }> = ({ reel }) => {
+const ReelProfileCover: React.FC<{ reel: ReelItem; eager?: boolean }> = ({ reel, eager = false }) => {
   const [posterFailed, setPosterFailed] = useState(false);
   const posterUrl = reel.posterUrl ? resolvePublicMediaUrl(reel.posterUrl) : "";
 
@@ -43,9 +43,9 @@ const ReelProfileCover: React.FC<{ reel: ReelItem }> = ({ reel }) => {
     <img
       src={posterUrl}
       alt={reel.caption}
-      loading="lazy"
+      loading={eager ? "eager" : "lazy"}
       decoding="async"
-      fetchPriority="low"
+      fetchPriority={eager ? "high" : "low"}
       className="brandProfileReelPoster"
       onError={() => setPosterFailed(true)}
     />
@@ -646,8 +646,11 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
       {/* 5. Tab Contents */}
       <div className="brandProfileGridWrap">
         {/* Tab 1: Tovarlar (3-column square grid) */}
-        {activeTab === "tovarlar" && (
-          <>
+        <section
+          className="brandProfileTabPanel"
+          aria-label="Tovarlar"
+          hidden={activeTab !== "tovarlar"}
+        >
             {selectedHighlightCategory !== "Barchasi" && (
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 8px 10px" }}>
                 <span style={{ fontSize: "12.5px", fontWeight: "600", color: "var(--text-muted, #71717a)" }}>
@@ -673,7 +676,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
             {displayedProducts.length > 0 ? (
               <>
                 <div className="brandProfileProductGrid">
-                  {displayedProducts.slice(0, visibleProductCount).map((product) => {
+                  {displayedProducts.slice(0, visibleProductCount).map((product, productIndex) => {
                     const originalImgUrl = resolvePublicMediaUrl(product.image || product.images?.[0] || "");
                     // 400px WebP is sufficient for compact 3-column and 2-column profile tiles.
                     // Cloudflare caches the transformed variant; the original R2 object remains the fallback.
@@ -693,9 +696,9 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
                         <img
                           src={imgUrl}
                           alt={product.name || "Guli Market mahsuloti"}
-                          loading="lazy"
+                          loading={activeTab === "tovarlar" && productIndex < 6 ? "eager" : "lazy"}
                           decoding="async"
-                          fetchPriority="low"
+                          fetchPriority={activeTab === "tovarlar" && productIndex < 6 ? "high" : "low"}
                           className="brandProfileProductImg"
                           onError={(e) => {
                             const image = e.currentTarget;
@@ -739,12 +742,14 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
                 </p>
               </div>
             )}
-          </>
-        )}
+        </section>
 
         {/* Tab 2: Reels (3-column vertical 9:16 grid) */}
-        {activeTab === "reels" && (
-          <>
+        <section
+          className="brandProfileTabPanel"
+          aria-label="Reels"
+          hidden={activeTab !== "reels"}
+        >
             {reels.length > 0 ? (
               <div className="brandProfileReelsGrid">
                 {reels.map((reel) => {
@@ -758,7 +763,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
                       onClick={() => onSelectReel(reel.id)}
                       aria-label={reel.caption || "Guli Market Reels videosi"}
                     >
-                      <ReelProfileCover reel={reel} />
+                      <ReelProfileCover reel={reel} eager={activeTab === "reels" && reels.indexOf(reel) < 6} />
                       <div className="brandProfileReelOverlay">
                         <div className="brandProfileReelTopIcon">
                           <svg
@@ -795,12 +800,14 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
                 </p>
               </div>
             )}
-          </>
-        )}
+        </section>
 
         {/* Tab 3: Reklamalar (3-column vertical grid) */}
-        {activeTab === "reklamalar" && (
-          <>
+        <section
+          className="brandProfileTabPanel"
+          aria-label="Reklamalar"
+          hidden={activeTab !== "reklamalar"}
+        >
             {videoAds.length > 0 ? (
               <div className="brandProfileReelsGrid">
                 {videoAds.map((ad) => {
@@ -817,7 +824,9 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
                       <img
                         src={poster}
                         alt={ad.title}
-                        loading="lazy"
+                        loading={activeTab === "reklamalar" && adIndex < 6 ? "eager" : "lazy"}
+                        decoding="async"
+                        fetchPriority={activeTab === "reklamalar" && adIndex < 6 ? "high" : "low"}
                         className="brandProfileAdPoster"
                         onError={(e) => {
                           (e.target as HTMLImageElement).src =
@@ -839,8 +848,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
                 </p>
               </div>
             )}
-          </>
-        )}
+        </section>
       </div>
 
       {/* Promos Modal from Highlights */}
