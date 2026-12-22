@@ -704,7 +704,6 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
           className={`brandProfileTabBtn ${activeTab === "tovarlar" ? "active" : ""}`}
           onClick={() => setActiveTab("tovarlar")}
           aria-label="Tovarlar"
-          ref={(node) => { tabPanelRefs.current.tovarlar = node; }}
         >
           <span className="brandProfileTabIcon">
             <svg
@@ -732,7 +731,6 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
           className={`brandProfileTabBtn ${activeTab === "reels" ? "active" : ""}`}
           onClick={() => setActiveTab("reels")}
           aria-label="Reels"
-          ref={(node) => { tabPanelRefs.current.reels = node; }}
         >
           <span className="brandProfileTabIcon">
             <svg
@@ -759,7 +757,6 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
           className={`brandProfileTabBtn ${activeTab === "reklamalar" ? "active" : ""}`}
           onClick={() => setActiveTab("reklamalar")}
           aria-label="Reklamalar"
-          ref={(node) => { tabPanelRefs.current.reklamalar = node; }}
         >
           <span className="brandProfileTabIcon">
             <svg
@@ -800,6 +797,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
         <section
           className="brandProfileTabPanel"
           aria-label="Tovarlar"
+          ref={(node) => { tabPanelRefs.current.tovarlar = node; }}
         >
             {selectedHighlightCategory !== "Barchasi" && (
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 8px 10px" }}>
@@ -898,6 +896,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
         <section
           className="brandProfileTabPanel"
           aria-label="Reels"
+          ref={(node) => { tabPanelRefs.current.reels = node; }}
         >
             {reels.length > 0 ? (
               <div className="brandProfileReelsGrid">
@@ -955,6 +954,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
         <section
           className="brandProfileTabPanel"
           aria-label="Reklamalar"
+          ref={(node) => { tabPanelRefs.current.reklamalar = node; }}
         >
             {videoAds.length > 0 ? (
               <div className="brandProfileReelsGrid">
