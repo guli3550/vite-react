@@ -1,0 +1,14 @@
+@@ line 73
+<<<<<<< HEAD
+  const entry = queryCache.get(key);
+  if (!entry || !entry.payload || !Array.isArray(entry.payload.rows)) return null;
+  if (now - entry.cachedAt >= ttlMs || entry.cachedAt > now + 60_000) {
+||||||| 777743a
+  let entry = queryCache.get(key);
+  if (!entry) return null;
+  if (now - entry.cachedAt >= ttlMs) {
+=======
+  const entry = queryCache.get(key);
+  if (!entry) return null;
+  if (now - entry.cachedAt >= ttlMs) {
+>>>>>>> origin/main

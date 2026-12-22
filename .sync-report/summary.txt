@@ -1,0 +1,19 @@
+main=f7380a85f4bb18257577019221df4ef9f2d2b91a
+sync=38ccfcd641856711e891dad7921423f21348e712
+base=777743ad6cddd8589b80bff835e0b93c66abbbc2
+--- conflicted files
+bun.lock
+src/components/profile/GuliMarketProfile.tsx
+src/utils/productQueryCache.ts
+--- status
+UU bun.lock
+M  src/App.css
+M  src/App.tsx
+M  src/components/profile/GuliMarketProfile.css
+UU src/components/profile/GuliMarketProfile.tsx
+M  src/components/videoAds/VideoAdCard.tsx
+M  src/components/videoAds/VideoAdHighlights.tsx
+A  src/utils/keepAliveVideo.ts
+UU src/utils/productQueryCache.ts
+A  src/utils/productRating.ts
+A  tests/keepalive-followup.test.mjs

@@ -1,0 +1,43 @@
+@@ line 429
+<<<<<<< HEAD
+  const handleOpenProfileProduct = async (product: Product, list: Product[]) => {
+    try {
+      const response = await fetch(buildApiUrl(`/api/products/${encodeURIComponent(String(product.id))}`), {
+        headers: { Accept: "application/json" },
+      });
+      if (response.ok) {
+||||||| 777743a
+  const handleOpenProfileProduct = async (product: Product, list: Product[]) => {
+    try {
+      const response = await fetch(`/api/products/${encodeURIComponent(String(product.id))}`, {
+        headers: { Accept: "application/json" },
+      });
+      if (response.ok) {
+=======
+  const handleOpenProfileProduct = (product: Product, list: Product[]) => {
+    // Open from the in-memory catalog immediately. The profile manifest contains
+    // only the fields needed to paint a tile, so it is a lightweight instant shell.
+    const cachedProduct = products.find((item) => String(item.id) === String(product.id));
+    const initialProduct = cachedProduct || {
+      ...product,
+      name: product.name || "Mahsulot yuklanmoqda…",
+      description: product.description || "Mahsulot ma’lumotlari yuklanmoqda…",
+      sizes: product.sizes || [],
+      colors: product.colors || [],
+      rating: product.rating || 0,
+      reviews: product.reviews || 0,
+      stock: product.stock || 0,
+    };
+    onOpenProduct(initialProduct, list);
+
+    // A full catalog record needs no blocking request. For manifest-only tiles,
+    // hydrate the already-open detail view in the background.
+    if (cachedProduct) return;
+
+    void (async () => {
+      try {
+        const response = await fetch(`/api/products/${encodeURIComponent(String(product.id))}`, {
+          headers: { Accept: "application/json" },
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+>>>>>>> origin/main
