@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import type { Product } from "../ProductImageGallery";
 import type { ReelItem } from "../../types/reels";
 import type { VideoAd } from "../../types/videoAd";
@@ -65,6 +65,31 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
   onOpenAuthModal,
 }) => {
   const [activeTab, setActiveTab] = useState<"tovarlar" | "reels" | "reklamalar">(initialTab);
+
+  // Allow horizontal swipe between the three profile content tabs while preserving vertical page scrolling.
+  const tabSwipeStartRef = useRef<{ x: number; y: number } | null>(null);
+  const handleTabSwipeStart = (event: React.TouchEvent<HTMLDivElement>) => {
+    const touch = event.changedTouches[0];
+    if (touch) tabSwipeStartRef.current = { x: touch.clientX, y: touch.clientY };
+  };
+  const handleTabSwipeEnd = (event: React.TouchEvent<HTMLDivElement>) => {
+    const start = tabSwipeStartRef.current;
+    tabSwipeStartRef.current = null;
+    const touch = event.changedTouches[0];
+    if (!start || !touch) return;
+
+    const deltaX = touch.clientX - start.x;
+    const deltaY = touch.clientY - start.y;
+    // Ignore vertical scrolling and small taps; only deliberate horizontal gestures switch tabs.
+    if (Math.abs(deltaX) < 64 || Math.abs(deltaX) < Math.abs(deltaY) * 1.25) return;
+
+    const tabs = ["tovarlar", "reels", "reklamalar"] as const;
+    const currentIndex = tabs.indexOf(activeTab);
+    const nextIndex = deltaX < 0
+      ? Math.min(tabs.length - 1, currentIndex + 1)
+      : Math.max(0, currentIndex - 1);
+    if (nextIndex !== currentIndex) setActiveTab(tabs[nextIndex]);
+  };
   const [reels, setReels] = useState<ReelItem[]>([]);
   const [videoAds, setVideoAds] = useState<VideoAd[]>([]);
   const [profileManifestProducts, setProfileManifestProducts] = useState<Array<{
@@ -644,7 +669,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
       </nav>
 
       {/* 5. Tab Contents */}
-      <div className="brandProfileGridWrap">
+      <div className="brandProfileGridWrap" onTouchStart={handleTabSwipeStart} onTouchEnd={handleTabSwipeEnd}>
         {/* Tab 1: Tovarlar (3-column square grid) */}
         <section
           className="brandProfileTabPanel"
