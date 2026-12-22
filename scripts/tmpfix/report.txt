@@ -1,0 +1,128 @@
+=== VIDEO BEFORE
+▲ [WARNING] "import.meta" is not available with the "iife" output format and will be empty [empty-import-meta]
+
+    src/lib/apiOrigin.ts:30:24:
+      30 │   const envUrl = typeof import.meta !== "undefined" && import.meta...
+         ╵                         ~~~~~~~~~~~
+
+  You need to set the output format to "esm" for "import.meta" to work correctly.
+
+A visible Home, playing: [true,true]
+B after leaving Home, playing: [true,false]
+C after returning, playing: [true,true]
+D ads arrive while hidden, playing: [true,true]
+E then open Home, playing: [true,true]
+exit=0
+=== LINT BEFORE
+✖ 24 problems (1 error, 23 warnings)
+  1 error and 1 warning potentially fixable with the `--fix` option.
+
+exit=0
+=== PATCH
+exit=0
+=== VIDEO AFTER
+▲ [WARNING] "import.meta" is not available with the "iife" output format and will be empty [empty-import-meta]
+
+    src/lib/apiOrigin.ts:30:24:
+      30 │   const envUrl = typeof import.meta !== "undefined" && import.meta...
+         ╵                         ~~~~~~~~~~~
+
+  You need to set the output format to "esm" for "import.meta" to work correctly.
+
+A visible Home, playing: [true,true]
+B after leaving Home, playing: [false,false]
+C after returning, playing: [true,true]
+D ads arrive while hidden, playing: [false,false]
+E then open Home, playing: [true,true]
+exit=0
+=== TSC
+exit=0
+=== LINT AFTER
+✖ 24 problems (1 error, 23 warnings)
+  1 error and 1 warning potentially fixable with the `--fix` option.
+
+exit=0
+=== TEST
+  ...
+# Subtest: CheckoutView uses BTS branch selection instead of the retired home-address map
+ok 178 - CheckoutView uses BTS branch selection instead of the retired home-address map
+  ---
+  duration_ms: 0.696509
+  type: 'test'
+  ...
+# Subtest: the app shell prevents browser translation from mutating React-managed checkout DOM
+ok 179 - the app shell prevents browser translation from mutating React-managed checkout DOM
+  ---
+  duration_ms: 0.267553
+  type: 'test'
+  ...
+# Subtest: BTS branch cancel clears only the selected branch through the React callback
+ok 180 - BTS branch cancel clears only the selected branch through the React callback
+  ---
+  duration_ms: 0.279321
+  type: 'test'
+  ...
+# Subtest: legacy checkout enhancer no longer reparents or removes React-owned checkout nodes
+ok 181 - legacy checkout enhancer no longer reparents or removes React-owned checkout nodes
+  ---
+  duration_ms: 0.318239
+  type: 'test'
+  ...
+# Subtest: legacy payment text enhancer never rewrites React-managed text nodes
+ok 182 - legacy payment text enhancer never rewrites React-managed text nodes
+  ---
+  duration_ms: 0.517129
+  type: 'test'
+  ...
+1..182
+# tests 211
+# suites 10
+# pass 211
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1312.002185
+exit=0
+=== BUILD
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1788035466318-c7465e960dda.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1788033048762-876ebe8095c2.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1788030480935-598d83edb0d9.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1788019170807-d7ba5c6f30bd.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1787917780717-d386f7a0a6fa.webp
+[ribbon-verify] summary ok=85 fail=0 total=85
+[ribbon-cache] PASS first=HIT second=HIT status=200 cache=public, max-age=31536000, immutable
+[36mvite v5.4.21 [32mbuilding for production...[36m[39m
+transforming...
+[32m✓[39m 3532 modules transformed.
+rendering chunks...
+[33mwarnings when minifying css:
+▲ [WARNING] "zIndex" is not a known CSS property [unsupported-css-property]
+
+    <stdin>:3751:2:
+      3751 │   zIndex: 40;
+           │   ~~~~~~
+           ╵   z-index
+
+  Did you mean "z-index" instead?
+
+[39m
+computing gzip size...
+[2mdist/[22m[32mindex.html                             [39m[1m[2m    5.70 kB[22m[1m[22m[2m │ gzip:   1.66 kB[22m
+[2mdist/[22m[2massets/[22m[35mGuliAiModelViewer-BtRWn2f_.css  [39m[1m[2m    2.89 kB[22m[1m[22m[2m │ gzip:   1.06 kB[22m
+[2mdist/[22m[2massets/[22m[35mAdminPro-CqxqYU9M.css           [39m[1m[2m  134.31 kB[22m[1m[22m[2m │ gzip:  23.98 kB[22m
+[2mdist/[22m[2massets/[22m[35mindex-C3wuGSne.css              [39m[1m[2m  862.75 kB[22m[1m[22m[2m │ gzip: 456.14 kB[22m
+[2mdist/[22m[2massets/[22m[36mpurify.es-BC5_sZzG.js           [39m[1m[2m   34.08 kB[22m[1m[22m[2m │ gzip:  13.30 kB[22m
+[2mdist/[22m[2massets/[22m[36mindex.es-B-FYWv1j.js            [39m[1m[2m  160.36 kB[22m[1m[22m[2m │ gzip:  55.75 kB[22m
+[2mdist/[22m[2massets/[22m[36mhtml2canvas.esm-CBrSDip1.js     [39m[1m[2m  201.42 kB[22m[1m[22m[2m │ gzip:  48.03 kB[22m
+[2mdist/[22m[2massets/[22m[36mAdminPro-pfM9dO4h.js            [39m[1m[2m  385.14 kB[22m[1m[22m[2m │ gzip: 105.56 kB[22m
+[2mdist/[22m[2massets/[22m[36mGuliAiModelViewer-DLRFONZr.js   [39m[1m[33m  658.49 kB[39m[22m[2m │ gzip: 167.53 kB[22m
+[2mdist/[22m[2massets/[22m[36mindex-BiK7a42J.js               [39m[1m[33m2,322.92 kB[39m[22m[2m │ gzip: 694.42 kB[22m
+[33m
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[32m✓ built in 7.45s[39m
+[SEO sitemap] Generated 41 active product URLs and crawlable product pages.
+exit=0
