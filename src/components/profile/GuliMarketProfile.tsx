@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef, useLayoutEffect } from "react";
 import type { Product } from "../ProductImageGallery";
 import type { ReelItem } from "../../types/reels";
 import type { VideoAd } from "../../types/videoAd";
@@ -19,6 +19,7 @@ interface GuliMarketProfileProps {
   onBack: () => void;
   products: Product[];
   onOpenProduct: (product: Product, productList?: Product[]) => void;
+  onHydrateProduct?: (product: Product) => void;
   onNavigateToCatalog: (category?: string) => void;
   onSelectReel: (reelId: string) => void;
   onOpenChat: () => void;
@@ -30,7 +31,7 @@ interface GuliMarketProfileProps {
 
 const FOLLOW_STORAGE_KEY = "guli_market_followed";
 
-const ReelProfileCover: React.FC<{ reel: ReelItem }> = ({ reel }) => {
+const ReelProfileCover: React.FC<{ reel: ReelItem; eager?: boolean }> = ({ reel, eager = false }) => {
   const [posterFailed, setPosterFailed] = useState(false);
   const posterUrl = reel.posterUrl ? resolvePublicMediaUrl(reel.posterUrl) : "";
 
@@ -43,9 +44,9 @@ const ReelProfileCover: React.FC<{ reel: ReelItem }> = ({ reel }) => {
     <img
       src={posterUrl}
       alt={reel.caption}
-      loading="lazy"
+      loading={eager ? "eager" : "lazy"}
       decoding="async"
-      fetchPriority="low"
+      fetchPriority={eager ? "high" : "low"}
       className="brandProfileReelPoster"
       onError={() => setPosterFailed(true)}
     />
@@ -56,6 +57,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
   onBack,
   products,
   onOpenProduct,
+  onHydrateProduct,
   onSelectReel,
   onOpenChat,
   onShowToast,
@@ -64,6 +66,174 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
   onOpenAuthModal,
 }) => {
   const [activeTab, setActiveTab] = useState<"tovarlar" | "reels" | "reklamalar">(initialTab);
+
+  // Instagram-style horizontal album: neighboring tabs follow the finger and snap into place.
+  const tabSwipeStartRef = useRef<{ x: number; y: number } | null>(null);
+  const [tabDragOffset, setTabDragOffset] = useState(0);
+  const [profileBackDragOffset, setProfileBackDragOffset] = useState(0);
+  const [isLeavingProfile, setIsLeavingProfile] = useState(false);
+  const profileTabs = ["tovarlar", "reels", "reklamalar"] as const;
+  const activeTabIndex = profileTabs.indexOf(activeTab);
+
+  // Instagram-like scroll handoff:
+  // - first visit / non-bottom destination inherits the current feed's scroll offset;
+  // - a destination that was already scrolled to its own bottom resumes at that bottom.
+  const tabScrollPositionsRef = useRef<Record<(typeof profileTabs)[number], number>>({
+    tovarlar: 0,
+    reels: 0,
+    reklamalar: 0,
+  });
+  const visitedTabsRef = useRef<Record<(typeof profileTabs)[number], boolean>>({
+    tovarlar: initialTab === "tovarlar",
+    reels: initialTab === "reels",
+    reklamalar: initialTab === "reklamalar",
+  });
+  const tabPanelRefs = useRef<Record<(typeof profileTabs)[number], HTMLElement | null>>({
+    tovarlar: null,
+    reels: null,
+    reklamalar: null,
+  });
+  const tabTrackRef = useRef<HTMLDivElement | null>(null);
+  const previousActiveTabRef = useRef(activeTab);
+
+  // The horizontal track must follow the selected feed's real content height.
+  // Otherwise the tallest (usually Reels) panel stretches Tovar/Reklama and
+  // leaves a long, empty scroll area below their last tile.
+  useLayoutEffect(() => {
+    const track = tabTrackRef.current;
+    const panel = tabPanelRefs.current[activeTab];
+    if (!track || !panel) return;
+
+    let frame = 0;
+    const syncActivePanelHeight = () => {
+      // scrollHeight captures the full grid even when a flex track previously
+      // had a taller neighboring panel. offsetHeight is a fallback for empty states.
+      const height = Math.ceil(Math.max(panel.scrollHeight, panel.offsetHeight));
+      if (height > 0) track.style.height = `${height}px`;
+    };
+    const scheduleSync = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(syncActivePanelHeight);
+    };
+
+    syncActivePanelHeight();
+    scheduleSync();
+    window.addEventListener("resize", scheduleSync, { passive: true });
+
+    // Observe both the section and its actual content grid. This catches async
+    // list hydration, image sizing, and automatic product batch appends.
+    const observer = typeof ResizeObserver !== "undefined"
+      ? new ResizeObserver(scheduleSync)
+      : null;
+    observer?.observe(panel);
+    Array.from(panel.children).forEach((child) => observer?.observe(child));
+
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", scheduleSync);
+      observer?.disconnect();
+    };
+  }, [activeTab]);
+
+  const getTabMaxScrollY = (tab: (typeof profileTabs)[number]) => {
+    const panel = tabPanelRefs.current[tab];
+    if (!panel) return Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    const panelBottomInDocument = window.scrollY + panel.getBoundingClientRect().bottom;
+    // Keep the fixed bottom navigation / safe area clear.
+    const visibleBottom = window.innerHeight - 90;
+    return Math.max(0, panelBottomInDocument - visibleBottom);
+  };
+
+  useEffect(() => {
+    const handleScroll = () => {
+      tabScrollPositionsRef.current[activeTab] = window.scrollY;
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [activeTab]);
+
+  useEffect(() => {
+    const previousTab = previousActiveTabRef.current;
+    if (previousTab === activeTab) return;
+
+    const sourceY = window.scrollY;
+    tabScrollPositionsRef.current[previousTab] = sourceY;
+    previousActiveTabRef.current = activeTab;
+
+    const destinationWasVisited = visitedTabsRef.current[activeTab];
+    const savedDestinationY = tabScrollPositionsRef.current[activeTab] || 0;
+    const destinationMaxY = getTabMaxScrollY(activeTab);
+    const sourceIsAtProfileTop = sourceY <= 8;
+    const destinationWasAtBottom =
+      !sourceIsAtProfileTop &&
+      destinationWasVisited &&
+      savedDestinationY >= Math.max(0, destinationMaxY - 80);
+
+    // Match the source feed's current position unless this destination has a
+    // previously reached bottom position that should be restored.
+    const requestedY = destinationWasAtBottom ? savedDestinationY : sourceY;
+    const targetY = Math.min(requestedY, destinationMaxY);
+    visitedTabsRef.current[activeTab] = true;
+
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: targetY, behavior: "instant" });
+      tabScrollPositionsRef.current[activeTab] = targetY;
+    });
+  }, [activeTab]);
+
+  const handleTabSwipeStart = (event: React.TouchEvent<HTMLDivElement>) => {
+    const touch = event.touches[0];
+    if (touch) {
+      tabSwipeStartRef.current = { x: touch.clientX, y: touch.clientY };
+      setTabDragOffset(0);
+    }
+  };
+  const handleTabSwipeMove = (event: React.TouchEvent<HTMLDivElement>) => {
+    const start = tabSwipeStartRef.current;
+    const touch = event.touches[0];
+    if (!start || !touch) return;
+    const deltaX = touch.clientX - start.x;
+    const deltaY = touch.clientY - start.y;
+    if (Math.abs(deltaX) > Math.abs(deltaY) * 1.15) {
+      // On the first tab, drag the entire profile toward its actual previous page.
+      if (activeTabIndex === 0 && deltaX > 0) {
+        setTabDragOffset(0);
+        setProfileBackDragOffset(deltaX * 0.72);
+        return;
+      }
+      setProfileBackDragOffset(0);
+      // Add gentle resistance at the final tab instead of exposing blank space.
+      const atEdge = activeTabIndex === profileTabs.length - 1 && deltaX < 0;
+      setTabDragOffset(atEdge ? deltaX * 0.28 : deltaX);
+    }
+  };
+  const handleTabSwipeEnd = (event: React.TouchEvent<HTMLDivElement>) => {
+    const start = tabSwipeStartRef.current;
+    tabSwipeStartRef.current = null;
+    const touch = event.changedTouches[0];
+    if (!start || !touch) {
+      setTabDragOffset(0);
+      return;
+    }
+
+    const deltaX = touch.clientX - start.x;
+    const deltaY = touch.clientY - start.y;
+    if (Math.abs(deltaX) >= 56 && Math.abs(deltaX) > Math.abs(deltaY) * 1.15) {
+      if (activeTabIndex === 0 && deltaX > 0) {
+        setIsLeavingProfile(true);
+        setProfileBackDragOffset(window.innerWidth);
+        window.setTimeout(() => onBack(), 240);
+        setTabDragOffset(0);
+        return;
+      }
+      const nextIndex = deltaX < 0
+        ? Math.min(profileTabs.length - 1, activeTabIndex + 1)
+        : Math.max(0, activeTabIndex - 1);
+      setActiveTab(profileTabs[nextIndex]);
+    }
+    setTabDragOffset(0);
+    setProfileBackDragOffset(0);
+  };
   const [reels, setReels] = useState<ReelItem[]>([]);
   const [videoAds, setVideoAds] = useState<VideoAd[]>([]);
   const [profileManifestProducts, setProfileManifestProducts] = useState<Array<{
@@ -101,6 +271,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
   // Filter within Tovarlar tab (e.g. from highlights)
   const [selectedHighlightCategory, setSelectedHighlightCategory] = useState<string>("Barchasi");
   const [visibleProductCount, setVisibleProductCount] = useState<number>(24);
+  const productLoadSentinelRef = useRef<HTMLDivElement | null>(null);
 
   // Modals for highlights
   const [isPromosOpen, setIsPromosOpen] = useState(false);
@@ -255,28 +426,43 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
     return source.filter((p) => p && p.active !== false);
   }, [manifestProductRows, products]);
 
-  const handleOpenProfileProduct = async (product: Product, list: Product[]) => {
-    try {
-      const response = await fetch(buildApiUrl(`/api/products/${encodeURIComponent(String(product.id))}`), {
-        headers: { Accept: "application/json" },
-      });
-      if (response.ok) {
+  const handleOpenProfileProduct = (product: Product, list: Product[]) => {
+    // Open from the in-memory catalog immediately. The profile manifest contains
+    // only the fields needed to paint a tile, so it is a lightweight instant shell.
+    const cachedProduct = products.find((item) => String(item.id) === String(product.id));
+    const initialProduct = cachedProduct || {
+      ...product,
+      name: product.name || "Mahsulot yuklanmoqda…",
+      description: product.description || "Mahsulot ma’lumotlari yuklanmoqda…",
+      sizes: product.sizes || [],
+      colors: product.colors || [],
+      rating: product.rating || 0,
+      reviews: product.reviews || 0,
+      stock: product.stock || 0,
+    };
+    onOpenProduct(initialProduct, list);
+
+    // A full catalog record needs no blocking request. For manifest-only tiles,
+    // hydrate the already-open detail view in the background.
+    if (cachedProduct) return;
+
+    void (async () => {
+      try {
+        const response = await fetch(buildApiUrl(`/api/products/${encodeURIComponent(String(product.id))}`), {
+          headers: { Accept: "application/json" },
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const payload = await response.json();
         if (payload?.success && payload.data) {
-          onOpenProduct(payload.data as Product, list);
+          onHydrateProduct?.(payload.data as Product);
           return;
         }
+        throw new Error("Invalid product detail response");
+      } catch (error) {
+        console.warn("[GuliProfile] Background product detail fetch failed:", error);
+        onShowToast("Mahsulotning qo‘shimcha ma’lumotlari yuklanmadi. Internetni tekshiring.");
       }
-    } catch (error) {
-      console.warn("[GuliProfile] Product detail fetch failed; using local snapshot:", error);
-    }
-    const existing = products.find((item) => String(item.id) === String(product.id));
-    if (existing) {
-      onOpenProduct(existing, list);
-      return;
-    }
-    // Do not open the image-only manifest snapshot as if it were a real detail page.
-    onShowToast("Mahsulot ma’lumotlarini yuklab bo‘lmadi. Internetni tekshirib qayta urinib ko‘ring.");
+    })();
   };
 
   // Filtered products for Tovarlar tab
@@ -293,6 +479,22 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
       return cat.includes(target) || target.includes(cat);
     });
   }, [activeProducts, selectedHighlightCategory]);
+
+  // Automatically append the next product batch before the shopper reaches the end.
+  useEffect(() => {
+    if (activeTab !== "tovarlar" || visibleProductCount >= displayedProducts.length) return;
+    const sentinel = productLoadSentinelRef.current;
+    if (!sentinel || typeof IntersectionObserver === "undefined") return;
+
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setVisibleProductCount((count) => Math.min(count + 24, displayedProducts.length));
+      }
+    }, { root: null, rootMargin: "1200px 0px", threshold: 0 });
+
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [activeTab, visibleProductCount, displayedProducts.length, selectedHighlightCategory]);
 
   // Real follower count based on registered users count + user follow state
   const followersCount = useMemo(() => {
@@ -355,7 +557,14 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
   };
 
   return (
-    <main className="brandProfileContainer" aria-label="Guli Market rasmiy profili">
+    <main
+      className="brandProfileContainer"
+      aria-label="Guli Market rasmiy profili"
+      style={{
+        transform: profileBackDragOffset > 0 || isLeavingProfile ? `translate3d(${profileBackDragOffset}px, 0, 0)` : undefined,
+        transition: isLeavingProfile ? "transform 240ms cubic-bezier(0.22, 0.61, 0.36, 1)" : profileBackDragOffset === 0 ? "transform 220ms ease-out" : "none",
+      }}
+    >
       {/* 1. Sticky Instagram Top Bar */}
       <header className="brandProfileTopBar">
         <button
@@ -448,7 +657,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
               }}
             >
               <span className="brandProfileStatNumber">{activeProducts.length}</span>
-              <span className="brandProfileStatLabel">Tovarlar</span>
+              <span className="brandProfileStatLabel">Tovar</span>
             </button>
 
             <button
@@ -552,7 +761,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
           type="button"
           className={`brandProfileTabBtn ${activeTab === "tovarlar" ? "active" : ""}`}
           onClick={() => setActiveTab("tovarlar")}
-          aria-label="Tovarlar"
+          aria-label="Tovar"
         >
           <span className="brandProfileTabIcon">
             <svg
@@ -571,7 +780,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
               <rect x="3" y="14" width="7" height="7" />
             </svg>
           </span>
-          <span>Tovarlar</span>
+          <span>Tovar</span>
           <span className="brandProfileTabCount">{displayedProducts.length}</span>
         </button>
 
@@ -605,7 +814,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
           type="button"
           className={`brandProfileTabBtn ${activeTab === "reklamalar" ? "active" : ""}`}
           onClick={() => setActiveTab("reklamalar")}
-          aria-label="Reklamalar"
+          aria-label="Reklama"
         >
           <span className="brandProfileTabIcon">
             <svg
@@ -622,16 +831,33 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
               <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
             </svg>
           </span>
-          <span>Reklamalar</span>
+          <span>Reklama</span>
           <span className="brandProfileTabCount">{videoAds.length}</span>
         </button>
       </nav>
 
       {/* 5. Tab Contents */}
-      <div className="brandProfileGridWrap">
+      <div
+        className="brandProfileGridWrap"
+        onTouchStart={handleTabSwipeStart}
+        onTouchMove={handleTabSwipeMove}
+        onTouchEnd={handleTabSwipeEnd}
+        onTouchCancel={() => { tabSwipeStartRef.current = null; setTabDragOffset(0); setProfileBackDragOffset(0); }}
+      >
+        <div
+          ref={tabTrackRef}
+          className="brandProfileTabTrack"
+          style={{
+            transform: `translate3d(calc(${-activeTabIndex * 33.333333}% + ${tabDragOffset}px), 0, 0)`,
+            transition: tabDragOffset === 0 ? "transform 280ms cubic-bezier(0.22, 0.61, 0.36, 1)" : "none",
+          }}
+        >
         {/* Tab 1: Tovarlar (3-column square grid) */}
-        {activeTab === "tovarlar" && (
-          <>
+        <section
+          className="brandProfileTabPanel"
+          aria-label="Tovar"
+          ref={(node) => { tabPanelRefs.current.tovarlar = node; }}
+        >
             {selectedHighlightCategory !== "Barchasi" && (
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 8px 10px" }}>
                 <span style={{ fontSize: "12.5px", fontWeight: "600", color: "var(--text-muted, #71717a)" }}>
@@ -657,7 +883,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
             {displayedProducts.length > 0 ? (
               <>
                 <div className="brandProfileProductGrid">
-                  {displayedProducts.slice(0, visibleProductCount).map((product) => {
+                  {displayedProducts.slice(0, visibleProductCount).map((product, productIndex) => {
                     const originalImgUrl = resolvePublicMediaUrl(product.image || product.images?.[0] || "");
                     // 400px WebP is sufficient for compact 3-column and 2-column profile tiles.
                     // Cloudflare caches the transformed variant; the original R2 object remains the fallback.
@@ -677,9 +903,9 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
                         <img
                           src={imgUrl}
                           alt={product.name || "Guli Market mahsuloti"}
-                          loading="lazy"
+                          loading="eager"
                           decoding="async"
-                          fetchPriority="low"
+                          fetchPriority={productIndex < 6 ? "high" : "auto"}
                           className="brandProfileProductImg"
                           onError={(e) => {
                             const image = e.currentTarget;
@@ -703,15 +929,11 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
                 </div>
 
                 {visibleProductCount < displayedProducts.length && (
-                  <div className="brandProfileLoadMoreWrap">
-                    <button
-                      type="button"
-                      className="brandProfileLoadMoreBtn"
-                      onClick={() => setVisibleProductCount((prev) => prev + 24)}
-                    >
-                      Ko‘proq yuklash ({displayedProducts.length - visibleProductCount})
-                    </button>
-                  </div>
+                  <div
+                    ref={productLoadSentinelRef}
+                    className="brandProfileAutoLoadSentinel"
+                    aria-hidden="true"
+                  />
                 )}
               </>
             ) : (
@@ -723,12 +945,14 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
                 </p>
               </div>
             )}
-          </>
-        )}
+        </section>
 
         {/* Tab 2: Reels (3-column vertical 9:16 grid) */}
-        {activeTab === "reels" && (
-          <>
+        <section
+          className="brandProfileTabPanel"
+          aria-label="Reels"
+          ref={(node) => { tabPanelRefs.current.reels = node; }}
+        >
             {reels.length > 0 ? (
               <div className="brandProfileReelsGrid">
                 {reels.map((reel) => {
@@ -742,7 +966,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
                       onClick={() => onSelectReel(reel.id)}
                       aria-label={reel.caption || "Guli Market Reels videosi"}
                     >
-                      <ReelProfileCover reel={reel} />
+                      <ReelProfileCover reel={reel} eager={activeTab === "reels" && reels.indexOf(reel) < 17} />
                       <div className="brandProfileReelOverlay">
                         <div className="brandProfileReelTopIcon">
                           <svg
@@ -779,15 +1003,17 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
                 </p>
               </div>
             )}
-          </>
-        )}
+        </section>
 
         {/* Tab 3: Reklamalar (3-column vertical grid) */}
-        {activeTab === "reklamalar" && (
-          <>
+        <section
+          className="brandProfileTabPanel"
+          aria-label="Reklama"
+          ref={(node) => { tabPanelRefs.current.reklamalar = node; }}
+        >
             {videoAds.length > 0 ? (
               <div className="brandProfileReelsGrid">
-                {videoAds.map((ad) => {
+                {videoAds.map((ad, adIndex) => {
                   const poster = ad.poster_url || "https://images.unsplash.com/photo-1518049362265-d5b2a6467637?auto=format&fit=crop&w=400&q=80";
 
                   return (
@@ -801,7 +1027,9 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
                       <img
                         src={poster}
                         alt={ad.title}
-                        loading="lazy"
+                        loading={activeTab === "reklamalar" && adIndex < 17 ? "eager" : "lazy"}
+                        decoding="async"
+                        fetchPriority={activeTab === "reklamalar" && adIndex < 17 ? "high" : "low"}
                         className="brandProfileAdPoster"
                         onError={(e) => {
                           (e.target as HTMLImageElement).src =
@@ -819,12 +1047,12 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
                 <div className="brandProfileEmptyIcon">📢</div>
                 <h3 className="brandProfileEmptyTitle">Faol reklamalar yo‘q</h3>
                 <p className="brandProfileEmptyDesc">
-                  Hozircha maxsus reklama roliklari mavjud emas. Tovarlar va Reels bo‘limlarini ko‘ring.
+                  Hozircha maxsus reklama roliklari mavjud emas. Tovar va Reels bo‘limlarini ko‘ring.
                 </p>
               </div>
             )}
-          </>
-        )}
+        </section>
+        </div>
       </div>
 
       {/* Promos Modal from Highlights */}
