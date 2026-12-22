@@ -6,6 +6,7 @@ import { getApiBaseUrl } from "../../lib/apiOrigin";
 import { detectPlatform } from "../../utils/platformAdapter";
 import { FullscreenVideoAdModal } from "./FullscreenVideoAdModal";
 import "./VideoAdCard.css";
+import { isOnHiddenPage, pauseIfHiddenPage } from "../../utils/keepAliveVideo";
 import { resolvePublicMediaUrl } from "../../utils/resolvePublicMediaUrl";
 
 interface VideoAdCardProps {
@@ -90,6 +91,7 @@ export const VideoAdCard: React.FC<VideoAdCardProps> = ({
     };
 
     const handlePlayAttempt = () => {
+      if (isOnHiddenPage(video)) return;
       video.muted = true;
       video.play()
         .then(() => {
@@ -261,15 +263,16 @@ export const VideoAdCard: React.FC<VideoAdCardProps> = ({
                   loop
                   autoPlay
                   preload="auto"
+                  onPlay={(e) => pauseIfHiddenPage(e.currentTarget)}
                   onWaiting={() => {
                     setIsBuffering(true);
-                    if (videoRef.current?.paused && !isDismissed && !isFullscreen) {
+                    if (videoRef.current?.paused && !isDismissed && !isFullscreen && !isOnHiddenPage(videoRef.current)) {
                       videoRef.current.play().catch(() => {});
                     }
                   }}
                   onCanPlay={() => {
                     setIsBuffering(false);
-                    if (videoRef.current?.paused && !isDismissed && !isFullscreen) {
+                    if (videoRef.current?.paused && !isDismissed && !isFullscreen && !isOnHiddenPage(videoRef.current)) {
                       videoRef.current.play().catch(() => {});
                     }
                   }}
@@ -279,7 +282,7 @@ export const VideoAdCard: React.FC<VideoAdCardProps> = ({
                   }}
                   onPause={(e) => {
                     const v = e.currentTarget;
-                    if (v.paused && !isDismissed && !isFullscreen) {
+                    if (v.paused && !isDismissed && !isFullscreen && !isOnHiddenPage(v)) {
                       v.play().then(() => setIsPaused(false)).catch(() => setIsPaused(true));
                     } else {
                       setIsPaused(true);

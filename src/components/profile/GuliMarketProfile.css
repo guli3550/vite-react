@@ -329,9 +329,12 @@
 .brandProfileTabsBar {
   display: flex;
   border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  /* Pin the section selector directly below the persistent profile top bar. */
+  position: -webkit-sticky;
   position: sticky;
-  top: 52px;
-  z-index: 30;
+  top: 60px;
+  z-index: 35;
+  flex-shrink: 0;
   background: rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -405,6 +408,25 @@
 /* Grid Sections: 3-column Instagram Grid */
 .brandProfileGridWrap {
   padding: 3px;
+  overflow: hidden;
+  /* Horizontal gestures move the album; vertical page scrolling remains native. */
+  touch-action: pan-y;
+}
+
+.brandProfileTabTrack {
+  display: flex;
+  width: 300%;
+  align-items: flex-start;
+  will-change: transform;
+}
+
+.brandProfileTabPanel {
+  display: block;
+  flex: 0 0 33.333333%;
+  width: 33.333333%;
+  min-width: 0;
+  box-sizing: border-box;
+  scroll-margin-top: 60px;
 }
 
 .brandProfileProductGrid {
