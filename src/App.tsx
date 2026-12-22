@@ -761,7 +761,7 @@ export default function App() {
   const pendingQrPromoRef = useRef<string>("");
   const [useCashback, setUseCashback] = useState(false);
   const [ordersLoading, setOrdersLoading] = useState(false);
-  const [exportingPdf, setExportingPdf] = useState(false);
+  const [, setExportingPdf] = useState(false);
   const [showSpendingStats, setShowSpendingStats] = useState(false);
   const [toast, setToast] = useState("");
 
@@ -3942,8 +3942,6 @@ export default function App() {
       ["completed", t("filter_completed"), "✓"],
       ["cancelled", t("filter_cancelled"), "✕"],
     ];
-    const currentTabName =
-      filterTabs.find(([k]) => k === orderFilter)?.[1] || t("filter_all");
     return (
       <PullToRefresh
         language={language}
