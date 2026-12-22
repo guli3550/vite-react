@@ -292,19 +292,9 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
 
       {/* Modern Page Header */}
       <div className="pageHeader" style={{ marginBottom: "16px" }}>
-        <span style={{ fontSize: "11px", fontWeight: "850", letterSpacing: "1px", color: "var(--primary)" }}>
-          {isRu ? "ЭТАП ОФОРМЛЕНИЯ" : isEn ? "CHECKOUT STEP" : "XARID BOSQICHI"}
-        </span>
         <h1 style={{ fontSize: "23px", fontWeight: "900", margin: "4px 0", color: "var(--text-main)" }}>
           {isRu ? "Оформление заказа" : isEn ? "Checkout Order" : "Buyurtmani rasmiylashtirish"}
         </h1>
-        <p style={{ color: "var(--text-muted)", fontSize: "12.5px" }}>
-          {isRu
-            ? "Введите данные и оформите заказ в 1 клик."
-            : isEn
-            ? "Enter your details and place your order in 1 click."
-            : "Ma’lumotlarni kiriting va buyurtmangizni 1 bosishda rasmiylashtiring."}
-        </p>
       </div>
 
       {/* Stepper Indicator */}
@@ -511,9 +501,6 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
             <h3 style={{ margin: 0, fontSize: "15px", fontWeight: "850", color: "var(--text-main)" }}>
               {isRu ? "Личные данные" : isEn ? "Personal Information" : "Shaxsiy ma’lumotlar"}
             </h3>
-            <p style={{ margin: 0, fontSize: "11px", color: "var(--text-muted)" }}>
-              {isRu ? "Имя получателя, дата рождения и телефон" : isEn ? "Recipient name, birth date and phone number" : "Qabul qiluvchi ismi, tug‘ilgan kuni va telefon raqami"}
-            </p>
           </div>
         </div>
 
@@ -987,13 +974,6 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
             <h3 style={{ margin: 0, fontSize: "15px", fontWeight: "850", color: "var(--text-main)" }}>
               {isRu ? "Способ оплаты (Uzcard / Humo)" : isEn ? "Payment Method (Uzcard / Humo)" : "To‘lov usuli (Uzcard / Humo)"}
             </h3>
-            <p style={{ margin: 0, fontSize: "11px", color: "var(--text-muted)" }}>
-              {isRu
-                ? "Через Click, Payme, Beepul или банковские приложения на карту Uzcard/Humo"
-                : isEn
-                ? "Via Click, Payme, Beepul or any banking app to Uzcard/Humo card"
-                : "Click, Payme, Beepul va boshqa barcha moliyaviy platformalardan qat'i nazar faqat plastik karta orqali"}
-            </p>
           </div>
         </div>
 
@@ -1058,19 +1038,6 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
           >
             ✓
           </div>
-        </div>
-
-        {/* 2-Hour SLA Notification box */}
-        <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10, padding: "8px 12px", borderRadius: "12px", background: "rgba(217, 119, 6, 0.08)", border: "1px solid rgba(217, 119, 6, 0.2)", fontSize: "11px", color: "#b45309" }}>
-          <span>⏱️</span>
-          <span>
-            <b>{isRu ? "Важно:" : isEn ? "Important:" : "Muhim:"}</b>{" "}
-            {isRu
-              ? "Отправленный чек об оплате проверяется администратором в течение 2–4 часов."
-              : isEn
-              ? "Submitted payment receipt is verified by administrator within 2–4 hours."
-              : "Yuborilgan to‘lov cheki 2–4 soat ichida admin tomonidan tasdiqlanadi."}
-          </span>
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8, padding: "8px 12px", borderRadius: "12px", background: "var(--bg-card-sub)", fontSize: "11px", color: "var(--text-muted)" }}>
