@@ -83,7 +83,22 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   const [isQrScannerOpen, setIsQrScannerOpen] = useState(false);
   const [promoInput, setPromoInput] = useState(promo || "");
   const [promoSource, setPromoSource] = useState<"manual" | "qr">("manual");
+  const [birthDateDraft, setBirthDateDraft] = useState(() => {
+    if (!birthDate) return "";
+    const [year, month, day] = birthDate.split("-");
+    return year && month && day ? `${day}.${month}.${year}` : "";
+  });
   const prevPromoRef = useRef(promo);
+
+  // Keep the visible date field synchronized with profile data.
+  useEffect(() => {
+    if (!birthDate) {
+      setBirthDateDraft("");
+      return;
+    }
+    const [year, month, day] = birthDate.split("-");
+    if (year && month && day) setBirthDateDraft(`${day}.${month}.${year}`);
+  }, [birthDate]);
 
   // Keep promoInput in sync with external promo updates (including reset after order)
   useEffect(() => {
@@ -173,7 +188,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
         profilePhone = localStorage.getItem("guli_phone") || "";
       }
       if (!phone && profilePhone) {
-        setPhone(profilePhone);
+        const digits = profilePhone.replace(/\D/g, "");
+        setPhone(digits ? `+998${digits.replace(/^998/, "").slice(-9)}` : "");
       }
 
       // 3. Tug'ilgan kun
@@ -194,7 +210,10 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
         if (detail) {
           if (detail.firstName) setFirstName(detail.firstName);
           if (detail.lastName) setLastName(detail.lastName);
-          if (detail.phone) setPhone(detail.phone);
+          if (detail.phone) {
+            const digits = String(detail.phone).replace(/\D/g, "");
+            setPhone(digits ? `+998${digits.replace(/^998/, "").slice(-9)}` : "");
+          }
           if (detail.birthDate) setBirthDate(detail.birthDate);
         }
       };
@@ -207,7 +226,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
 
   const isFormValid = Boolean(
     firstName.trim() &&
-    phone.trim() &&
+    phone.replace(/\D/g, "").replace(/^998/, "").length === 9 &&
     selectedBtsBranch?.code &&
     cart.length > 0
   );
@@ -217,8 +236,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
       showToast(isRu ? "Пожалуйста, введите ваше имя" : isEn ? "Please enter your name" : "Iltimos ismingizni kiriting");
       return;
     }
-    if (!phone.trim()) {
-      showToast(isRu ? "Пожалуйста, введите номер телефона" : isEn ? "Please enter your phone number" : "Iltimos telefon raqamingizni kiriting");
+    if (phone.replace(/\D/g, "").replace(/^998/, "").length !== 9) {
+      showToast(isRu ? "Введите полный номер телефона" : isEn ? "Enter the complete phone number" : "Telefon raqamining 9 ta raqamini to‘liq kiriting");
       return;
     }
     if (!selectedBtsBranch?.code) {
@@ -236,7 +255,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
     if (!cart.length) return isRu ? "Корзина пуста" : isEn ? "Cart is empty" : "Xarid savatingiz bo‘sh";
     const missing: string[] = [];
     if (!firstName.trim()) missing.push(isRu ? "Имя" : isEn ? "Name" : "Ism");
-    if (!phone.trim()) missing.push(isRu ? "Телефон" : isEn ? "Phone" : "Telefon raqam");
+    if (phone.replace(/\D/g, "").replace(/^998/, "").length !== 9) missing.push(isRu ? "Телефон" : isEn ? "Phone" : "Telefon raqam");
     if (!selectedBtsBranch?.code) missing.push(isRu ? "Отделение BTS" : isEn ? "BTS branch" : "BTS filiali");
     if (missing.length === 0) return null;
     return isRu
@@ -275,19 +294,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
           {isRu ? "← Назад в корзину" : isEn ? "← Back to Cart" : "← Savatga qaytish"}
         </button>
 
-        <span
-          style={{
-            fontSize: "11px",
-            fontWeight: "800",
-            letterSpacing: "0.8px",
-            color: "var(--success-badge-color, #059669)",
-            background: "var(--success-badge-bg, rgba(16,185,129,0.12))",
-            padding: "4px 10px",
-            borderRadius: "999px",
-          }}
-        >
-          {isRu ? "🔒 Безопасная оплата" : isEn ? "🔒 Secure Checkout" : "🔒 Xavfsiz to‘lov"}
-        </span>
+        <span aria-hidden="true" />
       </div>
 
       {/* Modern Page Header */}
@@ -557,9 +564,32 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
           </label>
           <input
             className="input full"
-            type="date"
-            value={birthDate}
-            onChange={(e) => setBirthDate(e.target.value)}
+            type="text"
+            inputMode="numeric"
+            autoComplete="bday"
+            value={birthDateDraft}
+            onChange={(e) => {
+              const digits = e.target.value.replace(/\D/g, "").slice(0, 8);
+              const formatted = digits.length > 4
+                ? `${digits.slice(0, 2)}.${digits.slice(2, 4)}.${digits.slice(4)}`
+                : digits.length > 2
+                ? `${digits.slice(0, 2)}.${digits.slice(2)}`
+                : digits;
+              setBirthDateDraft(formatted);
+              if (digits.length !== 8) {
+                setBirthDate("");
+                return;
+              }
+              const day = Number(digits.slice(0, 2));
+              const month = Number(digits.slice(2, 4));
+              const year = Number(digits.slice(4, 8));
+              const parsed = new Date(year, month - 1, day);
+              const valid = year >= 1900 && year <= new Date().getFullYear() &&
+                parsed.getFullYear() === year && parsed.getMonth() === month - 1 && parsed.getDate() === day;
+              setBirthDate(valid ? `${digits.slice(4, 8)}-${digits.slice(2, 4)}-${digits.slice(0, 2)}` : "");
+            }}
+            placeholder={isRu ? "ДД.ММ.ГГГГ" : isEn ? "DD.MM.YYYY" : "KK.OO.YYYY"}
+            maxLength={10}
             style={{
               width: "100%",
               padding: "11px 12px",
@@ -571,13 +601,6 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
               boxSizing: "border-box",
             }}
           />
-          <span style={{ fontSize: "10.5px", color: "var(--text-muted)", display: "block", marginTop: 4, lineHeight: "1.4" }}>
-            {isRu
-              ? "✨ В день рождения дарим праздничные подарки и скидки от бренда GULI."
-              : isEn
-              ? "✨ We offer special birthday gifts and discounts from GULI brand."
-              : "✨ Tug‘ilgan kuningizda GULI brendidan maxsus bayram sovg‘alari va chegirmalarni taqdim etamiz."}
-          </span>
         </div>
 
         {/* Phone Number */}
@@ -585,23 +608,33 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
           <label style={{ fontSize: "11px", color: "var(--text-muted)", fontWeight: 750, display: "block", marginBottom: 5 }}>
             {isRu ? "📱 Номер телефона" : isEn ? "📱 Phone Number" : "📱 Telefon raqami"} <span style={{ color: "#e11d48" }}>*</span>
           </label>
-          <input
-            className="input full"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            placeholder="+998 90 123 45 67"
-            type="tel"
-            style={{
-              width: "100%",
-              padding: "11px 12px",
-              borderRadius: "13px",
-              border: "1px solid var(--border-input)",
-              background: "var(--bg-input)",
-              color: "var(--text-main)",
-              fontSize: "13px",
-              boxSizing: "border-box",
-            }}
-          />
+          <div style={{ display: "flex", alignItems: "center", width: "100%", borderRadius: "13px", border: "1px solid var(--border-input)", background: "var(--bg-input)", boxSizing: "border-box" }}>
+            <span style={{ padding: "11px 0 11px 12px", color: "var(--text-main)", fontSize: "13px", fontWeight: 700, whiteSpace: "nowrap" }}>+998</span>
+            <input
+              className="input full"
+              value={phone.replace(/\D/g, "").replace(/^998/, "").slice(-9)}
+              onChange={(e) => {
+                const digits = e.target.value.replace(/\D/g, "").slice(0, 9);
+                setPhone(digits ? `+998${digits}` : "");
+              }}
+              placeholder="90 123 45 67"
+              type="tel"
+              inputMode="numeric"
+              autoComplete="tel-national"
+              maxLength={9}
+              style={{
+                flex: 1,
+                minWidth: 0,
+                padding: "11px 12px",
+                border: "none",
+                outline: "none",
+                background: "transparent",
+                color: "var(--text-main)",
+                fontSize: "13px",
+                boxSizing: "border-box",
+              }}
+            />
+          </div>
 
           <button
             type="button"
@@ -847,15 +880,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
               ? `💡 Enabling cashback will deduct ${formatPrice(cashbackDiscount || availableCashback)} from your order.`
               : `💡 Keshbekni yoqsangiz, buyurtma summasidan ${formatPrice(cashbackDiscount || availableCashback)} chegirib tashlanadi.`}
           </div>
-        ) : (
-          <div style={{ marginTop: "10px", fontSize: "11px", color: "var(--text-muted)" }}>
-            {isRu
-              ? "ℹ️ С каждой покупки начисляется 2% кешбэка для использования в будущих заказах."
-              : isEn
-              ? "ℹ️ 2% cashback is earned on each purchase for future orders."
-              : "ℹ️ Har bir xaridingizdan 2% keshbek hisoblanadi va keyingi xaridlarda sarflanadi."}
-          </div>
-        )}
+        ) : null}
       </div>
 
       {/* Summary Calculations Card */}
