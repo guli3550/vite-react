@@ -810,7 +810,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
         >
             {videoAds.length > 0 ? (
               <div className="brandProfileReelsGrid">
-                {videoAds.map((ad) => {
+                {videoAds.map((ad, adIndex) => {
                   const poster = ad.poster_url || "https://images.unsplash.com/photo-1518049362265-d5b2a6467637?auto=format&fit=crop&w=400&q=80";
 
                   return (
