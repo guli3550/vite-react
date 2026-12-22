@@ -1,0 +1,26 @@
+OK=0
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796163035464-69780ba1dd26-1600.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796163035464-69780ba1dd26-400.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796163035464-69780ba1dd26-800.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1790325373865-5deb56a07f79-1600.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1790325373865-5deb56a07f79-400.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1790325373865-5deb56a07f79-800.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1790322803409-7cd36869c5a9-1600.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1790322803409-7cd36869c5a9-800.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1790322803409-7cd36869c5a9-400.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1790293127977-ae1fcb15fc54-1600.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1790293127977-ae1fcb15fc54-400.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1790293127977-ae1fcb15fc54-800.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1789793122542-2ead4830a588-1600.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1789793122542-2ead4830a588-400.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1789793122542-2ead4830a588-800.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1789519240180-f59a13bbf0e8.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1788035466318-c7465e960dda.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1788036425057-10d9b94ef064.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1788033048762-876ebe8095c2.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1788030480935-598d83edb0d9.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1787917780717-d386f7a0a6fa.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1788019170807-d7ba5c6f30bd.webp
+[ribbon-verify] summary ok=85 fail=0 total=85
+[ribbon-cache] PASS first=HIT second=HIT status=200 cache=public, max-age=31536000, immutable
+src/App.tsx(2625,11): error TS2367: This comparison appears to be unintentional because the types '"catalog"' and '"home"' have no overlap.
