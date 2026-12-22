@@ -66,29 +66,50 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<"tovarlar" | "reels" | "reklamalar">(initialTab);
 
-  // Allow horizontal swipe between the three profile content tabs while preserving vertical page scrolling.
+  // Instagram-style horizontal album: neighboring tabs follow the finger and snap into place.
   const tabSwipeStartRef = useRef<{ x: number; y: number } | null>(null);
+  const [tabDragOffset, setTabDragOffset] = useState(0);
+  const profileTabs = ["tovarlar", "reels", "reklamalar"] as const;
+  const activeTabIndex = profileTabs.indexOf(activeTab);
+
   const handleTabSwipeStart = (event: React.TouchEvent<HTMLDivElement>) => {
-    const touch = event.changedTouches[0];
-    if (touch) tabSwipeStartRef.current = { x: touch.clientX, y: touch.clientY };
+    const touch = event.touches[0];
+    if (touch) {
+      tabSwipeStartRef.current = { x: touch.clientX, y: touch.clientY };
+      setTabDragOffset(0);
+    }
+  };
+  const handleTabSwipeMove = (event: React.TouchEvent<HTMLDivElement>) => {
+    const start = tabSwipeStartRef.current;
+    const touch = event.touches[0];
+    if (!start || !touch) return;
+    const deltaX = touch.clientX - start.x;
+    const deltaY = touch.clientY - start.y;
+    if (Math.abs(deltaX) > Math.abs(deltaY) * 1.15) {
+      // Add gentle resistance at the first and last page instead of exposing blank space.
+      const atEdge = (activeTabIndex === 0 && deltaX > 0) ||
+        (activeTabIndex === profileTabs.length - 1 && deltaX < 0);
+      setTabDragOffset(atEdge ? deltaX * 0.28 : deltaX);
+    }
   };
   const handleTabSwipeEnd = (event: React.TouchEvent<HTMLDivElement>) => {
     const start = tabSwipeStartRef.current;
     tabSwipeStartRef.current = null;
     const touch = event.changedTouches[0];
-    if (!start || !touch) return;
+    if (!start || !touch) {
+      setTabDragOffset(0);
+      return;
+    }
 
     const deltaX = touch.clientX - start.x;
     const deltaY = touch.clientY - start.y;
-    // Ignore vertical scrolling and small taps; only deliberate horizontal gestures switch tabs.
-    if (Math.abs(deltaX) < 64 || Math.abs(deltaX) < Math.abs(deltaY) * 1.25) return;
-
-    const tabs = ["tovarlar", "reels", "reklamalar"] as const;
-    const currentIndex = tabs.indexOf(activeTab);
-    const nextIndex = deltaX < 0
-      ? Math.min(tabs.length - 1, currentIndex + 1)
-      : Math.max(0, currentIndex - 1);
-    if (nextIndex !== currentIndex) setActiveTab(tabs[nextIndex]);
+    if (Math.abs(deltaX) >= 56 && Math.abs(deltaX) > Math.abs(deltaY) * 1.15) {
+      const nextIndex = deltaX < 0
+        ? Math.min(profileTabs.length - 1, activeTabIndex + 1)
+        : Math.max(0, activeTabIndex - 1);
+      setActiveTab(profileTabs[nextIndex]);
+    }
+    setTabDragOffset(0);
   };
   const [reels, setReels] = useState<ReelItem[]>([]);
   const [videoAds, setVideoAds] = useState<VideoAd[]>([]);
@@ -669,12 +690,24 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
       </nav>
 
       {/* 5. Tab Contents */}
-      <div className="brandProfileGridWrap" onTouchStart={handleTabSwipeStart} onTouchEnd={handleTabSwipeEnd}>
+      <div
+        className="brandProfileGridWrap"
+        onTouchStart={handleTabSwipeStart}
+        onTouchMove={handleTabSwipeMove}
+        onTouchEnd={handleTabSwipeEnd}
+        onTouchCancel={() => { tabSwipeStartRef.current = null; setTabDragOffset(0); }}
+      >
+        <div
+          className="brandProfileTabTrack"
+          style={{
+            transform: `translate3d(calc(${-activeTabIndex * 33.333333}% + ${tabDragOffset}px), 0, 0)`,
+            transition: tabDragOffset === 0 ? "transform 280ms cubic-bezier(0.22, 0.61, 0.36, 1)" : "none",
+          }}
+        >
         {/* Tab 1: Tovarlar (3-column square grid) */}
         <section
           className="brandProfileTabPanel"
           aria-label="Tovarlar"
-          hidden={activeTab !== "tovarlar"}
         >
             {selectedHighlightCategory !== "Barchasi" && (
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 8px 10px" }}>
@@ -773,7 +806,6 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
         <section
           className="brandProfileTabPanel"
           aria-label="Reels"
-          hidden={activeTab !== "reels"}
         >
             {reels.length > 0 ? (
               <div className="brandProfileReelsGrid">
@@ -831,7 +863,6 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
         <section
           className="brandProfileTabPanel"
           aria-label="Reklamalar"
-          hidden={activeTab !== "reklamalar"}
         >
             {videoAds.length > 0 ? (
               <div className="brandProfileReelsGrid">
@@ -874,6 +905,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
               </div>
             )}
         </section>
+        </div>
       </div>
 
       {/* Promos Modal from Highlights */}
