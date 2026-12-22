@@ -230,6 +230,23 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
   // Filter within Tovarlar tab (e.g. from highlights)
   const [selectedHighlightCategory, setSelectedHighlightCategory] = useState<string>("Barchasi");
   const [visibleProductCount, setVisibleProductCount] = useState<number>(24);
+  const productLoadSentinelRef = useRef<HTMLDivElement | null>(null);
+
+  // Automatically append the next product batch before the shopper reaches the end.
+  useEffect(() => {
+    if (activeTab !== "tovarlar" || visibleProductCount >= displayedProducts.length) return;
+    const sentinel = productLoadSentinelRef.current;
+    if (!sentinel || typeof IntersectionObserver === "undefined") return;
+
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setVisibleProductCount((count) => Math.min(count + 24, displayedProducts.length));
+      }
+    }, { root: null, rootMargin: "1200px 0px", threshold: 0 });
+
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [activeTab, visibleProductCount, displayedProducts.length, selectedHighlightCategory]);
 
   // Modals for highlights
   const [isPromosOpen, setIsPromosOpen] = useState(false);
@@ -844,9 +861,9 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
                         <img
                           src={imgUrl}
                           alt={product.name || "Guli Market mahsuloti"}
-                          loading={activeTab === "tovarlar" && productIndex < 17 ? "eager" : "lazy"}
+                          loading="eager"
                           decoding="async"
-                          fetchPriority={activeTab === "tovarlar" && productIndex < 17 ? "high" : "low"}
+                          fetchPriority={productIndex < 6 ? "high" : "auto"}
                           className="brandProfileProductImg"
                           onError={(e) => {
                             const image = e.currentTarget;
@@ -870,15 +887,11 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
                 </div>
 
                 {visibleProductCount < displayedProducts.length && (
-                  <div className="brandProfileLoadMoreWrap">
-                    <button
-                      type="button"
-                      className="brandProfileLoadMoreBtn"
-                      onClick={() => setVisibleProductCount((prev) => prev + 24)}
-                    >
-                      Ko‘proq yuklash ({displayedProducts.length - visibleProductCount})
-                    </button>
-                  </div>
+                  <div
+                    ref={productLoadSentinelRef}
+                    className="brandProfileAutoLoadSentinel"
+                    aria-hidden="true"
+                  />
                 )}
               </>
             ) : (
