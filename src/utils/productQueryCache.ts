@@ -64,7 +64,7 @@ export function getCachedProductQuery<T>(
   ttlMs = PRODUCT_QUERY_CACHE_TTL_MS,
 ): ProductQueryPayload<T> | null {
   loadPersistedCache();
-  let entry = queryCache.get(key);
+  const entry = queryCache.get(key);
   if (!entry) return null;
   if (now - entry.cachedAt >= ttlMs) {
     queryCache.delete(key);
