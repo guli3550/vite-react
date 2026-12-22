@@ -22,13 +22,13 @@ on:
         default: "21"
         type: string
       publish_release:
-        description: "Publish this APK as the latest public GitHub Release"
+        description: "Publish the signed APK as the latest public GitHub Release (required for in-app update prompts)"
         required: true
-        default: false
+        default: true
         type: boolean
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-android:
