@@ -1,1 +1,1 @@
-Run tmpfix verification after switching to ubuntu-24.04.
+Run verification with full ESLint output and no workflow push.
