@@ -1,0 +1,11 @@
+.guliApkUpdatePrompt{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:1201;display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid rgba(194,75,105,.2);border-radius:18px;background:rgba(255,250,251,.98);box-shadow:0 12px 36px rgba(84,34,48,.18);backdrop-filter:blur(16px)}
+.guliApkUpdateIcon{width:42px;height:42px;flex:0 0 42px;border-radius:13px;overflow:hidden;background:#fff;box-shadow:0 4px 12px rgba(84,34,48,.1)}
+.guliApkUpdateIcon img{width:100%;height:100%;display:block;object-fit:cover}
+.guliApkUpdateCopy{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
+.guliApkUpdateCopy strong{color:#2b2024;font-size:13px;line-height:1.2}
+.guliApkUpdateCopy span{color:#75666b;font-size:11px;line-height:1.3}
+.guliApkUpdateButton{flex:0 0 auto;border:0;border-radius:12px;padding:11px 14px;background:#c24b69;color:#fff;font-weight:800;font-size:12px}
+.guliApkUpdateButton:disabled{opacity:.65}
+.guliApkUpdateClose{align-self:flex-start;width:22px;height:22px;padding:0;border:0;background:transparent;color:#9a7f88;font-size:20px;line-height:18px}
+@media(min-width:700px){.guliApkUpdatePrompt{left:auto;right:20px;bottom:20px;width:min(430px,calc(100vw - 40px))}}
+@media(prefers-color-scheme:dark){.guliApkUpdatePrompt{background:rgba(43,32,36,.97);border-color:rgba(255,255,255,.1)}.guliApkUpdateCopy strong{color:#fff}.guliApkUpdateCopy span{color:#d7c8ce}}
