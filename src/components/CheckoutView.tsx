@@ -92,10 +92,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
 
   // Keep the visible date field synchronized with profile data.
   useEffect(() => {
-    if (!birthDate) {
-      setBirthDateDraft("");
-      return;
-    }
+    if (!birthDate) return;
     const [year, month, day] = birthDate.split("-");
     if (year && month && day) setBirthDateDraft(`${day}.${month}.${year}`);
   }, [birthDate]);
