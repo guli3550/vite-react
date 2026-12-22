@@ -405,8 +405,24 @@
 /* Grid Sections: 3-column Instagram Grid */
 .brandProfileGridWrap {
   padding: 3px;
-  /* Horizontal gestures switch profile tabs; vertical page scrolling remains native. */
+  overflow: hidden;
+  /* Horizontal gestures move the album; vertical page scrolling remains native. */
   touch-action: pan-y;
+}
+
+.brandProfileTabTrack {
+  display: flex;
+  width: 300%;
+  align-items: flex-start;
+  will-change: transform;
+}
+
+.brandProfileTabPanel {
+  display: block;
+  flex: 0 0 33.333333%;
+  width: 33.333333%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .brandProfileProductGrid {
