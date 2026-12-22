@@ -844,9 +844,9 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
                         <img
                           src={imgUrl}
                           alt={product.name || "Guli Market mahsuloti"}
-                          loading={activeTab === "tovarlar" && productIndex < 12 ? "eager" : "lazy"}
+                          loading={activeTab === "tovarlar" && productIndex < 17 ? "eager" : "lazy"}
                           decoding="async"
-                          fetchPriority={activeTab === "tovarlar" && productIndex < 12 ? "high" : "low"}
+                          fetchPriority={activeTab === "tovarlar" && productIndex < 17 ? "high" : "low"}
                           className="brandProfileProductImg"
                           onError={(e) => {
                             const image = e.currentTarget;
@@ -911,7 +911,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
                       onClick={() => onSelectReel(reel.id)}
                       aria-label={reel.caption || "Guli Market Reels videosi"}
                     >
-                      <ReelProfileCover reel={reel} eager={activeTab === "reels" && reels.indexOf(reel) < 12} />
+                      <ReelProfileCover reel={reel} eager={activeTab === "reels" && reels.indexOf(reel) < 17} />
                       <div className="brandProfileReelOverlay">
                         <div className="brandProfileReelTopIcon">
                           <svg
@@ -972,9 +972,9 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
                       <img
                         src={poster}
                         alt={ad.title}
-                        loading={activeTab === "reklamalar" && adIndex < 12 ? "eager" : "lazy"}
+                        loading={activeTab === "reklamalar" && adIndex < 17 ? "eager" : "lazy"}
                         decoding="async"
-                        fetchPriority={activeTab === "reklamalar" && adIndex < 12 ? "high" : "low"}
+                        fetchPriority={activeTab === "reklamalar" && adIndex < 17 ? "high" : "low"}
                         className="brandProfileAdPoster"
                         onError={(e) => {
                           (e.target as HTMLImageElement).src =
