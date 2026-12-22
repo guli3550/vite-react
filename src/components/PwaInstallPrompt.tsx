@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import { isGuliStandalone } from "../lib/pwaInstall";
 import "./PwaInstallPrompt.css";
 
@@ -11,7 +12,7 @@ export function PwaInstallPrompt({ hidden = false }: { hidden?: boolean }) {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (isGuliStandalone()) return;
+    if (Capacitor.isNativePlatform() || isGuliStandalone()) return;
     if (window.Telegram?.WebApp?.initData) return;
     if (!/Android/i.test(window.navigator.userAgent)) return;
 
@@ -30,7 +31,7 @@ export function PwaInstallPrompt({ hidden = false }: { hidden?: boolean }) {
     };
   }, []);
 
-  if (hidden || !visible || isGuliStandalone()) return null;
+  if (Capacitor.isNativePlatform() || hidden || !visible || isGuliStandalone()) return null;
 
   const downloadApk = () => {
     if (busy) return;
