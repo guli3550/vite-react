@@ -5662,6 +5662,13 @@ export default function App() {
             }}
             products={products}
             onOpenProduct={(prod, list) => openProduct(prod, "brand_profile", list)}
+            onHydrateProduct={(fullProduct) => {
+              setSelectedProduct((current) =>
+                current && String(current.id) === String(fullProduct.id) ? fullProduct : current
+              );
+              setSelectedSize((current) => current || fullProduct.sizes?.[0] || "");
+              setSelectedColor((current) => current || fullProduct.colors?.[0] || "");
+            }}
             onNavigateToCatalog={(cat) => {
               if (cat) setSelectedCategory(cat);
               go("catalog");
