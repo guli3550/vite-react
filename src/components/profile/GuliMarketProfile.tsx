@@ -74,13 +74,34 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
   const profileTabs = ["tovarlar", "reels", "reklamalar"] as const;
   const activeTabIndex = profileTabs.indexOf(activeTab);
 
-  // Remember each feed's own vertical position so switching tabs never inherits another feed's scroll.
+  // Instagram-like scroll handoff:
+  // - first visit / non-bottom destination inherits the current feed's scroll offset;
+  // - a destination that was already scrolled to its own bottom resumes at that bottom.
   const tabScrollPositionsRef = useRef<Record<(typeof profileTabs)[number], number>>({
     tovarlar: 0,
     reels: 0,
     reklamalar: 0,
   });
+  const visitedTabsRef = useRef<Record<(typeof profileTabs)[number], boolean>>({
+    tovarlar: initialTab === "tovarlar",
+    reels: initialTab === "reels",
+    reklamalar: initialTab === "reklamalar",
+  });
+  const tabPanelRefs = useRef<Record<(typeof profileTabs)[number], HTMLElement | null>>({
+    tovarlar: null,
+    reels: null,
+    reklamalar: null,
+  });
   const previousActiveTabRef = useRef(activeTab);
+
+  const getTabMaxScrollY = (tab: (typeof profileTabs)[number]) => {
+    const panel = tabPanelRefs.current[tab];
+    if (!panel) return Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    const panelBottomInDocument = window.scrollY + panel.getBoundingClientRect().bottom;
+    // Keep the fixed bottom navigation / safe area clear.
+    const visibleBottom = window.innerHeight - 90;
+    return Math.max(0, panelBottomInDocument - visibleBottom);
+  };
 
   useEffect(() => {
     const handleScroll = () => {
@@ -93,10 +114,27 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
   useEffect(() => {
     const previousTab = previousActiveTabRef.current;
     if (previousTab === activeTab) return;
-    tabScrollPositionsRef.current[previousTab] = window.scrollY;
+
+    const sourceY = window.scrollY;
+    tabScrollPositionsRef.current[previousTab] = sourceY;
     previousActiveTabRef.current = activeTab;
-    const targetY = tabScrollPositionsRef.current[activeTab] || 0;
-    requestAnimationFrame(() => window.scrollTo({ top: targetY, behavior: "instant" }));
+
+    const destinationWasVisited = visitedTabsRef.current[activeTab];
+    const savedDestinationY = tabScrollPositionsRef.current[activeTab] || 0;
+    const destinationMaxY = getTabMaxScrollY(activeTab);
+    const destinationWasAtBottom =
+      destinationWasVisited && savedDestinationY >= Math.max(0, destinationMaxY - 80);
+
+    // Match the source feed's current position unless this destination has a
+    // previously reached bottom position that should be restored.
+    const requestedY = destinationWasAtBottom ? savedDestinationY : sourceY;
+    const targetY = Math.min(requestedY, destinationMaxY);
+    visitedTabsRef.current[activeTab] = true;
+
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: targetY, behavior: "instant" });
+      tabScrollPositionsRef.current[activeTab] = targetY;
+    });
   }, [activeTab]);
 
   const handleTabSwipeStart = (event: React.TouchEvent<HTMLDivElement>) => {
@@ -663,6 +701,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
           className={`brandProfileTabBtn ${activeTab === "tovarlar" ? "active" : ""}`}
           onClick={() => setActiveTab("tovarlar")}
           aria-label="Tovarlar"
+          ref={(node) => { tabPanelRefs.current.tovarlar = node; }}
         >
           <span className="brandProfileTabIcon">
             <svg
@@ -690,6 +729,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
           className={`brandProfileTabBtn ${activeTab === "reels" ? "active" : ""}`}
           onClick={() => setActiveTab("reels")}
           aria-label="Reels"
+          ref={(node) => { tabPanelRefs.current.reels = node; }}
         >
           <span className="brandProfileTabIcon">
             <svg
@@ -716,6 +756,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
           className={`brandProfileTabBtn ${activeTab === "reklamalar" ? "active" : ""}`}
           onClick={() => setActiveTab("reklamalar")}
           aria-label="Reklamalar"
+          ref={(node) => { tabPanelRefs.current.reklamalar = node; }}
         >
           <span className="brandProfileTabIcon">
             <svg
