@@ -802,7 +802,7 @@ export default function App() {
   const pendingQrPromoRef = useRef<string>("");
   const [useCashback, setUseCashback] = useState(false);
   const [ordersLoading, setOrdersLoading] = useState(false);
-  const [exportingPdf, setExportingPdf] = useState(false);
+  const [, setExportingPdf] = useState(false);
   const [showSpendingStats, setShowSpendingStats] = useState(false);
   const [toast, setToast] = useState("");
 
@@ -4030,8 +4030,6 @@ export default function App() {
       ["completed", t("filter_completed"), "✓"],
       ["cancelled", t("filter_cancelled"), "✕"],
     ];
-    const currentTabName =
-      filterTabs.find(([k]) => k === orderFilter)?.[1] || t("filter_all");
     return (
       <PullToRefresh
         language={language}
@@ -4042,33 +4040,6 @@ export default function App() {
       >
         <main className="page ordersPageContainer">
           <div className="pageHeader ordersHeroHeader">
-            <div className="pageHeaderTop">
-              <div>
-                <span className="pageHeaderEyebrow">
-                  {t("nav_orders").toUpperCase()}
-                </span>
-                <h1 className="ordersPageTitle">{t("my_orders")}</h1>
-              </div>
-              {orders.length > 0 ? (
-                <button
-                  id="export-orders-pdf-btn"
-                  className="exportPdfButton"
-                  onClick={() =>
-                    handleExportPdf(
-                      visibleOrders.length ? visibleOrders : orders,
-                      q ? `Qidiruv: "${q}"` : currentTabName,
-                    )
-                  }
-                  disabled={exportingPdf}
-                  title="Buyurtmalar tarixini PDF formatida yuklab olish"
-                >
-                  <span className="pdfIcon">📄</span>
-                  <span>{exportingPdf ? "Yuklanmoqda..." : "PDF hisobot"}</span>
-                </button>
-              ) : null}
-            </div>
-            <p className="pageHeaderSubtitle">{t("orders_desc")}</p>
-            
             <div className="searchBox ordersSearchBox">
               <span className="searchIcon">⌕</span>
               <input
@@ -5831,9 +5802,7 @@ export default function App() {
         {page === "wishlist" && (
           <main className="page">
             <div className="pageHeader">
-              <span>GULI {t("brand_sub")}</span>
-              <h1>{t("my_wishlist")}</h1>
-              <p>{t("my_wishlist_desc")}</p>
+              <span>{t("my_wishlist")}</span>
             </div>
             {wishlist.length ? (
               <div className="productGrid">
@@ -5858,7 +5827,6 @@ export default function App() {
                   <div className="wishlistPopularSection">
                     <div className="sectionTitle">
                       <div>
-                        <span className="sectionEyebrow">{t("badge_featured")}</span>
                         <h2>{t("popular_products")}</h2>
                       </div>
                     </div>
@@ -5868,7 +5836,6 @@ export default function App() {
                   <section className="wishlistPopularSection">
                     <div className="sectionTitle">
                       <div>
-                        <span className="sectionEyebrow">{t("badge_featured")}</span>
                         <h2>{t("popular_products")}</h2>
                       </div>
                       <button onClick={() => go("catalog")}>{t("all")} →</button>
@@ -6123,13 +6090,32 @@ export default function App() {
             <div className="modalHeader">
               <h2>💳 {language === "ru" ? "Оплата картой" : language === "en" ? "Card Payment" : "Karta orqali to‘lov"}</h2>
               <button
+                type="button"
                 className="closeModalBtn"
+                aria-label={language === "ru" ? "Закрыть" : language === "en" ? "Close" : "Yopish"}
+                title={language === "ru" ? "Закрыть" : language === "en" ? "Close" : "Yopish"}
                 onClick={() => {
                   setShowCardPaymentModal(false);
                   setTimerActive(false);
                 }}
+                style={{
+                  width: 40,
+                  height: 40,
+                  minWidth: 40,
+                  borderRadius: "50%",
+                  border: "1px solid rgba(189,82,106,0.18)",
+                  background: "rgba(189,82,106,0.08)",
+                  color: "var(--primary, #bd526a)",
+                  display: "grid",
+                  placeItems: "center",
+                  fontSize: 22,
+                  lineHeight: 1,
+                  fontWeight: 500,
+                  cursor: "pointer",
+                  boxShadow: "0 2px 8px rgba(0,0,0,0.06)",
+                }}
               >
-                ✕
+                ×
               </button>
             </div>
 
@@ -6280,11 +6266,6 @@ export default function App() {
                           {formatTimer(paymentTimer)}
                         </strong>
                       </div>
-                    </div>
-
-                    <div style={{ padding: "8px 12px", background: "rgba(217, 119, 6, 0.08)", border: "1px solid rgba(217, 119, 6, 0.2)", borderRadius: "10px", fontSize: "11.5px", color: "#b45309", marginBottom: "12px", display: "flex", alignItems: "center", gap: "6px" }}>
-                      <span>⏱️</span>
-                      <span><b>{language === "ru" ? "Примечание:" : language === "en" ? "Note:" : "Eslatma:"}</b> {language === "ru" ? "Отправленный чек проверяется администратором в течение 2 часов." : language === "en" ? "Submitted receipt is verified by admin within 2–4 hours." : "Yuborilgan chek 2–4 soat ichida admin tomonidan tasdiqlanadi."}</span>
                     </div>
 
                     <div className="receiptUploadBox">
