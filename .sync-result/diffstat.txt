@@ -1,0 +1,10 @@
+ src/App.css                                   |   6 +
+ src/App.tsx                                   | 112 +++++++--
+ src/components/profile/GuliMarketProfile.css  |  26 +-
+ src/components/profile/GuliMarketProfile.tsx  | 340 +++++++++++++++++++++-----
+ src/components/videoAds/VideoAdCard.tsx       |   9 +-
+ src/components/videoAds/VideoAdHighlights.tsx |   2 +
+ src/utils/keepAliveVideo.ts                   |  12 +
+ src/utils/productRating.ts                    |  10 +
+ tests/keepalive-followup.test.mjs             |  83 +++++++
+ 9 files changed, 512 insertions(+), 88 deletions(-)

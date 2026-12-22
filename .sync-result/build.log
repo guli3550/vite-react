@@ -1,0 +1,136 @@
+
+> vite-react@1.3.8 build
+> node scripts/generate-category-ribbon-manifest.mjs && tsc -b && vite build && node scripts/generate-seo-sitemap.mjs
+
+[category-ribbon] bundled manifest: 33 products
+[profile-products] bundled manifest: 41 active products
+[ribbon-verify] category Pijama: 12 products
+[ribbon-verify] category Belyo: 3 products
+[ribbon-verify] category Byusgalter: 3 products
+[ribbon-verify] category Sexy Lady: 5 products
+[ribbon-verify] category Penyuar: 7 products
+[ribbon-verify] category Tursik: 2 products
+[ribbon-verify] category Mayka: 1 products
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1797837372606-6c82ae2f5b99-400.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1797393452871-819bbc673e36-1600.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1797837372606-6c82ae2f5b99-1600.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1797393452871-819bbc673e36-400.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1797393452871-819bbc673e36-800.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1797837372606-6c82ae2f5b99-800.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1797269168141-7baefefc39d4-400.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1797269168141-7baefefc39d4-1600.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1797351654102-a8af57a30e25-400.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1797351654102-a8af57a30e25-800.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1797269168141-7baefefc39d4-800.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1797351654102-a8af57a30e25-1600.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1797268093033-af92868f8bdb-1600.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1797268093033-af92868f8bdb-400.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1797267598318-f50906367fcb-1600.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1797268093033-af92868f8bdb-800.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1797267598318-f50906367fcb-400.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1797267598318-f50906367fcb-800.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1797266900134-5511afdfa43e-1600.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1797266900134-5511afdfa43e-800.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1797266900134-5511afdfa43e-400.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1797266467482-8a6f4c187911-1600.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1797266467482-8a6f4c187911-400.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1797266467482-8a6f4c187911-800.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1797088125260-cad3ed35a098-400.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1797088125260-cad3ed35a098-1600.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796710630035-da1b41f90665-400.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1797088125260-cad3ed35a098-800.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796710630035-da1b41f90665-1600.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796710630035-da1b41f90665-800.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796710211894-a6788d551d1c-1600.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796710211894-a6788d551d1c-400.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796710211894-a6788d551d1c-800.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796497964486-72546de449e9-1600.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796497964486-72546de449e9-800.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796497964486-72546de449e9-400.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796487260660-0bf29d6acad4-1600.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796487260660-0bf29d6acad4-400.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796487260660-0bf29d6acad4-800.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796487017472-9c13bc7ba358-800.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796487017472-9c13bc7ba358-1600.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796487017472-9c13bc7ba358-400.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796478537465-04905ccdb8e0-1600.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796478537465-04905ccdb8e0-800.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796478301022-d2abffa51878-400.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796478301022-d2abffa51878-1600.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796478537465-04905ccdb8e0-400.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796478301022-d2abffa51878-800.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796315838322-051781fc6825-1600.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796315838322-051781fc6825-400.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796315670419-76a14b310a74-400.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796315670419-76a14b310a74-1600.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796315838322-051781fc6825-800.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796315670419-76a14b310a74-800.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796208574515-89e20dc3a509-1600.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796208574515-89e20dc3a509-400.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796208574515-89e20dc3a509-800.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796208341144-e6b69a87cde7-1600.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796208341144-e6b69a87cde7-800.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796208341144-e6b69a87cde7-400.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796207563845-6f2c361fcb30-1600.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796207563845-6f2c361fcb30-400.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796163035464-69780ba1dd26-1600.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796207563845-6f2c361fcb30-800.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796163035464-69780ba1dd26-400.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1796163035464-69780ba1dd26-800.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1790325373865-5deb56a07f79-1600.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1790325373865-5deb56a07f79-800.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1790325373865-5deb56a07f79-400.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1790322803409-7cd36869c5a9-1600.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1790322803409-7cd36869c5a9-400.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1790322803409-7cd36869c5a9-800.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1790293127977-ae1fcb15fc54-1600.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1790293127977-ae1fcb15fc54-800.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1790293127977-ae1fcb15fc54-400.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1789793122542-2ead4830a588-1600.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1789793122542-2ead4830a588-400.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1789793122542-2ead4830a588-800.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1789519240180-f59a13bbf0e8.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1788033048762-876ebe8095c2.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1788035466318-c7465e960dda.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1788030480935-598d83edb0d9.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1788019170807-d7ba5c6f30bd.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1787917780717-d386f7a0a6fa.webp
+[ribbon-verify] OK   200 image/webp cache=public, max-age=31536000, immutable 1788036425057-10d9b94ef064.webp
+[ribbon-verify] summary ok=85 fail=0 total=85
+[ribbon-cache] PASS first=HIT second=HIT status=200 cache=public, max-age=31536000, immutable
+[36mvite v5.4.21 [32mbuilding for production...[36m[39m
+transforming...
+[32m✓[39m 3541 modules transformed.
+rendering chunks...
+[33mwarnings when minifying css:
+▲ [WARNING] "zIndex" is not a known CSS property [unsupported-css-property]
+
+    <stdin>:3751:2:
+      3751 │   zIndex: 40;
+           │   ~~~~~~
+           ╵   z-index
+
+  Did you mean "z-index" instead?
+
+[39m
+computing gzip size...
+[2mdist/[22m[32mindex.html                             [39m[1m[2m    6.33 kB[22m[1m[22m[2m │ gzip:   1.96 kB[22m
+[2mdist/[22m[2massets/[22m[35mGuliAiModelViewer-BtRWn2f_.css  [39m[1m[2m    2.89 kB[22m[1m[22m[2m │ gzip:   1.06 kB[22m
+[2mdist/[22m[2massets/[22m[35mAdminPro-CqxqYU9M.css           [39m[1m[2m  134.31 kB[22m[1m[22m[2m │ gzip:  23.98 kB[22m
+[2mdist/[22m[2massets/[22m[35mindex-BLPAaAHi.css              [39m[1m[2m  864.17 kB[22m[1m[22m[2m │ gzip: 456.26 kB[22m
+[2mdist/[22m[2massets/[22m[36mweb-C9739yjK.js                 [39m[1m[2m    0.19 kB[22m[1m[22m[2m │ gzip:   0.17 kB[22m
+[2mdist/[22m[2massets/[22m[36mweb-CXJSOxLI.js                 [39m[1m[2m    0.38 kB[22m[1m[22m[2m │ gzip:   0.25 kB[22m
+[2mdist/[22m[2massets/[22m[36mweb-B8POkfhI.js                 [39m[1m[2m    0.84 kB[22m[1m[22m[2m │ gzip:   0.40 kB[22m
+[2mdist/[22m[2massets/[22m[36mpurify.es-BC5_sZzG.js           [39m[1m[2m   34.08 kB[22m[1m[22m[2m │ gzip:  13.30 kB[22m
+[2mdist/[22m[2massets/[22m[36mindex.es-B3mUFvjP.js            [39m[1m[2m  160.36 kB[22m[1m[22m[2m │ gzip:  55.75 kB[22m
+[2mdist/[22m[2massets/[22m[36mhtml2canvas.esm-CBrSDip1.js     [39m[1m[2m  201.42 kB[22m[1m[22m[2m │ gzip:  48.03 kB[22m
+[2mdist/[22m[2massets/[22m[36mAdminPro-C8-zUJU9.js            [39m[1m[2m  385.14 kB[22m[1m[22m[2m │ gzip: 105.56 kB[22m
+[2mdist/[22m[2massets/[22m[36mGuliAiModelViewer-Dd-_VpgE.js   [39m[1m[33m  658.49 kB[39m[22m[2m │ gzip: 167.54 kB[22m
+[2mdist/[22m[2massets/[22m[36mindex-BNZKVQjE.js               [39m[1m[33m2,338.18 kB[39m[22m[2m │ gzip: 699.82 kB[22m
+[33m
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[32m✓ built in 6.83s[39m
+[SEO sitemap] Generated 41 active product URLs and crawlable product pages.

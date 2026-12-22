@@ -1,0 +1,150 @@
+  duration_ms: 0.353797
+  type: 'test'
+  ...
+# Subtest: resolveSurfaceChromeColors returns dark cinema chrome on reels regardless of user theme
+ok 165 - resolveSurfaceChromeColors returns dark cinema chrome on reels regardless of user theme
+  ---
+  duration_ms: 2.185763
+  type: 'test'
+  ...
+# Subtest: analyzeColorTransition detects theme toggles in both directions
+ok 166 - analyzeColorTransition detects theme toggles in both directions
+  ---
+  duration_ms: 0.47784
+  type: 'test'
+  ...
+# Subtest: analyzeColorTransition detects leaving and entering reels cleanly
+ok 167 - analyzeColorTransition detects leaving and entering reels cleanly
+  ---
+  duration_ms: 0.181003
+  type: 'test'
+  ...
+# Subtest: calculateCtr: handles 0 or invalid impressions without division error
+ok 168 - calculateCtr: handles 0 or invalid impressions without division error
+  ---
+  duration_ms: 1.052619
+  type: 'test'
+  ...
+# Subtest: calculateCtr: calculates correct percentage with 1 decimal place rounding
+ok 169 - calculateCtr: calculates correct percentage with 1 decimal place rounding
+  ---
+  duration_ms: 0.172723
+  type: 'test'
+  ...
+# Subtest: sanitizeDestinationUrl: rejects dangerous schemes and script injections
+ok 170 - sanitizeDestinationUrl: rejects dangerous schemes and script injections
+  ---
+  duration_ms: 0.342503
+  type: 'test'
+  ...
+# Subtest: sanitizeDestinationUrl: allows safe relative paths and external URLs
+ok 171 - sanitizeDestinationUrl: allows safe relative paths and external URLs
+  ---
+  duration_ms: 0.394178
+  type: 'test'
+  ...
+# Subtest: isAdActiveAndVisible: verifies is_active flag
+ok 172 - isAdActiveAndVisible: verifies is_active flag
+  ---
+  duration_ms: 0.305309
+  type: 'test'
+  ...
+# Subtest: isAdActiveAndVisible: verifies starts_at and ends_at time boundaries
+ok 173 - isAdActiveAndVisible: verifies starts_at and ends_at time boundaries
+  ---
+  duration_ms: 0.194039
+  type: 'test'
+  ...
+# Subtest: Platform and placement filtering logic
+ok 174 - Platform and placement filtering logic
+  ---
+  duration_ms: 0.879058
+  type: 'test'
+  ...
+# Subtest: Fullscreen video ad: progress percentage calculation clamps safely between 0 and 100
+ok 175 - Fullscreen video ad: progress percentage calculation clamps safely between 0 and 100
+  ---
+  duration_ms: 0.176016
+  type: 'test'
+  ...
+# Subtest: Fullscreen video ad: user gesture transition requests unmuted sound
+ok 176 - Fullscreen video ad: user gesture transition requests unmuted sound
+  ---
+  duration_ms: 0.328573
+  type: 'test'
+  ...
+# Subtest: getAdsForPlacement: returns all matching ads, not only the first
+ok 177 - getAdsForPlacement: returns all matching ads, not only the first
+  ---
+  duration_ms: 0.460851
+  type: 'test'
+  ...
+# Subtest: Fullscreen video ad auto-advances when gallery length >= 2 and bio is not expanded
+ok 178 - Fullscreen video ad auto-advances when gallery length >= 2 and bio is not expanded
+  ---
+  duration_ms: 0.276159
+  type: 'test'
+  ...
+# Subtest: transliterateCyrillicToUzbekLatin converts Russian/Uzbek Cyrillic street & city names cleanly
+ok 179 - transliterateCyrillicToUzbekLatin converts Russian/Uzbek Cyrillic street & city names cleanly
+  ---
+  duration_ms: 1.364728
+  type: 'test'
+  ...
+# Subtest: matchUzbekistanRegionAndDistrict resolves Cyrillic Tashkent district and Fergana cities
+ok 180 - matchUzbekistanRegionAndDistrict resolves Cyrillic Tashkent district and Fergana cities
+  ---
+  duration_ms: 1.361293
+  type: 'test'
+  ...
+# Subtest: extractExactCheckoutAddress returns 100% synced region, district, street, house, and formattedAddress
+ok 181 - extractExactCheckoutAddress returns 100% synced region, district, street, house, and formattedAddress
+  ---
+  duration_ms: 0.740879
+  type: 'test'
+  ...
+# Subtest: extractExactCheckoutAddress clears house and street when moved to a point without building metadata
+ok 182 - extractExactCheckoutAddress clears house and street when moved to a point without building metadata
+  ---
+  duration_ms: 1.082163
+  type: 'test'
+  ...
+# Subtest: CheckoutView uses BTS branch selection instead of the retired home-address map
+ok 183 - CheckoutView uses BTS branch selection instead of the retired home-address map
+  ---
+  duration_ms: 0.797985
+  type: 'test'
+  ...
+# Subtest: the app shell prevents browser translation from mutating React-managed checkout DOM
+ok 184 - the app shell prevents browser translation from mutating React-managed checkout DOM
+  ---
+  duration_ms: 0.238659
+  type: 'test'
+  ...
+# Subtest: BTS branch cancel clears only the selected branch through the React callback
+ok 185 - BTS branch cancel clears only the selected branch through the React callback
+  ---
+  duration_ms: 0.241704
+  type: 'test'
+  ...
+# Subtest: legacy checkout enhancer no longer reparents or removes React-owned checkout nodes
+ok 186 - legacy checkout enhancer no longer reparents or removes React-owned checkout nodes
+  ---
+  duration_ms: 0.250256
+  type: 'test'
+  ...
+# Subtest: legacy payment text enhancer never rewrites React-managed text nodes
+ok 187 - legacy payment text enhancer never rewrites React-managed text nodes
+  ---
+  duration_ms: 0.359964
+  type: 'test'
+  ...
+1..187
+# tests 216
+# suites 10
+# pass 216
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1261.901604

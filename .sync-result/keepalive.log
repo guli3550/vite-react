@@ -1,0 +1,34 @@
+TAP version 13
+# Subtest: missing review data is shown as 0, never NaN or invented
+ok 1 - missing review data is shown as 0, never NaN or invented
+  ---
+  duration_ms: 1.38339
+  type: 'test'
+  ...
+# Subtest: a failed old category request does not clear the current list
+ok 2 - a failed old category request does not clear the current list
+  ---
+  duration_ms: 54.576254
+  type: 'test'
+  ...
+# Subtest: a Home catalog refresh does not replace the selected category list
+ok 3 - a Home catalog refresh does not replace the selected category list
+  ---
+  duration_ms: 16.322886
+  type: 'test'
+  ...
+# Subtest: a failed Home catalog refresh keeps the selected category list
+ok 4 - a failed Home catalog refresh keeps the selected category list
+  ---
+  duration_ms: 13.960956
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 434.354018
