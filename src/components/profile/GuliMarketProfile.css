@@ -405,6 +405,8 @@
 /* Grid Sections: 3-column Instagram Grid */
 .brandProfileGridWrap {
   padding: 3px;
+  /* Horizontal gestures switch profile tabs; vertical page scrolling remains native. */
+  touch-action: pan-y;
 }
 
 .brandProfileProductGrid {
