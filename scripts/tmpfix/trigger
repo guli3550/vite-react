@@ -1,1 +1,1 @@
-Run verification with full ESLint output and no workflow push.
+Run final verification after prefer-const lint fix.
