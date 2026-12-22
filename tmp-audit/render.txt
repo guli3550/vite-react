@@ -1,0 +1,291 @@
+      window.removeEventListener("online", onVisible);
+    };
+  }, []);
+
+  // Re-check the tiny catalog version when the customer switches storefront
+  // sections. The two-minute guard prevents rapid tab changes from multiplying reads.
+  useEffect(() => {
+    if (page === "home" || page === "catalog" || page === "product") {
+      void catalogVersionCheckRef.current?.();
+    }
+  }, [page]);
+
+  // Refresh only the currently visible feed after a catalog version changes.
+  // Other cached pages stay discarded and are fetched 10 at a time when needed.
+  useEffect(() => {
+    if (!catalogRevision) return;
+
+    if (page === "home" && appliedHomeCatalogRevisionRef.current !== catalogRevision) {
+      appliedHomeCatalogRevisionRef.current = catalogRevision;
+      homeFeaturedOffsetRef.current = 0;
+      homeFeaturedHasMoreRef.current = true;
+      setHomeFeaturedHasMore(true);
+      void loadHomeFeaturedProducts(false, true);
+      // Refresh the unfiltered first catalog page too, so the category ribbon
+      // receives current product snapshots after a catalog-version change.
+      void loadProducts(true, false, true, true);
+    } else if (page === "catalog" && appliedProductsCatalogRevisionRef.current !== catalogRevision) {
+      appliedProductsCatalogRevisionRef.current = catalogRevision;
+      productsOffsetRef.current = 0;
+      productsHasMoreRef.current = true;
+      productsLoadingMoreRef.current = false;
+      setProductsHasMore(true);
+      void loadProducts(true, false, true);
+    } else if (page === "product" && appliedSimilarCatalogRevisionRef.current !== catalogRevision) {
+      appliedSimilarCatalogRevisionRef.current = catalogRevision;
+      similarOffsetRef.current = 0;
+      similarHasMoreRef.current = true;
+      similarLoadingRef.current = false;
+      setSimilarHasMore(true);
+      void loadSimilarProducts(false, true);
+    }
+  }, [catalogRevision, page, loadHomeFeaturedProducts, loadProducts, loadSimilarProducts]);
+
+  const similar = selectedProduct
+    ? similarProducts.filter(
+        (product) =>
+  return (
+    <div
+      ref={appShellRef}
+      className={`appShell ${page === "chat" ? "chatPageActive" : ""} ${page === "reels" ? "reelsPageActive" : ""}`}
+    >
+      <div ref={themeVeilRef} className="guliThemeTransitionVeil" aria-hidden="true" />
+      <PwaInstallPrompt hidden={page === "reels"} />
+        className="tabSwipeArea pageAnimEnter"
+        key={page}
+        onTouchStart={handleTabTouchStart}
+        onTouchEnd={handleTabTouchEnd}
+      >
+        {page === "home" && (
+          <>
+            <section
+              className={`hero ${isTelegramWebapp ? "telegramHeroBanner" : ""}`}
+              onTouchStart={handleHeroTouchStart}
+              onTouchMove={handleHeroTouchMove}
+              onTouchEnd={handleHeroTouchEnd}
+              onTouchCancel={handleHeroTouchEnd}
+              onMouseDown={handleHeroMouseDown}
+              onMouseMove={handleHeroMouseMove}
+              onMouseUp={handleHeroMouseUp}
+                })}
+              </div>
+
+
+            </section>
+
+            <VideoAdHighlights
+              ads={homeVideoAds}
+              onOpenProduct={(prodId) => {
+                const p = products.find(
+                  (item) => String(item.id) === String(prodId) || item.product_code === String(prodId)
+                );
+                if (p) openProduct(p, "home");
+                else go("catalog");
+              }}
+              onNavigateUrl={(url) => {
+                if (url.startsWith("/")) {
+                  if (url.includes("category=")) {
+                    const match = url.match(/category=([^&]+)/);
+                    if (match) setSelectedCategory(decodeURIComponent(match[1]));
+                  }
+                  go("catalog");
+                } else {
+                  const tg = (window as any).Telegram?.WebApp;
+                  if (tg?.openLink) tg.openLink(url);
+                  else window.open(url, "_blank", "noopener,noreferrer");
+                }
+              }}
+            />
+
+            <RotatingCategoriesSection
+              categories={allCategories}
+              products={homeShowcaseProducts}
+              onSelectCategory={(catName) => {
+                setSelectedCategory(catName);
+                go("catalog");
+              }}
+              onOpenProduct={(p) => openProduct(p, "home")}
+              onViewAll={() => {
+                setSelectedCategory("Barchasi");
+                go("catalog");
+              }}
+            />
+            <section className="section featuredProductsSection">
+              <div className="sectionTitle featuredProductsHeader">
+                <span className="categorySectionEyebrow">SARALANGANLAR</span>
+                <button onClick={() => go("catalog")}>{t("see_all")}</button>
+              </div>
+              {productsLoading && homeShowcaseProducts.length === 0 ? (
+                <ProductGridSkeleton count={4} />
+              ) : productsError && homeShowcaseProducts.length === 0 ? (
+                <div className="empty">
+                  <div>⚠️</div>
+                  <h3>Catalog vaqtincha ochilmadi</h3>
+                  <p>{productsError}</p>
+                </div>
+              ) : (
+                <>
+                  <div className="productGrid">
+                    {(homeFeaturedProducts ?? homeShowcaseProducts.filter((p) => p.featured && p.active !== false))
+                      .map((p) => card(p))}
+                  </div>
+                  <div ref={homeFeaturedLoadMoreRef} aria-hidden="true" style={{ height: "4px", margin: "10px 0" }} />
+                  {homeFeaturedLoadingMore ? (
+                    <div style={{ padding: "18px 0" }}><ProductGridSkeleton count={2} /></div>
+                  ) : null}
+                </>
+              )}
+            </section>
+            <div
+              className="deliveryBanner cursor-pointer"
+              onClick={() => setIsDeliveryInfoOpen(true)}
+              role="button"
+              tabIndex={0}
+              title="Yetkazib berish shartlari"
+            >
+              <div>
+                <span>🚚</span>
+                <div>
+                  <b>{t("delivery_banner_title")}</b>
+                  <p>{t("delivery_banner_desc")}</p>
+                </div>
+              </div>
+            </div>
+          </>
+        )}
+        {page === "catalog" && (
+          <PullToRefresh
+            language={language}
+            onRefresh={async () => {
+              productsOffsetRef.current = 0;
+              productsHasMoreRef.current = true;
+              setProductsHasMore(true);
+              productsLoadingMoreRef.current = false;
+              invalidateProductQueryCache();
+              await loadProducts(true, false, true);
+              showToast("✓ Katalog yangilandi");
+            }}
+          >
+            <main className="page">
+              <div className="searchBox">
+                ⌕
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder={t("search_placeholder")}
+                />
+              </div>
+              <div className="categoryTabs">
+                {allCategories.map((c) => (
+                  <button
+                    key={c.name}
+                    className={`tab ${selectedCategory === c.name ? "active" : ""}`}
+                    onClick={() => setSelectedCategory(c.name)}
+                  >
+                    {c.name}
+                  </button>
+                ))}
+              </div>
+              {productsLoading ? (
+                <ProductGridSkeleton count={6} />
+              ) : productsError ? (
+                <div className="empty">
+                  <div>⚠️</div>
+                  <h3>Yuklashda xatolik</h3>
+                  <p>{productsError}</p>
+                </div>
+              ) : filtered.length ? (
+                <>
+                  <div className="productGrid">
+                    {filtered.map((p, idx) => (
+                      <Fragment key={p.id || idx}>
+                        {card(p)}
+                        {idx === Math.min(3, filtered.length - 1) && feedVideoAds.length > 0 && (
+                          <VideoAdCard
+                            key={feedVideoAds[0].id}
+                            ad={feedVideoAds[0]}
+                            galleryAds={feedVideoAds}
+                            placement="product_feed"
+                            onOpenProduct={(prodId) => {
+                              const found = products.find(
+                                (item) => String(item.id) === String(prodId) || item.product_code === String(prodId)
+                              );
+                              if (found) openProduct(found, "catalog");
+                            }}
+                            onNavigateUrl={(url) => {
+                              if (url.startsWith("/")) {
+                                if (url.includes("category=")) {
+                                  const match = url.match(/category=([^&]+)/);
+                                  if (match) setSelectedCategory(decodeURIComponent(match[1]));
+                                }
+                              } else {
+                                const tg = (window as any).Telegram?.WebApp;
+                                if (tg?.openLink) tg.openLink(url);
+                                else window.open(url, "_blank", "noopener,noreferrer");
+                              }
+                            }}
+                            onDismiss={(adId) => {
+                              setFeedVideoAds((prev) => prev.filter((item) => item.id !== adId));
+                            }}
+                          />
+                        )}
+                      </Fragment>
+                    ))}
+                  </div>
+                  <div ref={productsLoadMoreRef} aria-hidden="true" style={{ height: "4px", margin: "10px 0" }} />
+                  {productsLoadingMore ? (
+                    <div style={{ padding: "18px 0" }}>
+                      <ProductGridSkeleton count={2} />
+                    </div>
+                  ) : null}
+                  {productsHasMore && !productsLoadingMore && !productsLoading ? (
+                    <div style={{ textAlign: "center", padding: "12px 0 24px" }}>
+                      <button
+                        type="button"
+                        onClick={() => loadProducts(true, true)}
+                        style={{
+                          background: "transparent",
+                          border: "1px solid #f0dfe3",
+                          color: "#c9526b",
+                          borderRadius: "12px",
+                          padding: "8px 20px",
+                          fontWeight: 600,
+                          fontSize: "13px",
+                          cursor: "pointer",
+                        }}
+                      >
+                        Yana yuklash ↓
+                      </button>
+                    </div>
+                  ) : null}
+                  {!productsHasMore && products.length > 0 ? (
+                    <p className="muted" style={{ textAlign: "center", padding: "16px 0 24px", fontSize: "13px" }}>
+                      Barcha faol mahsulotlar ko‘rsatildi ({products.length} ta)
+                    </p>
+                  ) : null}
+                </>
+              ) : (
+                <div className="empty">
+                  <div>⌕</div>
+                  <h3>{t("product_not_found")}</h3>
+                  <p>{t("product_not_found_desc")}</p>
+                </div>
+              )}
+            </main>
+          </PullToRefresh>
+        )}
+        {page === "product" && selectedProduct && (() => {
+          className="persistentBrandProfileHost"
+          style={{ display: page === "brand_profile" ? "contents" : "none" }}
+          aria-hidden={page !== "brand_profile"}
+        >
+          <GuliMarketProfile
+=== HOOKS
+src/components/RotatingCategorySection.tsx:263:    typeof document === "undefined" ? true : document.visibilityState === "visible",
+src/components/RotatingCategorySection.tsx:280:    if (!node || typeof IntersectionObserver === "undefined") {
+src/components/RotatingCategorySection.tsx:284:    const observer = new IntersectionObserver(
+src/components/RotatingCategorySection.tsx:294:    const onVisibilityChange = () => setIsDocumentVisible(document.visibilityState === "visible");
+src/components/RotatingCategorySection.tsx:295:    document.addEventListener("visibilitychange", onVisibilityChange);
+src/components/RotatingCategorySection.tsx:296:    return () => document.removeEventListener("visibilitychange", onVisibilityChange);
+src/components/videoAds/VideoAdHighlights.tsx:42:                  autoPlay
+=== CSS
