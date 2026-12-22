@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useMemo, useRef, useLayoutEffect } from "react";
 import type { Product } from "../ProductImageGallery";
 import type { ReelItem } from "../../types/reels";
 import type { VideoAd } from "../../types/videoAd";
@@ -92,7 +92,32 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
     reels: null,
     reklamalar: null,
   });
+  const tabTrackRef = useRef<HTMLDivElement | null>(null);
   const previousActiveTabRef = useRef(activeTab);
+
+  // The horizontal track must follow the selected feed's real content height.
+  // Otherwise the tallest (usually Reels) panel stretches Tovar/Reklama and
+  // leaves a long, empty scroll area below their last tile.
+  useLayoutEffect(() => {
+    const track = tabTrackRef.current;
+    const panel = tabPanelRefs.current[activeTab];
+    if (!track || !panel) return;
+
+    const syncActivePanelHeight = () => {
+      const height = Math.ceil(panel.getBoundingClientRect().height);
+      if (height > 0) track.style.height = `${height}px`;
+    };
+
+    syncActivePanelHeight();
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", syncActivePanelHeight);
+      return () => window.removeEventListener("resize", syncActivePanelHeight);
+    }
+
+    const observer = new ResizeObserver(syncActivePanelHeight);
+    observer.observe(panel);
+    return () => observer.disconnect();
+  }, [activeTab, displayedProducts.length, visibleProductCount, reels.length, videoAds.length, selectedHighlightCategory]);
 
   const getTabMaxScrollY = (tab: (typeof profileTabs)[number]) => {
     const panel = tabPanelRefs.current[tab];
@@ -804,6 +829,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
         onTouchCancel={() => { tabSwipeStartRef.current = null; setTabDragOffset(0); setProfileBackDragOffset(0); }}
       >
         <div
+          ref={tabTrackRef}
           className="brandProfileTabTrack"
           style={{
             transform: `translate3d(calc(${-activeTabIndex * 33.333333}% + ${tabDragOffset}px), 0, 0)`,
