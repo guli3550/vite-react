@@ -3954,33 +3954,6 @@ export default function App() {
       >
         <main className="page ordersPageContainer">
           <div className="pageHeader ordersHeroHeader">
-            <div className="pageHeaderTop">
-              <div>
-                <span className="pageHeaderEyebrow">
-                  {t("nav_orders").toUpperCase()}
-                </span>
-                <h1 className="ordersPageTitle">{t("my_orders")}</h1>
-              </div>
-              {orders.length > 0 ? (
-                <button
-                  id="export-orders-pdf-btn"
-                  className="exportPdfButton"
-                  onClick={() =>
-                    handleExportPdf(
-                      visibleOrders.length ? visibleOrders : orders,
-                      q ? `Qidiruv: "${q}"` : currentTabName,
-                    )
-                  }
-                  disabled={exportingPdf}
-                  title="Buyurtmalar tarixini PDF formatida yuklab olish"
-                >
-                  <span className="pdfIcon">📄</span>
-                  <span>{exportingPdf ? "Yuklanmoqda..." : "PDF hisobot"}</span>
-                </button>
-              ) : null}
-            </div>
-            <p className="pageHeaderSubtitle">{t("orders_desc")}</p>
-            
             <div className="searchBox ordersSearchBox">
               <span className="searchIcon">⌕</span>
               <input
@@ -5742,9 +5715,7 @@ export default function App() {
         {page === "wishlist" && (
           <main className="page">
             <div className="pageHeader">
-              <span>GULI {t("brand_sub")}</span>
-              <h1>{t("my_wishlist")}</h1>
-              <p>{t("my_wishlist_desc")}</p>
+              <span>{t("my_wishlist")}</span>
             </div>
             {wishlist.length ? (
               <div className="productGrid">
@@ -5769,7 +5740,6 @@ export default function App() {
                   <div className="wishlistPopularSection">
                     <div className="sectionTitle">
                       <div>
-                        <span className="sectionEyebrow">{t("badge_featured")}</span>
                         <h2>{t("popular_products")}</h2>
                       </div>
                     </div>
@@ -5779,7 +5749,6 @@ export default function App() {
                   <section className="wishlistPopularSection">
                     <div className="sectionTitle">
                       <div>
-                        <span className="sectionEyebrow">{t("badge_featured")}</span>
                         <h2>{t("popular_products")}</h2>
                       </div>
                       <button onClick={() => go("catalog")}>{t("all")} →</button>
