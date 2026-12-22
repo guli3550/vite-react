@@ -1,4 +1,4 @@
-/* PWA install prompt: appears only when Chrome exposes the install prompt. */
+/* Android APK download banner. Does not invoke the browser PWA install prompt. */
 .guliPwaInstallPrompt{
   position:fixed;
   left:12px;
