@@ -69,18 +69,21 @@ sub(r'        if \(!append\) return rows;\n        const existingIds = new Set\(
         return next;
 ''')
 
-# Back from Catalog keeps category and search
-sub(r'if \(selectedCategory !== "Barchasi" \|\| search\.trim\(\) !== "" \|\| page === "catalog"\) \{\s*setSelectedCategory\("Barchasi"\);\s*setSearch\(""\);', lambda m:'if (page === "catalog") {')
+# Back from Catalog goes Home but keeps category and search
+sub(r'if \(selectedCategory !== "Barchasi" \|\| search\.trim\(\) !== "" \|\| page === "catalog"\) \{\s*setSelectedCategory\("Barchasi"\);\s*setSearch\(""\);\s*if \(page !== "home"\) \{\s*setPage\("home"\);\s*setPageHistory\(\["home"\]\);\s*\}', lambda m:'if (page === "catalog") {\n      setPage("home");\n      setPageHistory(["home"]);')
 open(P,'w',encoding='utf-8').write(s)
 with open('src/App.css','a',encoding='utf-8') as f:
     f.write('\n/* keep-alive: do not replay entrance animations */\n.guliKept.seen .hero,\n.guliKept.seen .section,\n.guliKept.seen .productCard,\n.guliKept.seen main.page { animation: none !important; }\n')
 PY
 rm -rf tmp-audit; mkdir -p tmp-audit /tmp/out
-ok=0
+ok=0; tests=skipped
 {
   python3 /tmp/patch.py && cp src/App.tsx src/App.css /tmp/out/ && bun install && bun run build && ok=1
 } > /tmp/log.txt 2>&1 || true
+if [ "$ok" = 1 ] && grep -q '"test"' package.json; then
+  if bun run test > /tmp/test.txt 2>&1; then tests=pass; else tests=fail; fi
+fi
 git checkout -q -- . ':!tmp-audit'
 git clean -fdq -e tmp-audit
 if [ "$ok" = 1 ]; then cp /tmp/out/App.tsx /tmp/out/App.css src/; fi
-{ echo "OK=$ok"; tail -n 25 /tmp/log.txt; } > tmp-audit/build.txt
+{ echo "OK=$ok TESTS=$tests"; tail -n 8 /tmp/log.txt; [ -f /tmp/test.txt ] && tail -n 20 /tmp/test.txt; true; } > tmp-audit/build.txt
