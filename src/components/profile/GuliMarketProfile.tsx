@@ -577,7 +577,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
               }}
             >
               <span className="brandProfileStatNumber">{activeProducts.length}</span>
-              <span className="brandProfileStatLabel">Tovarlar</span>
+              <span className="brandProfileStatLabel">Tovar</span>
             </button>
 
             <button
@@ -681,7 +681,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
           type="button"
           className={`brandProfileTabBtn ${activeTab === "tovarlar" ? "active" : ""}`}
           onClick={() => setActiveTab("tovarlar")}
-          aria-label="Tovarlar"
+          aria-label="Tovar"
         >
           <span className="brandProfileTabIcon">
             <svg
@@ -734,7 +734,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
           type="button"
           className={`brandProfileTabBtn ${activeTab === "reklamalar" ? "active" : ""}`}
           onClick={() => setActiveTab("reklamalar")}
-          aria-label="Reklamalar"
+          aria-label="Reklama"
         >
           <span className="brandProfileTabIcon">
             <svg
@@ -970,7 +970,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
                 <div className="brandProfileEmptyIcon">📢</div>
                 <h3 className="brandProfileEmptyTitle">Faol reklamalar yo‘q</h3>
                 <p className="brandProfileEmptyDesc">
-                  Hozircha maxsus reklama roliklari mavjud emas. Tovarlar va Reels bo‘limlarini ko‘ring.
+                  Hozircha maxsus reklama roliklari mavjud emas. Tovar va Reels bo‘limlarini ko‘ring.
                 </p>
               </div>
             )}
