@@ -5,7 +5,6 @@ import { Capacitor } from "@capacitor/core";
 import "./ApkUpdatePrompt.css";
 
 const RELEASE_API = "https://api.github.com/repos/guli3550/vite-react/releases/latest";
-const DISMISSED_VERSION_KEY = "guli_apk_update_dismissed_version";
 
 type UpdateInfo = { version: string; downloadUrl: string };
 
@@ -51,9 +50,6 @@ export function ApkUpdatePrompt() {
           compareVersions(latestVersion, installed.version) <= 0
         ) return;
 
-        let dismissed = "";
-        try { dismissed = localStorage.getItem(DISMISSED_VERSION_KEY) || ""; } catch {}
-        if (dismissed === latestVersion) return;
         setUpdate({ version: latestVersion, downloadUrl: String(apk.browser_download_url) });
       } catch (error) {
         console.warn("[GULI APK] Update check skipped:", error);
@@ -61,7 +57,20 @@ export function ApkUpdatePrompt() {
     };
 
     void checkForUpdate();
-    return () => { cancelled = true; };
+    let appStateListener: { remove: () => Promise<void> } | null = null;
+    void CapacitorApp.addListener("appStateChange", ({ isActive }) => {
+      if (isActive) void checkForUpdate();
+    }).then((listener) => {
+      appStateListener = listener;
+      if (cancelled) void listener.remove();
+    }).catch((error) => {
+      console.warn("[GULI APK] Resume update listener unavailable:", error);
+    });
+
+    return () => {
+      cancelled = true;
+      if (appStateListener) void appStateListener.remove();
+    };
   }, []);
 
   if (!Capacitor.isNativePlatform() || !update) return null;
@@ -78,10 +87,9 @@ export function ApkUpdatePrompt() {
     }
   };
 
-  const dismiss = () => {
-    try { localStorage.setItem(DISMISSED_VERSION_KEY, update.version); } catch {}
-    setUpdate(null);
-  };
+  // X hides the banner only for this app session. No dismissal is persisted:
+  // the same outdated APK will be reminded again on the next app launch/resume.
+  const dismiss = () => setUpdate(null);
 
   return (
     <aside className="guliApkUpdatePrompt" aria-label="GULI MARKET yangi versiyasi">
