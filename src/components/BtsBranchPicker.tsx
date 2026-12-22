@@ -182,11 +182,11 @@ export const BtsBranchPicker: React.FC<BtsBranchPickerProps> = ({
               ? label("Davom etish uchun tumanni tanlang", "Чтобы продолжить, выберите район", "Select a district to continue")
               : label("Filialni topish uchun qidiruvdan foydalaning", "Найдите отделение через поиск или фильтры", "Find a branch using search or filters")}
           </b>
-          <p style={{ margin: "5px 0 0", fontSize: 11, lineHeight: 1.45, color: "var(--text-muted)" }}>
-            {region
-              ? label("Tanlangan viloyatdagi filiallarni ko‘rish uchun tuman ro‘yxatidan bittasini tanlang. Yoki qidiruvdan foydalaning.", "Выберите район, чтобы увидеть отделения в выбранном регионе. Также можно воспользоваться поиском.", "Choose a district to see branches in the selected region, or use search.")
-              : label("Filial nomi yoki kodini yozing, yoki avval viloyatni, keyin tumanni tanlang. Barcha 405 ta filial hozircha yashirin.", "Введите название или код либо сначала выберите регион, затем район. Все 405 отделений пока скрыты.", "Search by branch name or code, or select a region and then a district. All 405 branches are hidden for now.")}
-          </p>
+          {region ? (
+            <p style={{ margin: "5px 0 0", fontSize: 11, lineHeight: 1.45, color: "var(--text-muted)" }}>
+              {label("Tanlangan viloyatdagi filiallarni ko‘rish uchun tuman ro‘yxatidan bittasini tanlang. Yoki qidiruvdan foydalaning.", "Выберите район, чтобы увидеть отделения в выбранном регионе. Также можно воспользоваться поиском.", "Choose a district to see branches in the selected region, or use search.")}
+            </p>
+          ) : null}
         </div>
       ) : (
       <>
