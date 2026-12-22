@@ -117,7 +117,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
     const observer = new ResizeObserver(syncActivePanelHeight);
     observer.observe(panel);
     return () => observer.disconnect();
-  }, [activeTab, displayedProducts.length, visibleProductCount, reels.length, videoAds.length, selectedHighlightCategory]);
+  }, [activeTab]);
 
   const getTabMaxScrollY = (tab: (typeof profileTabs)[number]) => {
     const panel = tabPanelRefs.current[tab];
