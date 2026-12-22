@@ -9,6 +9,7 @@ import React, {
   type TouchEvent,
 } from "react";
 import { createPortal } from "react-dom";
+import { ratingOf, reviewCountOf } from "./utils/productRating";
 import "./App.css";
 import { MonthlySpendingChart } from "./components/SpendingChart";
 import { exportOrdersToPDF } from "./utils/pdfExport";
@@ -609,6 +610,11 @@ export default function App() {
   const handleRatingUpdate = useCallback((newRating: number, newCount: number) => {
     const productId = selectedProduct?.id;
     if (productId == null) return;
+
+    categoryListsRef.current.forEach((entry) => {
+      entry.rows = entry.rows.map((product) =>
+        product.id === productId ? { ...product, rating: newRating, reviews: newCount } : product);
+    });
 
     setSelectedProduct((prev) =>
       prev && prev.id === productId &&
@@ -1905,7 +1911,11 @@ export default function App() {
         { forceRefresh },
       );
 
-      if (!forceUnfiltered && activeListKeyRef.current !== listKey) return rows;
+      // A stale or Home-only response must not replace the list the customer selected.
+      if (activeListKeyRef.current !== listKey) {
+        if (forceUnfiltered && isUnfilteredHomeFeed && rows.length > 0) setHomeCatalogSnapshot(rows);
+        return rows;
+      }
       const nextOffset = offset + rows.length;
       productsOffsetRef.current = nextOffset;
       productsHasMoreRef.current = hasMore;
@@ -1929,6 +1939,7 @@ export default function App() {
 
       return rows;
     } catch (error) {
+      if (activeListKeyRef.current !== listKey) return [];
       if (!append) {
         const message =
           error instanceof Error ? error.message : "Mahsulotlarni yuklashda xatolik";
@@ -3559,8 +3570,8 @@ export default function App() {
         ? p.description.slice(0, 55) + "…"
         : p.description
       : "";
-    const ratingValue = p.rating && p.rating > 0 ? p.rating : 5.0;
-    const reviewCount = p.reviews && p.reviews > 0 ? p.reviews : Math.floor(((p.id * 17) % 45) + 8);
+    const ratingValue = ratingOf(p.rating);
+    const reviewCount = reviewCountOf(p.reviews);
     const isOutOfStock = p.stock !== undefined && p.stock <= 0;
 
     return (
@@ -3592,7 +3603,7 @@ export default function App() {
 
           <div className="productRatingBadge">
             <span className="ratingStar">★</span>
-            <span className="ratingVal">{ratingValue.toFixed(1)}</span>
+            <span className="ratingVal">{ratingValue > 0 ? ratingValue.toFixed(1) : "—"}</span>
             <span className="ratingReviews">({reviewCount})</span>
           </div>
         </div>
@@ -5277,8 +5288,8 @@ export default function App() {
           </div>
         )}
         {page === "product" && selectedProduct && (() => {
-          const productRating = selectedProduct.rating && selectedProduct.rating > 0 ? selectedProduct.rating : 5.0;
-          const productReviewsCount = selectedProduct.reviews && selectedProduct.reviews > 0 ? selectedProduct.reviews : Math.floor(((selectedProduct.id * 17) % 45) + 8);
+          const productRating = ratingOf(selectedProduct.rating);
+          const productReviewsCount = reviewCountOf(selectedProduct.reviews);
           const discountPercent = selectedProduct.discount || (selectedProduct.oldPrice && selectedProduct.oldPrice > selectedProduct.price ? Math.round(((selectedProduct.oldPrice - selectedProduct.price) / selectedProduct.oldPrice) * 100) : null);
           const activeColorObj = parseColorValue(selectedColor);
 
@@ -5361,7 +5372,7 @@ export default function App() {
                     title="Sharhlarni ko'rish"
                   >
                     <span className="detailRatingStar">★</span>
-                    <strong className="detailRatingScore">{productRating.toFixed(1)}</strong>
+                    <strong className="detailRatingScore">{productRating > 0 ? productRating.toFixed(1) : "—"}</strong>
                     <span className="detailRatingReviews">({productReviewsCount})</span>
                   </button>
                 </div>
