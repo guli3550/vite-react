@@ -6034,13 +6034,32 @@ export default function App() {
             <div className="modalHeader">
               <h2>💳 {language === "ru" ? "Оплата картой" : language === "en" ? "Card Payment" : "Karta orqali to‘lov"}</h2>
               <button
+                type="button"
                 className="closeModalBtn"
+                aria-label={language === "ru" ? "Закрыть" : language === "en" ? "Close" : "Yopish"}
+                title={language === "ru" ? "Закрыть" : language === "en" ? "Close" : "Yopish"}
                 onClick={() => {
                   setShowCardPaymentModal(false);
                   setTimerActive(false);
                 }}
+                style={{
+                  width: 40,
+                  height: 40,
+                  minWidth: 40,
+                  borderRadius: "50%",
+                  border: "1px solid rgba(189,82,106,0.18)",
+                  background: "rgba(189,82,106,0.08)",
+                  color: "var(--primary, #bd526a)",
+                  display: "grid",
+                  placeItems: "center",
+                  fontSize: 22,
+                  lineHeight: 1,
+                  fontWeight: 500,
+                  cursor: "pointer",
+                  boxShadow: "0 2px 8px rgba(0,0,0,0.06)",
+                }}
               >
-                ✕
+                ×
               </button>
             </div>
 
@@ -6191,11 +6210,6 @@ export default function App() {
                           {formatTimer(paymentTimer)}
                         </strong>
                       </div>
-                    </div>
-
-                    <div style={{ padding: "8px 12px", background: "rgba(217, 119, 6, 0.08)", border: "1px solid rgba(217, 119, 6, 0.2)", borderRadius: "10px", fontSize: "11.5px", color: "#b45309", marginBottom: "12px", display: "flex", alignItems: "center", gap: "6px" }}>
-                      <span>⏱️</span>
-                      <span><b>{language === "ru" ? "Примечание:" : language === "en" ? "Note:" : "Eslatma:"}</b> {language === "ru" ? "Отправленный чек проверяется администратором в течение 2 часов." : language === "en" ? "Submitted receipt is verified by admin within 2–4 hours." : "Yuborilgan chek 2–4 soat ichida admin tomonidan tasdiqlanadi."}</span>
                     </div>
 
                     <div className="receiptUploadBox">
