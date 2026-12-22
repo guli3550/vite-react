@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { Suspense, lazy, useState, useEffect, useMemo, useCallback } from "react";
 import { createPortal } from "react-dom";
 import {
   AlertCircle,
@@ -52,6 +52,8 @@ import "./ModernProfileCardBg.css";
 import "./ModernProfileView.css";
 import { GULI_LOGO_BASE64 } from "../utils/guliLogoBase64";
 import { SocialPromoSection } from "./socialPromo/SocialPromoSection";
+
+const GuliAiModelViewer = lazy(() => import("./GuliAiModelViewer"));
 
 type PromoModalType = "cashback" | "chat" | "call" | "vip" | null;
 
@@ -557,6 +559,8 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
   const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
   const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
   const [activePromoModal, setActivePromoModal] = useState<PromoModalType>(null);
+  const [activeGuliAiModel, setActiveGuliAiModel] = useState<1 | 2 | null>(null);
+  const closeGuliAiModel = useCallback(() => setActiveGuliAiModel(null), []);
   const [internalSettingsPageOpen, setInternalSettingsPageOpen] = useState(false);
   const isProfileSettingsPageOpen = isSettingsHubOpen ?? internalSettingsPageOpen;
   const setIsProfileSettingsPageOpen = useCallback(
@@ -588,6 +592,7 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
     const anyModalOpen =
       isProfileSettingsPageOpen ||
       Boolean(activePromoModal) ||
+      activeGuliAiModel !== null ||
       isEditModalOpen ||
       isWalletModalOpen ||
       isLogoutConfirmOpen;
@@ -596,7 +601,8 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
     const handleEsc = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       if (hasExternalModalOpen) return;
-      if (activePromoModal) setActivePromoModal(null);
+      if (activeGuliAiModel !== null) setActiveGuliAiModel(null);
+      else if (activePromoModal) setActivePromoModal(null);
       else if (isEditModalOpen) setIsEditModalOpen(false);
       else if (isWalletModalOpen) setIsWalletModalOpen(false);
       else if (isLogoutConfirmOpen) setIsLogoutConfirmOpen(false);
@@ -609,6 +615,7 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
     isProfileSettingsPageOpen,
     setIsProfileSettingsPageOpen,
     activePromoModal,
+    activeGuliAiModel,
     isEditModalOpen,
     isWalletModalOpen,
     isLogoutConfirmOpen,
@@ -1065,6 +1072,44 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
                       <b className="gpMenuTitle">{t("social_media")}</b>
                       <small className="gpMenuSub">{t("social_media_sub")}</small>
                     </div>
+                    <ChevronRight size={18} className="gpMenuChevron" />
+                  </button>
+                </div>
+              </section>
+
+              {/* GULI AI 3D ASSISTANTS — inside Profile Settings */}
+              <section className="profileSection guliAiProfileSection">
+                <h2 className="gpSectionHeading">
+                  <Sparkles size={13} strokeWidth={2.4} />
+                  <span>GULI AI</span>
+                </h2>
+                <div className="gpMenuGroup">
+                  <button
+                    type="button"
+                    className="menuRow"
+                    id="profile-guli-ai-1-btn"
+                    onClick={() => setActiveGuliAiModel(1)}
+                  >
+                    <span className="gpMenuIconBox guliAiModelIcon"><Sparkles size={19} strokeWidth={2} /></span>
+                    <div className="gpMenuBody">
+                      <b className="gpMenuTitle">Guli AI</b>
+                      <small className="gpMenuSub">3D yordamchi modelini ochish</small>
+                    </div>
+                    <span className="guliAiModelNumber">01</span>
+                    <ChevronRight size={18} className="gpMenuChevron" />
+                  </button>
+                  <button
+                    type="button"
+                    className="menuRow"
+                    id="profile-guli-ai-2-btn"
+                    onClick={() => setActiveGuliAiModel(2)}
+                  >
+                    <span className="gpMenuIconBox guliAiModelIcon is-second"><Sparkles size={19} strokeWidth={2} /></span>
+                    <div className="gpMenuBody">
+                      <b className="gpMenuTitle">Gulii AI 2</b>
+                      <small className="gpMenuSub">Ikkinchi 3D yordamchi modelini ochish</small>
+                    </div>
+                    <span className="guliAiModelNumber">02</span>
                     <ChevronRight size={18} className="gpMenuChevron" />
                   </button>
                 </div>
@@ -1624,6 +1669,13 @@ export const ModernProfileView: React.FC<ModernProfileViewProps> = ({
           isDark={isDark}
         />
       </section>
+
+      {/* 3D VIEWER IS LOADED ONLY AFTER A MODEL BUTTON IS PRESSED */}
+      {activeGuliAiModel !== null && (
+        <Suspense fallback={<div className="guliAiViewerLoadingFallback">Guli AI yuklanmoqda…</div>}>
+          <GuliAiModelViewer model={activeGuliAiModel} onClose={closeGuliAiModel} />
+        </Suspense>
+      )}
 
       {/* MODAL 1: EDIT PROFILE MODAL */}
       {isEditModalOpen &&

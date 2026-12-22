@@ -182,16 +182,27 @@ async function notifyCustomerAdminChat(message, req) {
   // Negative guest IDs intentionally have no Telegram chat_id but can still own a web-push subscription.
   if (Number.isSafeInteger(telegramId) && telegramId !== 0 && (textBody || mediaUrlRaw)) {
     const pushBody = textBody || (mediaType === "image" ? "Sizga rasm yuborildi" : mediaType === "video" ? "Sizga video yuborildi" : "Sizga yangi fayl yuborildi");
-    Promise.resolve(globalThis.__GULI_WEB_PUSH_NOTIFY__ && globalThis.__GULI_WEB_PUSH_NOTIFY__({
-      subscriberId: String(telegramId),
-      eventId: "admin-chat:" + (messageId || String(message.created_at || Date.now())),
-      notification: {
-        title: "GULI MARKET — yangi xabar",
-        body: String(pushBody).slice(0, 180),
-        url: "/",
-        tag: "guli-chat-" + (messageId || telegramId),
-      },
-    })).catch((error) => console.warn("[Web Push] admin chat notification:", error.message));
+    if (typeof globalThis.__GULI_WEB_PUSH_NOTIFY__ === "function") {
+      try {
+        const pushResult = await globalThis.__GULI_WEB_PUSH_NOTIFY__({
+          subscriberId: String(telegramId),
+          eventId: "admin-chat:" + (messageId || String(message.created_at || Date.now())),
+          notification: {
+            title: "GULI MARKET — yangi xabar",
+            body: String(pushBody).slice(0, 180),
+            url: "/",
+            tag: "guli-chat-" + (messageId || telegramId),
+          },
+        });
+        if (pushResult?.queued === false || pushResult?.success === false) {
+          console.warn("[Web Push] admin chat notification was not queued:", pushResult.reason || pushResult.message || "unknown reason");
+        }
+      } catch (error) {
+        console.warn("[Web Push] admin chat notification:", error.message);
+      }
+    } else {
+      console.warn("[Web Push] admin chat notification skipped: notifier is not installed");
+    }
   }
   // Negative IDs are browser guests who have no Telegram chat_id.
   if (!Number.isSafeInteger(telegramId) || telegramId <= 0 || (!textBody && !mediaUrlRaw)) {

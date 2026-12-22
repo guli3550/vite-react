@@ -45,7 +45,6 @@ export function resolvePublicMediaUrl(value: unknown): string {
   }
 }
 
-/** Return responsive WebP variants only for the known 400/800/1600 upload pipeline. */
 /**
  * Small thumbnail URL for the homepage category ribbon. If Cloudflare image
  * transformations are unavailable, the original public R2 URL is retained.
@@ -62,6 +61,7 @@ export function getCategoryRibbonImageUrl(value: unknown): string {
   }
 }
 
+/** Return responsive WebP variants only for the known 400/800/1600 upload pipeline. */
 export function getResponsivePublicImageUrl(value: unknown, width: 400 | 800 | 1600): string {
   const resolved = resolvePublicMediaUrl(value);
   if (!resolved) return "";

@@ -487,22 +487,30 @@
   opacity: 0.85;
 }
 
+.brandProfileReelCover {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #18181b;
+}
+
+.brandProfileReelCoverPlaceholder {
+  width: 100%;
+  height: 100%;
+  background: #18181b;
+}
+
 .brandProfileReelPoster {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
-  transition: transform 0.25s ease;
-}
-
-.brandProfileReelTile:hover .brandProfileReelPoster {
-  transform: scale(1.04);
 }
 
 .brandProfileReelOverlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.1) 0%, transparent 40%, rgba(0, 0, 0, 0.75) 100%);
+  background: transparent;
   display: flex;
   flex-direction: column;
   justify-content: space-between;

@@ -1,0 +1,69 @@
+.guliAiViewer {
+  position: fixed;
+  inset: 0;
+  z-index: 100000000;
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  color: var(--gp-text, #211923);
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(244, 114, 182, 0.16), transparent 54%),
+    var(--bg-main, #fff8fb);
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.guliAiViewerHeader {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  min-height: 66px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--gp-surface, rgba(255,255,255,.88));
+  border-bottom: 1px solid var(--gp-border, rgba(0,0,0,.08));
+  backdrop-filter: blur(16px);
+}
+.guliAiViewerBrand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.guliAiViewerIcon {
+  width: 40px; height: 40px; display: grid; place-items: center; flex: 0 0 auto;
+  border-radius: 13px; color: #fff; background: linear-gradient(135deg, #e879a8, #9d4edd);
+  box-shadow: 0 5px 16px rgba(190, 70, 145, .25);
+}
+.guliAiViewerBrand strong { display: block; font-size: 15px; font-weight: 850; }
+.guliAiViewerBrand small { display: block; margin-top: 2px; font-size: 10px; color: var(--gp-text-muted, #8b7c88); }
+.guliAiViewerClose {
+  width: 42px; height: 42px; display: grid; place-items: center; border-radius: 14px;
+  border: 1px solid var(--gp-border, rgba(0,0,0,.1)); background: var(--gp-surface-subtle, #fff);
+  color: var(--gp-text, #211923); cursor: pointer;
+}
+.guliAiViewerStage { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+.guliAiViewerCanvasHost { position: absolute; inset: 0; touch-action: none; }
+.guliAiCanvas { display: block; width: 100%; height: 100%; outline: none; }
+.guliAiViewerStatus {
+  position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center;
+  color: var(--gp-text, #211923); font-size: 13px; pointer-events: none;
+}
+.guliAiViewerError { pointer-events: auto; }
+.guliAiViewerError strong { font-size: 16px; }
+.guliAiViewerError span { max-width: 280px; color: var(--gp-text-muted, #8b7c88); line-height: 1.5; }
+.guliAiViewerError button {
+  display: inline-flex; align-items: center; gap: 7px; margin-top: 6px; padding: 10px 15px;
+  border: 0; border-radius: 12px; color: #fff; background: #b83280; font-weight: 750;
+}
+.guliAiSpinner { animation: guliAiSpin 1s linear infinite; color: #c04b91; }
+@keyframes guliAiSpin { to { transform: rotate(360deg); } }
+.guliAiViewerHint {
+  position: absolute; left: 50%; bottom: max(22px, env(safe-area-inset-bottom));
+  transform: translateX(-50%); max-width: calc(100% - 32px); padding: 9px 14px;
+  border: 1px solid var(--gp-border, rgba(0,0,0,.08)); border-radius: 999px;
+  background: var(--gp-surface, rgba(255,255,255,.78)); color: var(--gp-text-muted, #8b7c88);
+  font-size: 11px; text-align: center; white-space: nowrap; backdrop-filter: blur(12px);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) { .guliAiSpinner { animation-duration: 3s; } }

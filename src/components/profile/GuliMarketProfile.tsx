@@ -11,7 +11,8 @@ import { PromosModal, DeliveryTermsModal } from "../ProfileExtraModals";
 import { FullscreenVideoAdModal } from "../videoAds/FullscreenVideoAdModal";
 import { SocialPromoSection } from "../socialPromo/SocialPromoSection";
 import "./GuliMarketProfile.css";
-import { resolvePublicMediaUrl } from "../../utils/resolvePublicMediaUrl";
+import { getCategoryRibbonImageUrl, resolvePublicMediaUrl } from "../../utils/resolvePublicMediaUrl";
+import { BUNDLED_PROFILE_PRODUCTS_MANIFEST } from "../../data/profileProductsManifest";
 
 interface GuliMarketProfileProps {
   onBack: () => void;
@@ -28,6 +29,28 @@ interface GuliMarketProfileProps {
 
 const FOLLOW_STORAGE_KEY = "guli_market_followed";
 
+const ReelProfileCover: React.FC<{ reel: ReelItem }> = ({ reel }) => {
+  const [posterFailed, setPosterFailed] = useState(false);
+  const posterUrl = reel.posterUrl ? resolvePublicMediaUrl(reel.posterUrl) : "";
+
+  // Profile tiles are image-only: never create video elements or video decoders here.
+  if (!posterUrl || posterFailed) {
+    return <div className="brandProfileReelCoverPlaceholder" aria-hidden="true" />;
+  }
+
+  return (
+    <img
+      src={posterUrl}
+      alt={reel.caption}
+      loading="lazy"
+      decoding="async"
+      fetchPriority="low"
+      className="brandProfileReelPoster"
+      onError={() => setPosterFailed(true)}
+    />
+  );
+};
+
 export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
   onBack,
   products,
@@ -42,6 +65,11 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
   const [activeTab, setActiveTab] = useState<"tovarlar" | "reels" | "reklamalar">(initialTab);
   const [reels, setReels] = useState<ReelItem[]>([]);
   const [videoAds, setVideoAds] = useState<VideoAd[]>([]);
+  const [profileManifestProducts, setProfileManifestProducts] = useState<Array<{
+    id: string; category: string; image: string; price: number; featured: boolean; sortOrder: number;
+  }> | null>(() => Array.isArray(BUNDLED_PROFILE_PRODUCTS_MANIFEST.items)
+    ? [...BUNDLED_PROFILE_PRODUCTS_MANIFEST.items]
+    : null);
   const [selectedAdForModal, setSelectedAdForModal] = useState<VideoAd | null>(null);
 
   // Registered users count for real subscriber stat
@@ -164,10 +192,91 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
       .catch(() => {});
   }, []);
 
-  // Active products list
+  // Product tiles are sourced from a small static manifest on the R2 media CDN.
+  // No product-list API request is needed to paint this profile grid.
+  useEffect(() => {
+    let cancelled = false;
+    const cacheKey = "guli_profile_products_manifest_v1";
+    try {
+      const cached = localStorage.getItem(cacheKey);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (parsed?.version === 1 && Array.isArray(parsed.items)) setProfileManifestProducts(parsed.items);
+      }
+    } catch {}
+
+    fetch("https://media.gulii.uz/product-images/manifests/profile-products.v1.json", {
+      headers: { Accept: "application/json" },
+      credentials: "omit",
+    })
+      .then((response) => response.ok ? response.json() : null)
+      .then((manifest) => {
+        if (cancelled || !manifest || manifest.version !== 1 || !Array.isArray(manifest.items)) return;
+        const items = manifest.items.filter((item: any) =>
+          item && typeof item.id === "string" &&
+          typeof item.image === "string" &&
+          item.image.startsWith("https://media.gulii.uz/product-images/") &&
+          typeof item.category === "string"
+        );
+        setProfileManifestProducts(items);
+        try { localStorage.setItem(cacheKey, JSON.stringify({ version: 1, items })); } catch {}
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
+  const manifestProductRows = useMemo(() => {
+    if (!profileManifestProducts) return null;
+    return profileManifestProducts.map((item) => ({
+      // Preserve the database ID exactly. Supabase IDs may be UUID strings;
+      // Number(UUID) becomes NaN and breaks the product-detail request.
+      id: item.id as unknown as number,
+      name: "",
+      category: item.category,
+      price: Number(item.price || 0),
+      image: item.image,
+      images: [item.image],
+      description: "",
+      sizes: [],
+      colors: [],
+      rating: 0,
+      reviews: 0,
+      stock: 0,
+      featured: Boolean(item.featured),
+      active: true,
+      sort_order: Number(item.sortOrder || 0),
+    } as Product));
+  }, [profileManifestProducts]);
+
+  // Manifest data is independent of the currently selected catalog category.
   const activeProducts = useMemo(() => {
-    return products.filter((p) => p && p.active !== false);
-  }, [products]);
+    const source = manifestProductRows ?? products;
+    return source.filter((p) => p && p.active !== false);
+  }, [manifestProductRows, products]);
+
+  const handleOpenProfileProduct = async (product: Product, list: Product[]) => {
+    try {
+      const response = await fetch(`/api/products/${encodeURIComponent(String(product.id))}`, {
+        headers: { Accept: "application/json" },
+      });
+      if (response.ok) {
+        const payload = await response.json();
+        if (payload?.success && payload.data) {
+          onOpenProduct(payload.data as Product, list);
+          return;
+        }
+      }
+    } catch (error) {
+      console.warn("[GuliProfile] Product detail fetch failed; using local snapshot:", error);
+    }
+    const existing = products.find((item) => String(item.id) === String(product.id));
+    if (existing) {
+      onOpenProduct(existing, list);
+      return;
+    }
+    // Do not open the image-only manifest snapshot as if it were a real detail page.
+    onShowToast("Mahsulot ma’lumotlarini yuklab bo‘lmadi. Internetni tekshirib qayta urinib ko‘ring.");
+  };
 
   // Filtered products for Tovarlar tab
   const displayedProducts = useMemo(() => {
@@ -548,7 +657,10 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
               <>
                 <div className="brandProfileProductGrid">
                   {displayedProducts.slice(0, visibleProductCount).map((product) => {
-                    const imgUrl = resolvePublicMediaUrl(product.image || product.images?.[0] || "");
+                    const originalImgUrl = resolvePublicMediaUrl(product.image || product.images?.[0] || "");
+                    // 400px WebP is sufficient for compact 3-column and 2-column profile tiles.
+                    // Cloudflare caches the transformed variant; the original R2 object remains the fallback.
+                    const imgUrl = getCategoryRibbonImageUrl(originalImgUrl) || originalImgUrl;
                     const priceFormatted = product.price
                       ? product.price.toLocaleString("uz-UZ") + " so‘m"
                       : "";
@@ -558,16 +670,26 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
                         key={product.id}
                         type="button"
                         className="brandProfileProductTile"
-                        onClick={() => onOpenProduct(product, displayedProducts)}
+                        onClick={() => { void handleOpenProfileProduct(product, displayedProducts); }}
                         aria-label={product.name}
                       >
                         <img
                           src={imgUrl}
-                          alt={product.name}
+                          alt={product.name || "Guli Market mahsuloti"}
                           loading="lazy"
+                          decoding="async"
+                          fetchPriority="low"
                           className="brandProfileProductImg"
                           onError={(e) => {
-                            (e.target as HTMLImageElement).src =
+                            const image = e.currentTarget;
+                            const fallbackStage = Number(image.dataset.fallbackStage || 0);
+                            if (fallbackStage === 0 && originalImgUrl && image.src !== originalImgUrl) {
+                              image.dataset.fallbackStage = "1";
+                              image.src = originalImgUrl;
+                              return;
+                            }
+                            image.dataset.fallbackStage = "2";
+                            image.src =
                               "https://images.unsplash.com/photo-1518049362265-d5b2a6467637?auto=format&fit=crop&w=400&q=80";
                           }}
                         />
@@ -619,16 +741,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
                       onClick={() => onSelectReel(reel.id)}
                       aria-label={reel.caption || "Guli Market Reels videosi"}
                     >
-                      <img
-                        src={resolvePublicMediaUrl(reel.posterUrl)}
-                        alt={reel.caption}
-                        loading="lazy"
-                        className="brandProfileReelPoster"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src =
-                            "https://images.unsplash.com/photo-1518049362265-d5b2a6467637?auto=format&fit=crop&w=400&q=80";
-                        }}
-                      />
+                      <ReelProfileCover reel={reel} />
                       <div className="brandProfileReelOverlay">
                         <div className="brandProfileReelTopIcon">
                           <svg

@@ -50,9 +50,14 @@ function productUrl() {
   return CANONICAL_STORE_URL + "/";
 }
 
-function caption(product) { const name = String(product?.name || product?.title || "GULI mahsuloti").trim(); const code = product?.product_code ? `\n🔖 Kod: ${product.product_code}` : ""; const price = Number(product?.price || 0).toLocaleString("uz-UZ"); return `🌷 <b>${name.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}</b>${code}\n💰 ${price} so‘m`; }
+function caption(product) {
+  const name = String(product?.name || product?.title || "GULI mahsuloti").trim();
+  const code = product?.product_code ? `\n🔖 Kod: ${product.product_code}` : "";
+  const safeName = name.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return `🌷 <b>${safeName}</b>${code}\n\n✨ <b>Xarid uchun pastdagi tugmani bosing 👇🏻</b>`;
+}
 function productImage(product) { return String(product?.image || (Array.isArray(product?.images) ? product.images[0] : "") || "").trim(); }
-function replyMarkup(product) { return { inline_keyboard: [[{ text: "🛍️ Online Market", url: productUrl(product) }]] }; }
+function replyMarkup(product) { return { inline_keyboard: [[{ text: "🛍️ Gulii MARKET", url: productUrl(product) }]] }; }
 async function sendProduct(chatId, product) { const image = productImage(product); const markup = replyMarkup(product); if (image) await telegramApi("sendPhoto", { chat_id: chatId, photo: image, caption: caption(product), parse_mode: "HTML", reply_markup: markup }); else await telegramApi("sendMessage", { chat_id: chatId, text: caption(product), parse_mode: "HTML", reply_markup: markup, disable_web_page_preview: true }); return true; }
 const inMemoryChatRegistry = new Map();
 
@@ -65,8 +70,15 @@ async function getBroadcastChatIds() {
       if (!error && data) list = data.map(row => String(row.chat_id)).filter(Boolean);
     } catch (error) { console.warn("[Telegram product] group/channel registry unavailable:", error.message); }
   }
-  for (const [id, record] of inMemoryChatRegistry.entries()) if (record.active && !list.includes(String(id))) list.push(String(id));
-  return list;
+  // The in-memory registry stores both the numeric chat ID and an @username
+  // alias for the same Telegram chat. Product broadcasts must send only to
+  // the canonical chat_id, never once per Map key.
+  const uniqueChatIds = new Set(list.map(id => String(id).trim()).filter(Boolean));
+  for (const record of inMemoryChatRegistry.values()) {
+    const canonicalId = String(record?.chat_id || "").trim();
+    if (record?.active && canonicalId) uniqueChatIds.add(canonicalId);
+  }
+  return [...uniqueChatIds];
 }
 
 async function registerManualChat(rawId) {
@@ -223,8 +235,13 @@ express.application.post = function productPublisherPost(routePath, ...handlers)
     handlers[index] = async function telegramRegistryHandler(req, res, next) {
       const update = req.body || {}; const membership = update.my_chat_member || update.chat_member || null;
       if (membership?.chat) void registerTelegramChat(membership.chat, membership.new_chat_member?.status || membership.status || "member");
-      const messageChat = update.message?.chat || update.channel_post?.chat;
-      if (messageChat && ["group", "supergroup", "channel"].includes(String(messageChat.type))) void registerTelegramChat(messageChat, "member");
+      // Channel posts may refresh the channel registry. Do not register/upsert
+      // groups on every ordinary group message: membership updates are the
+      // one-time source of truth for group registration.
+      const channelPostChat = update.channel_post?.chat;
+      if (channelPostChat && String(channelPostChat.type) === "channel") {
+        void registerTelegramChat(channelPostChat, "member");
+      }
       return handler(req, res, next);
     };
   }

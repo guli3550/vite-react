@@ -88,8 +88,8 @@ import {
   getUnreadMessages,
   markMessagesAsRead,
   matchesCustomerChatScope,
-  subscribeToChat,
   resolveBackendCustomerId,
+  subscribeToChat,
 } from "./utils/chatSync";
 import {
   dismissNotificationIdsStorage,
@@ -108,6 +108,7 @@ import { copyToClipboard } from "./utils/clipboard";
 import { VideoAdCard } from "./components/videoAds/VideoAdCard";
 import { getAdsForPlacement, isAdActiveAndVisible, type VideoAd } from "./types/videoAd";
 import { markStartupPhase } from "./utils/startupProgress";
+import { installCappedTouchScroll } from "./utils/cappedTouchScroll";
 
 declare global {
   interface Window {
@@ -392,6 +393,8 @@ function OrdersListSkeleton({ count = 3 }: { count?: number }) {
 const LocationPicker = YandexCheckoutMap;
 
 export default function App() {
+  useEffect(() => installCappedTouchScroll(), []);
+
   const isTelegramWebapp = useMemo(() => detectPlatform().isTelegram, []);
   const telegramUser = tg()?.initDataUnsafe?.user || (globalThis as any).__guliOriginalTelegramUser || undefined;
 
@@ -425,7 +428,7 @@ export default function App() {
           attempts += 1;
           retryTimer = window.setTimeout(hydrateTelegramProfile, 250);
         } else {
-          console.warn("[GULI profile] Telegram initData was not ready; profile hydration deferred.");
+          console.warn("[GULI profile] Telegram initData was not ready; profile hydration skipped.");
         }
         return;
       }
@@ -465,8 +468,8 @@ export default function App() {
           body = await response.json().catch(() => null);
         }
 
-        if (!response.ok) {
-          console.warn("[GULI profile] Telegram profile API rejected hydration:", response.status, body?.code || body?.message || "NO_ERROR_DETAILS");
+        if (!response?.ok) {
+          console.warn("[GULI profile] Telegram profile API rejected hydration:", response?.status || "NETWORK_ERROR", body?.code || body?.message || "NO_ERROR_DETAILS");
           return;
         }
         const profile = body?.data;
@@ -538,9 +541,9 @@ export default function App() {
     "GULI mijozi";
   const avatarCandidate = String(authUser?.telegram_photo_url || authUser?.avatar_url || "");
   const avatar = /^https:\/\/(?:media\.gulii\.uz|pub-[a-z0-9-]+\.r2\.dev)\/avatars\//i.test(avatarCandidate) ? avatarCandidate : "";
-  // Chat, in-app notifications and web-push subscriptions share the backend
-  // customer identity: Telegram numeric ID or persisted negative guest ID.
-  // Never use the canonical users.id UUID for these customer-facing feeds.
+  // Chat messages, 🔔 notifications and web-push subscriptions are keyed by
+  // Telegram ID (or the persisted negative guest ID), never by users.id UUID.
+  // Keep the storefront identity aligned with chatSync's backend identity.
   const currentUserId = resolveBackendCustomerId({
     id: telegramUser?.id ?? authUser?.telegram_id,
   });
@@ -1567,10 +1570,7 @@ export default function App() {
         try {
           tg()?.HapticFeedback?.impactOccurred?.("light");
         } catch {}
-        setSelectedProduct(nextMatch.product);
-        setSelectedSize(nextMatch.product.sizes?.[0] || "");
-        setSelectedColor(nextMatch.product.colors?.[0] || "");
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        void openBrandQueueProduct(nextMatch.product);
       }
       return;
     }
@@ -1820,15 +1820,16 @@ export default function App() {
       setReuploadingOrderId(null);
     }
   };
-  const loadProducts = useCallback(async (silent = false, append = false, forceRefresh = false) => {
+  const loadProducts = useCallback(async (silent = false, append = false, forceRefresh = false, forceUnfiltered = false) => {
     const offset = append ? productsOffsetRef.current : 0;
-    const normalizedSearch = debouncedSearch.trim();
+    const normalizedSearch = forceUnfiltered ? "" : debouncedSearch.trim();
+    const effectiveCategory = forceUnfiltered ? "Barchasi" : selectedCategory;
     const isUnfilteredHomeFeed =
       offset === 0 &&
       !normalizedSearch &&
-      (!selectedCategory || selectedCategory === "Barchasi");
+      (!effectiveCategory || effectiveCategory === "Barchasi");
     const queryKey = buildProductQueryKey({
-      category: selectedCategory,
+      category: effectiveCategory,
       search: normalizedSearch,
       limit: PRODUCTS_PAGE_SIZE,
       offset,
@@ -1852,8 +1853,8 @@ export default function App() {
       limit: String(PRODUCTS_PAGE_SIZE),
       offset: String(offset),
     });
-    if (selectedCategory && selectedCategory !== "Barchasi") {
-      params.set("category", selectedCategory);
+    if (effectiveCategory && effectiveCategory !== "Barchasi") {
+      params.set("category", effectiveCategory);
     }
     if (normalizedSearch) {
       params.set("search", normalizedSearch);
@@ -2781,6 +2782,40 @@ export default function App() {
     search,
     selectedProduct,
   ]);
+  // Profile navigation queue contains lightweight R2 manifest snapshots.
+  // Hydrate each adjacent item before rendering its detail page.
+  const openBrandQueueProduct = async (item: Product) => {
+    try {
+      const response = await fetch(`/api/products/${encodeURIComponent(String(item.id))}`, {
+        headers: { Accept: "application/json" },
+      });
+      if (response.ok) {
+        const payload = await response.json();
+        if (payload?.success && payload.data) {
+          const fullProduct = payload.data as Product;
+          setSelectedProduct(fullProduct);
+          setSelectedSize(fullProduct.sizes?.[0] || "");
+          setSelectedColor(fullProduct.colors?.[0] || "");
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          return;
+        }
+      }
+    } catch (error) {
+      console.warn("[GuliProfile] Adjacent product detail fetch failed:", error);
+    }
+
+    // If the catalog already has the full record, use it as a safe fallback.
+    const cachedProduct = products.find((product) => String(product.id) === String(item.id));
+    if (cachedProduct) {
+      setSelectedProduct(cachedProduct);
+      setSelectedSize(cachedProduct.sizes?.[0] || "");
+      setSelectedColor(cachedProduct.colors?.[0] || "");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    showToast("Mahsulot ma’lumotlarini yuklab bo‘lmadi. Qayta urinib ko‘ring.");
+  };
+
   const openProduct = (product: Product, from: Page = page, queue?: Product[]) => {
     // When another recommendation is opened from an already-open product page,
     // the page key does not change; reset the document scroll explicitly.
@@ -3542,6 +3577,9 @@ export default function App() {
       homeFeaturedHasMoreRef.current = true;
       setHomeFeaturedHasMore(true);
       void loadHomeFeaturedProducts(false, true);
+      // Refresh the unfiltered first catalog page too, so the category ribbon
+      // receives current product snapshots after a catalog-version change.
+      void loadProducts(true, false, true, true);
     } else if (page === "catalog" && appliedProductsCatalogRevisionRef.current !== catalogRevision) {
       appliedProductsCatalogRevisionRef.current = catalogRevision;
       productsOffsetRef.current = 0;
@@ -5318,10 +5356,7 @@ export default function App() {
                     onClick={() => {
                       const prev = brandProfileProductQueue[brandQueueIdx - 1];
                       if (prev) {
-                        setSelectedProduct(prev);
-                        setSelectedSize(prev.sizes?.[0] || "");
-                        setSelectedColor(prev.colors?.[0] || "");
-                        window.scrollTo({ top: 0, behavior: "smooth" });
+                        void openBrandQueueProduct(prev);
                       }
                     }}
                     aria-label="Oldingi tavar"
@@ -5338,10 +5373,7 @@ export default function App() {
                     onClick={() => {
                       const next = brandProfileProductQueue[brandQueueIdx + 1];
                       if (next) {
-                        setSelectedProduct(next);
-                        setSelectedSize(next.sizes?.[0] || "");
-                        setSelectedColor(next.colors?.[0] || "");
-                        window.scrollTo({ top: 0, behavior: "smooth" });
+                        void openBrandQueueProduct(next);
                       }
                     }}
                     aria-label="Keyingi tavar"
