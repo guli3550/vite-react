@@ -74,7 +74,9 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
   const profileTabs = ["tovarlar", "reels", "reklamalar"] as const;
   const activeTabIndex = profileTabs.indexOf(activeTab);
 
-  // Each content tab owns its own vertical scroll container and saved position.
+  // Instagram-like scroll handoff:
+  // - first visit / non-bottom destination inherits the current feed's scroll offset;
+  // - a destination that was already scrolled to its own bottom resumes at that bottom.
   const tabScrollPositionsRef = useRef<Record<(typeof profileTabs)[number], number>>({
     tovarlar: 0,
     reels: 0,
@@ -92,30 +94,50 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
   });
   const previousActiveTabRef = useRef(activeTab);
 
+  const getTabMaxScrollY = (tab: (typeof profileTabs)[number]) => {
+    const panel = tabPanelRefs.current[tab];
+    if (!panel) return Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    const panelBottomInDocument = window.scrollY + panel.getBoundingClientRect().bottom;
+    // Keep the fixed bottom navigation / safe area clear.
+    const visibleBottom = window.innerHeight - 90;
+    return Math.max(0, panelBottomInDocument - visibleBottom);
+  };
+
+  useEffect(() => {
+    const handleScroll = () => {
+      tabScrollPositionsRef.current[activeTab] = window.scrollY;
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [activeTab]);
+
   useEffect(() => {
     const previousTab = previousActiveTabRef.current;
     if (previousTab === activeTab) return;
 
-    const sourcePanel = tabPanelRefs.current[previousTab];
-    const destinationPanel = tabPanelRefs.current[activeTab];
-    const sourceY = sourcePanel?.scrollTop ?? tabScrollPositionsRef.current[previousTab];
-    if (sourcePanel) tabScrollPositionsRef.current[previousTab] = sourceY;
+    const sourceY = window.scrollY;
+    tabScrollPositionsRef.current[previousTab] = sourceY;
     previousActiveTabRef.current = activeTab;
 
-    if (!destinationPanel) return;
-    const destinationMaxY = Math.max(0, destinationPanel.scrollHeight - destinationPanel.clientHeight);
+    const destinationWasVisited = visitedTabsRef.current[activeTab];
     const savedDestinationY = tabScrollPositionsRef.current[activeTab] || 0;
+    const destinationMaxY = getTabMaxScrollY(activeTab);
+    const sourceIsAtProfileTop = sourceY <= 8;
     const destinationWasAtBottom =
-      visitedTabsRef.current[activeTab] &&
+      !sourceIsAtProfileTop &&
+      destinationWasVisited &&
       savedDestinationY >= Math.max(0, destinationMaxY - 80);
 
-    // A tab with its own previously reached bottom resumes there; otherwise
-    // inherit the current feed offset, clamped to this tab's own scroll range.
+    // Match the source feed's current position unless this destination has a
+    // previously reached bottom position that should be restored.
     const requestedY = destinationWasAtBottom ? savedDestinationY : sourceY;
     const targetY = Math.min(requestedY, destinationMaxY);
-    destinationPanel.scrollTop = targetY;
-    tabScrollPositionsRef.current[activeTab] = targetY;
     visitedTabsRef.current[activeTab] = true;
+
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: targetY, behavior: "instant" });
+      tabScrollPositionsRef.current[activeTab] = targetY;
+    });
   }, [activeTab]);
 
   const handleTabSwipeStart = (event: React.TouchEvent<HTMLDivElement>) => {
