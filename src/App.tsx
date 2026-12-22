@@ -23,6 +23,7 @@ import {
 import { ReelsFeed } from "./components/reels/ReelsFeed";
 import { GuliMarketProfile } from "./components/profile/GuliMarketProfile";
 import { PwaInstallPrompt } from "./components/PwaInstallPrompt";
+import { ApkUpdatePrompt } from "./components/ApkUpdatePrompt";
 import { DEFAULT_PRODUCTS } from "./utils/defaultProducts";
 import {
   ProductImageGallery,
@@ -4930,6 +4931,7 @@ export default function App() {
     >
       <div ref={themeVeilRef} className="guliThemeTransitionVeil" aria-hidden="true" />
       <PwaInstallPrompt hidden={page === "reels"} />
+      <ApkUpdatePrompt />
       {page !== "chat" && page !== "reels" && page !== "brand_profile" && (
       <header className="topbar">
         <div style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0 }}>
