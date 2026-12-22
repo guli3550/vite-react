@@ -103,20 +103,35 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
     const panel = tabPanelRefs.current[activeTab];
     if (!track || !panel) return;
 
+    let frame = 0;
     const syncActivePanelHeight = () => {
-      const height = Math.ceil(panel.getBoundingClientRect().height);
+      // scrollHeight captures the full grid even when a flex track previously
+      // had a taller neighboring panel. offsetHeight is a fallback for empty states.
+      const height = Math.ceil(Math.max(panel.scrollHeight, panel.offsetHeight));
       if (height > 0) track.style.height = `${height}px`;
+    };
+    const scheduleSync = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(syncActivePanelHeight);
     };
 
     syncActivePanelHeight();
-    if (typeof ResizeObserver === "undefined") {
-      window.addEventListener("resize", syncActivePanelHeight);
-      return () => window.removeEventListener("resize", syncActivePanelHeight);
-    }
+    scheduleSync();
+    window.addEventListener("resize", scheduleSync, { passive: true });
 
-    const observer = new ResizeObserver(syncActivePanelHeight);
-    observer.observe(panel);
-    return () => observer.disconnect();
+    // Observe both the section and its actual content grid. This catches async
+    // list hydration, image sizing, and automatic product batch appends.
+    const observer = typeof ResizeObserver !== "undefined"
+      ? new ResizeObserver(scheduleSync)
+      : null;
+    observer?.observe(panel);
+    Array.from(panel.children).forEach((child) => observer?.observe(child));
+
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", scheduleSync);
+      observer?.disconnect();
+    };
   }, [activeTab]);
 
   const getTabMaxScrollY = (tab: (typeof profileTabs)[number]) => {
