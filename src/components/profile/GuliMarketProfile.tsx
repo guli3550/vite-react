@@ -74,9 +74,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
   const profileTabs = ["tovarlar", "reels", "reklamalar"] as const;
   const activeTabIndex = profileTabs.indexOf(activeTab);
 
-  // Instagram-like scroll handoff:
-  // - first visit / non-bottom destination inherits the current feed's scroll offset;
-  // - a destination that was already scrolled to its own bottom resumes at that bottom.
+  // Each content tab owns its own vertical scroll container and saved position.
   const tabScrollPositionsRef = useRef<Record<(typeof profileTabs)[number], number>>({
     tovarlar: 0,
     reels: 0,
@@ -94,50 +92,30 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
   });
   const previousActiveTabRef = useRef(activeTab);
 
-  const getTabMaxScrollY = (tab: (typeof profileTabs)[number]) => {
-    const panel = tabPanelRefs.current[tab];
-    if (!panel) return Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-    const panelBottomInDocument = window.scrollY + panel.getBoundingClientRect().bottom;
-    // Keep the fixed bottom navigation / safe area clear.
-    const visibleBottom = window.innerHeight - 90;
-    return Math.max(0, panelBottomInDocument - visibleBottom);
-  };
-
-  useEffect(() => {
-    const handleScroll = () => {
-      tabScrollPositionsRef.current[activeTab] = window.scrollY;
-    };
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, [activeTab]);
-
   useEffect(() => {
     const previousTab = previousActiveTabRef.current;
     if (previousTab === activeTab) return;
 
-    const sourceY = window.scrollY;
-    tabScrollPositionsRef.current[previousTab] = sourceY;
+    const sourcePanel = tabPanelRefs.current[previousTab];
+    const destinationPanel = tabPanelRefs.current[activeTab];
+    const sourceY = sourcePanel?.scrollTop ?? tabScrollPositionsRef.current[previousTab];
+    if (sourcePanel) tabScrollPositionsRef.current[previousTab] = sourceY;
     previousActiveTabRef.current = activeTab;
 
-    const destinationWasVisited = visitedTabsRef.current[activeTab];
+    if (!destinationPanel) return;
+    const destinationMaxY = Math.max(0, destinationPanel.scrollHeight - destinationPanel.clientHeight);
     const savedDestinationY = tabScrollPositionsRef.current[activeTab] || 0;
-    const destinationMaxY = getTabMaxScrollY(activeTab);
-    const sourceIsAtProfileTop = sourceY <= 8;
     const destinationWasAtBottom =
-      !sourceIsAtProfileTop &&
-      destinationWasVisited &&
+      visitedTabsRef.current[activeTab] &&
       savedDestinationY >= Math.max(0, destinationMaxY - 80);
 
-    // Match the source feed's current position unless this destination has a
-    // previously reached bottom position that should be restored.
+    // A tab with its own previously reached bottom resumes there; otherwise
+    // inherit the current feed offset, clamped to this tab's own scroll range.
     const requestedY = destinationWasAtBottom ? savedDestinationY : sourceY;
     const targetY = Math.min(requestedY, destinationMaxY);
+    destinationPanel.scrollTop = targetY;
+    tabScrollPositionsRef.current[activeTab] = targetY;
     visitedTabsRef.current[activeTab] = true;
-
-    requestAnimationFrame(() => {
-      window.scrollTo({ top: targetY, behavior: "instant" });
-      tabScrollPositionsRef.current[activeTab] = targetY;
-    });
   }, [activeTab]);
 
   const handleTabSwipeStart = (event: React.TouchEvent<HTMLDivElement>) => {
@@ -722,7 +700,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
               <rect x="3" y="14" width="7" height="7" />
             </svg>
           </span>
-          <span>Tovarlar</span>
+          <span>Tovar</span>
           <span className="brandProfileTabCount">{displayedProducts.length}</span>
         </button>
 
@@ -773,7 +751,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
               <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
             </svg>
           </span>
-          <span>Reklamalar</span>
+          <span>Reklama</span>
           <span className="brandProfileTabCount">{videoAds.length}</span>
         </button>
       </nav>
@@ -796,7 +774,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
         {/* Tab 1: Tovarlar (3-column square grid) */}
         <section
           className="brandProfileTabPanel"
-          aria-label="Tovarlar"
+          aria-label="Tovar"
           ref={(node) => { tabPanelRefs.current.tovarlar = node; }}
         >
             {selectedHighlightCategory !== "Barchasi" && (
@@ -953,7 +931,7 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
         {/* Tab 3: Reklamalar (3-column vertical grid) */}
         <section
           className="brandProfileTabPanel"
-          aria-label="Reklamalar"
+          aria-label="Reklama"
           ref={(node) => { tabPanelRefs.current.reklamalar = node; }}
         >
             {videoAds.length > 0 ? (
