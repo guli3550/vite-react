@@ -9,6 +9,7 @@ import React, {
   type TouchEvent,
 } from "react";
 import { createPortal } from "react-dom";
+import { ratingOf, reviewCountOf } from "./utils/productRating";
 import "./App.css";
 import { MonthlySpendingChart } from "./components/SpendingChart";
 import { exportOrdersToPDF } from "./utils/pdfExport";
@@ -23,6 +24,7 @@ import {
 import { ReelsFeed } from "./components/reels/ReelsFeed";
 import { GuliMarketProfile } from "./components/profile/GuliMarketProfile";
 import { PwaInstallPrompt } from "./components/PwaInstallPrompt";
+import { ApkUpdatePrompt } from "./components/ApkUpdatePrompt";
 import { DEFAULT_PRODUCTS } from "./utils/defaultProducts";
 import {
   ProductImageGallery,
@@ -560,6 +562,28 @@ export default function App() {
   });
   const pageScrollPositionsRef = useRef<Partial<Record<Page, number>>>({});
   const previousScrollPageRef = useRef<Page>(page);
+  // Keep-alive: Home and Catalog stay mounted after the first visit.
+  const visitedPagesRef = useRef(new Set<Page>());
+  const leftPagesRef = useRef(new Set<Page>());
+  visitedPagesRef.current.add(page);
+  visitedPagesRef.current.forEach((p) => { if (p !== page) leftPagesRef.current.add(p); });
+  const keptProps = (p: Page) => ({
+    className: leftPagesRef.current.has(p) ? "guliKept seen" : "guliKept",
+    "data-page": p,
+    style: { display: page === p ? "contents" : "none" },
+  });
+  useEffect(() => {
+    document.querySelectorAll<HTMLElement>(".guliKept").forEach((box) => {
+      box.querySelectorAll("video").forEach((video) => {
+        if (box.dataset.page !== page) {
+          if (!video.paused) { video.dataset.guliResume = "1"; video.pause(); }
+        } else if (video.dataset.guliResume) {
+          delete video.dataset.guliResume;
+          void video.play().catch(() => {});
+        }
+      });
+    });
+  }, [page]);
   const [previousPage, setPreviousPage] = useState<Page>("home");
 
   // Keep the Home and Catalog feeds' scroll positions independent.
@@ -567,12 +591,12 @@ export default function App() {
   // shared-window smooth-scroll animation when switching between the feeds.
   useLayoutEffect(() => {
     const previous = previousScrollPageRef.current;
-    if (previous === "home" || previous === "catalog") {
+    if (previous === "home" || previous === "catalog" || previous === "brand_profile") {
       pageScrollPositionsRef.current[previous] = window.scrollY;
     }
 
     const targetScroll =
-      page === "home" || page === "catalog"
+      page === "home" || page === "catalog" || page === "brand_profile"
         ? pageScrollPositionsRef.current[page] ?? 0
         : 0;
 
@@ -627,6 +651,11 @@ export default function App() {
   const handleRatingUpdate = useCallback((newRating: number, newCount: number) => {
     const productId = selectedProduct?.id;
     if (productId == null) return;
+
+    categoryListsRef.current.forEach((entry) => {
+      entry.rows = entry.rows.map((product) =>
+        product.id === productId ? { ...product, rating: newRating, reviews: newCount } : product);
+    });
 
     setSelectedProduct((prev) =>
       prev && prev.id === productId &&
@@ -773,7 +802,7 @@ export default function App() {
   const pendingQrPromoRef = useRef<string>("");
   const [useCashback, setUseCashback] = useState(false);
   const [ordersLoading, setOrdersLoading] = useState(false);
-  const [exportingPdf, setExportingPdf] = useState(false);
+  const [, setExportingPdf] = useState(false);
   const [showSpendingStats, setShowSpendingStats] = useState(false);
   const [toast, setToast] = useState("");
 
@@ -1017,12 +1046,12 @@ export default function App() {
 
   // Automatic banner rotation every 5s if multiple active banners
   useEffect(() => {
-    if (heroBanners.length <= 1 || isHeroDragging) return;
+    if (page !== "home" || heroBanners.length <= 1 || isHeroDragging) return;
     const timer = setInterval(() => {
       setActiveBannerIdx((prev) => (prev + 1) % heroBanners.length);
     }, 5000);
     return () => clearInterval(timer);
-  }, [heroBanners.length, isHeroDragging]);
+  }, [page, heroBanners.length, isHeroDragging]);
 
   // Load active video ads for Home and Feed
   useEffect(() => {
@@ -1820,6 +1849,8 @@ export default function App() {
       setReuploadingOrderId(null);
     }
   };
+  const categoryListsRef = useRef(new Map<string, { rows: Product[]; hasMore: boolean }>());
+  const activeListKeyRef = useRef("");
   const loadProducts = useCallback(async (silent = false, append = false, forceRefresh = false, forceUnfiltered = false) => {
     const offset = append ? productsOffsetRef.current : 0;
     const normalizedSearch = forceUnfiltered ? "" : debouncedSearch.trim();
@@ -1835,6 +1866,20 @@ export default function App() {
       offset,
     });
     const hasWarmCache = !append && !forceRefresh && Boolean(getCachedProductQuery<Product>(queryKey));
+
+    const listKey = `${effectiveCategory}|${normalizedSearch}`;
+    if (!forceUnfiltered) activeListKeyRef.current = listKey;
+    if (forceRefresh) categoryListsRef.current.clear();
+    const savedList = categoryListsRef.current.get(listKey);
+    if (!append && !forceRefresh && !silent && savedList) {
+      productsOffsetRef.current = savedList.rows.length;
+      productsHasMoreRef.current = savedList.hasMore;
+      setProductsHasMore(savedList.hasMore);
+      setProducts(savedList.rows);
+      setProductsError("");
+      setProductsLoading(false);
+      return savedList.rows;
+    }
 
     if (append) {
       if (productsLoadingMoreRef.current || !productsHasMoreRef.current) return [];
@@ -1912,6 +1957,11 @@ export default function App() {
         { forceRefresh },
       );
 
+      // A stale or Home-only response must not replace the list the customer selected.
+      if (activeListKeyRef.current !== listKey) {
+        if (forceUnfiltered && isUnfilteredHomeFeed && rows.length > 0) setHomeCatalogSnapshot(rows);
+        return rows;
+      }
       const nextOffset = offset + rows.length;
       productsOffsetRef.current = nextOffset;
       productsHasMoreRef.current = hasMore;
@@ -1927,14 +1977,15 @@ export default function App() {
       }
 
       setProducts((prev) => {
-        if (!append) return rows;
         const existingIds = new Set(prev.map((p) => String(p.id)));
-        const uniqueNew = rows.filter((p) => !existingIds.has(String(p.id)));
-        return [...prev, ...uniqueNew];
+        const next = append ? [...prev, ...rows.filter((p) => !existingIds.has(String(p.id)))] : rows;
+        categoryListsRef.current.set(listKey, { rows: next, hasMore });
+        return next;
       });
 
       return rows;
     } catch (error) {
+      if (activeListKeyRef.current !== listKey) return [];
       if (!append) {
         const message =
           error instanceof Error ? error.message : "Mahsulotlarni yuklashda xatolik";
@@ -2649,13 +2700,9 @@ export default function App() {
     }
 
     // 3. Kategoriya va rekomendatsiya bo'limida bo'lsa asosiy ekranga qaytish
-    if (selectedCategory !== "Barchasi" || search.trim() !== "" || page === "catalog") {
-      setSelectedCategory("Barchasi");
-      setSearch("");
-      if (page !== "home") {
-        setPage("home");
-        setPageHistory(["home"]);
-      }
+    if (page === "catalog") {
+      setPage("home");
+      setPageHistory(["home"]);
       return true;
     }
 
@@ -3611,8 +3658,8 @@ export default function App() {
         ? p.description.slice(0, 55) + "…"
         : p.description
       : "";
-    const ratingValue = p.rating && p.rating > 0 ? p.rating : 5.0;
-    const reviewCount = p.reviews && p.reviews > 0 ? p.reviews : Math.floor(((p.id * 17) % 45) + 8);
+    const ratingValue = ratingOf(p.rating);
+    const reviewCount = reviewCountOf(p.reviews);
     const isOutOfStock = p.stock !== undefined && p.stock <= 0;
 
     return (
@@ -3644,7 +3691,7 @@ export default function App() {
 
           <div className="productRatingBadge">
             <span className="ratingStar">★</span>
-            <span className="ratingVal">{ratingValue.toFixed(1)}</span>
+            <span className="ratingVal">{ratingValue > 0 ? ratingValue.toFixed(1) : "—"}</span>
             <span className="ratingReviews">({reviewCount})</span>
           </div>
         </div>
@@ -3983,8 +4030,6 @@ export default function App() {
       ["completed", t("filter_completed"), "✓"],
       ["cancelled", t("filter_cancelled"), "✕"],
     ];
-    const currentTabName =
-      filterTabs.find(([k]) => k === orderFilter)?.[1] || t("filter_all");
     return (
       <PullToRefresh
         language={language}
@@ -3995,33 +4040,6 @@ export default function App() {
       >
         <main className="page ordersPageContainer">
           <div className="pageHeader ordersHeroHeader">
-            <div className="pageHeaderTop">
-              <div>
-                <span className="pageHeaderEyebrow">
-                  {t("nav_orders").toUpperCase()}
-                </span>
-                <h1 className="ordersPageTitle">{t("my_orders")}</h1>
-              </div>
-              {orders.length > 0 ? (
-                <button
-                  id="export-orders-pdf-btn"
-                  className="exportPdfButton"
-                  onClick={() =>
-                    handleExportPdf(
-                      visibleOrders.length ? visibleOrders : orders,
-                      q ? `Qidiruv: "${q}"` : currentTabName,
-                    )
-                  }
-                  disabled={exportingPdf}
-                  title="Buyurtmalar tarixini PDF formatida yuklab olish"
-                >
-                  <span className="pdfIcon">📄</span>
-                  <span>{exportingPdf ? "Yuklanmoqda..." : "PDF hisobot"}</span>
-                </button>
-              ) : null}
-            </div>
-            <p className="pageHeaderSubtitle">{t("orders_desc")}</p>
-            
             <div className="searchBox ordersSearchBox">
               <span className="searchIcon">⌕</span>
               <input
@@ -4930,6 +4948,7 @@ export default function App() {
     >
       <div ref={themeVeilRef} className="guliThemeTransitionVeil" aria-hidden="true" />
       <PwaInstallPrompt hidden={page === "reels"} />
+      <ApkUpdatePrompt />
       {page !== "chat" && page !== "reels" && page !== "brand_profile" && (
       <header className="topbar">
         <div style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0 }}>
@@ -5045,12 +5064,11 @@ export default function App() {
 
       <div
         className="tabSwipeArea pageAnimEnter"
-        key={page}
         onTouchStart={handleTabTouchStart}
         onTouchEnd={handleTabTouchEnd}
       >
-        {page === "home" && (
-          <>
+        {visitedPagesRef.current.has("home") && (
+          <div {...keptProps("home")}>
             <section
               className={`hero ${isTelegramWebapp ? "telegramHeroBanner" : ""}`}
               onTouchStart={handleHeroTouchStart}
@@ -5204,9 +5222,10 @@ export default function App() {
                 </div>
               </div>
             </div>
-          </>
+          </div>
         )}
-        {page === "catalog" && (
+        {visitedPagesRef.current.has("catalog") && (
+          <div {...keptProps("catalog")}>
           <PullToRefresh
             language={language}
             onRefresh={async () => {
@@ -5326,10 +5345,11 @@ export default function App() {
               )}
             </main>
           </PullToRefresh>
+          </div>
         )}
         {page === "product" && selectedProduct && (() => {
-          const productRating = selectedProduct.rating && selectedProduct.rating > 0 ? selectedProduct.rating : 5.0;
-          const productReviewsCount = selectedProduct.reviews && selectedProduct.reviews > 0 ? selectedProduct.reviews : Math.floor(((selectedProduct.id * 17) % 45) + 8);
+          const productRating = ratingOf(selectedProduct.rating);
+          const productReviewsCount = reviewCountOf(selectedProduct.reviews);
           const discountPercent = selectedProduct.discount || (selectedProduct.oldPrice && selectedProduct.oldPrice > selectedProduct.price ? Math.round(((selectedProduct.oldPrice - selectedProduct.price) / selectedProduct.oldPrice) * 100) : null);
           const activeColorObj = parseColorValue(selectedColor);
 
@@ -5412,7 +5432,7 @@ export default function App() {
                     title="Sharhlarni ko'rish"
                   >
                     <span className="detailRatingStar">★</span>
-                    <strong className="detailRatingScore">{productRating.toFixed(1)}</strong>
+                    <strong className="detailRatingScore">{productRating > 0 ? productRating.toFixed(1) : "—"}</strong>
                     <span className="detailRatingReviews">({productReviewsCount})</span>
                   </button>
                 </div>
@@ -5741,7 +5761,11 @@ export default function App() {
             onNavigateToCatalog={() => go("catalog")}
           />
         )}
-        {page === "brand_profile" && (
+        <div
+          className="persistentBrandProfileHost"
+          style={{ display: page === "brand_profile" ? "contents" : "none" }}
+          aria-hidden={page !== "brand_profile"}
+        >
           <GuliMarketProfile
             onBack={() => {
               const target = previousPage && previousPage !== "brand_profile" ? previousPage : "reels";
@@ -5749,6 +5773,13 @@ export default function App() {
             }}
             products={products}
             onOpenProduct={(prod, list) => openProduct(prod, "brand_profile", list)}
+            onHydrateProduct={(fullProduct) => {
+              setSelectedProduct((current) =>
+                current && String(current.id) === String(fullProduct.id) ? fullProduct : current
+              );
+              setSelectedSize((current) => current || fullProduct.sizes?.[0] || "");
+              setSelectedColor((current) => current || fullProduct.colors?.[0] || "");
+            }}
             onNavigateToCatalog={(cat) => {
               if (cat) setSelectedCategory(cat);
               go("catalog");
@@ -5767,13 +5798,11 @@ export default function App() {
               setIsCustomerAuthOpen(true);
             }}
           />
-        )}
+        </div>
         {page === "wishlist" && (
           <main className="page">
             <div className="pageHeader">
-              <span>GULI {t("brand_sub")}</span>
-              <h1>{t("my_wishlist")}</h1>
-              <p>{t("my_wishlist_desc")}</p>
+              <span>{t("my_wishlist")}</span>
             </div>
             {wishlist.length ? (
               <div className="productGrid">
@@ -5798,7 +5827,6 @@ export default function App() {
                   <div className="wishlistPopularSection">
                     <div className="sectionTitle">
                       <div>
-                        <span className="sectionEyebrow">{t("badge_featured")}</span>
                         <h2>{t("popular_products")}</h2>
                       </div>
                     </div>
@@ -5808,7 +5836,6 @@ export default function App() {
                   <section className="wishlistPopularSection">
                     <div className="sectionTitle">
                       <div>
-                        <span className="sectionEyebrow">{t("badge_featured")}</span>
                         <h2>{t("popular_products")}</h2>
                       </div>
                       <button onClick={() => go("catalog")}>{t("all")} →</button>
@@ -6063,13 +6090,32 @@ export default function App() {
             <div className="modalHeader">
               <h2>💳 {language === "ru" ? "Оплата картой" : language === "en" ? "Card Payment" : "Karta orqali to‘lov"}</h2>
               <button
+                type="button"
                 className="closeModalBtn"
+                aria-label={language === "ru" ? "Закрыть" : language === "en" ? "Close" : "Yopish"}
+                title={language === "ru" ? "Закрыть" : language === "en" ? "Close" : "Yopish"}
                 onClick={() => {
                   setShowCardPaymentModal(false);
                   setTimerActive(false);
                 }}
+                style={{
+                  width: 40,
+                  height: 40,
+                  minWidth: 40,
+                  borderRadius: "50%",
+                  border: "1px solid rgba(189,82,106,0.18)",
+                  background: "rgba(189,82,106,0.08)",
+                  color: "var(--primary, #bd526a)",
+                  display: "grid",
+                  placeItems: "center",
+                  fontSize: 22,
+                  lineHeight: 1,
+                  fontWeight: 500,
+                  cursor: "pointer",
+                  boxShadow: "0 2px 8px rgba(0,0,0,0.06)",
+                }}
               >
-                ✕
+                ×
               </button>
             </div>
 
@@ -6220,11 +6266,6 @@ export default function App() {
                           {formatTimer(paymentTimer)}
                         </strong>
                       </div>
-                    </div>
-
-                    <div style={{ padding: "8px 12px", background: "rgba(217, 119, 6, 0.08)", border: "1px solid rgba(217, 119, 6, 0.2)", borderRadius: "10px", fontSize: "11.5px", color: "#b45309", marginBottom: "12px", display: "flex", alignItems: "center", gap: "6px" }}>
-                      <span>⏱️</span>
-                      <span><b>{language === "ru" ? "Примечание:" : language === "en" ? "Note:" : "Eslatma:"}</b> {language === "ru" ? "Отправленный чек проверяется администратором в течение 2 часов." : language === "en" ? "Submitted receipt is verified by admin within 2–4 hours." : "Yuborilgan chek 2–4 soat ichida admin tomonidan tasdiqlanadi."}</span>
                     </div>
 
                     <div className="receiptUploadBox">

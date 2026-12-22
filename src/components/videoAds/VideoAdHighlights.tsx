@@ -3,6 +3,7 @@ import { Play } from "lucide-react";
 import type { VideoAd } from "../../types/videoAd";
 import { FullscreenVideoAdModal } from "./FullscreenVideoAdModal";
 import "./VideoAdHighlights.css";
+import { pauseIfHiddenPage } from "../../utils/keepAliveVideo";
 import { resolvePublicMediaUrl } from "../../utils/resolvePublicMediaUrl";
 
 interface VideoAdHighlightsProps {
@@ -40,6 +41,7 @@ export const VideoAdHighlights: React.FC<VideoAdHighlightsProps> = ({
                   muted
                   loop
                   autoPlay
+                  onPlay={(e) => pauseIfHiddenPage(e.currentTarget)}
                   playsInline
                   preload="metadata"
                   aria-hidden="true"
