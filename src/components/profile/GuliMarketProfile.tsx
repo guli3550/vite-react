@@ -122,8 +122,11 @@ export const GuliMarketProfile: React.FC<GuliMarketProfileProps> = ({
     const destinationWasVisited = visitedTabsRef.current[activeTab];
     const savedDestinationY = tabScrollPositionsRef.current[activeTab] || 0;
     const destinationMaxY = getTabMaxScrollY(activeTab);
+    const sourceIsAtProfileTop = sourceY <= 8;
     const destinationWasAtBottom =
-      destinationWasVisited && savedDestinationY >= Math.max(0, destinationMaxY - 80);
+      !sourceIsAtProfileTop &&
+      destinationWasVisited &&
+      savedDestinationY >= Math.max(0, destinationMaxY - 80);
 
     // Match the source feed's current position unless this destination has a
     // previously reached bottom position that should be restored.
