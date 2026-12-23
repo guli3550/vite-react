@@ -428,10 +428,14 @@ install("post", "/api/chat/media-refresh", async (req, res) => {
     if (rowPath !== parsed.path && !rowUrl.includes("/api/chat/media-file/" + token)) {
       return res.status(403).json({ success: false, message: "Media havolasi xabar bilan mos kelmadi" });
     }
+    const refreshedUrl = "/api/chat/media-file/" + signPath(parsed.path, parsed.fileName || metadata.fileName || metadata.file_name);
+    const refreshedMetadata = { ...metadata, mediaUrl: refreshedUrl, mediaPath: rowPath || parsed.path };
+    const { error: refreshUpdateError } = await supabase.from("chat_messages").update({ metadata: refreshedMetadata }).eq("id", messageId);
+    if (refreshUpdateError) console.warn("[Chat media refresh] renewed URL but metadata update failed", { messageId, error: refreshUpdateError.message });
     return res.json({
       success: true,
       data: {
-        mediaUrl: "/api/chat/media-file/" + signPath(parsed.path, parsed.fileName || metadata.fileName || metadata.file_name),
+        mediaUrl: refreshedUrl,
         type: metadata.type,
         fileName: parsed.fileName || metadata.fileName || metadata.file_name,
         mimeType: metadata.mimeType || metadata.mime_type,
