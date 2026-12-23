@@ -37,6 +37,7 @@ async function main() {
   for (const product of data || []) {
     inspected++;
     let changed = false;
+    let hasMissingR2Object = false;
     let image = product.image;
     const images = Array.isArray(product.images) ? [...product.images] : [];
     const candidates = [{ value: product.image, set: (url) => { image = url; } }, ...images.map((value, index) => ({ value, set: (url) => { images[index] = url; } }))];
@@ -50,9 +51,12 @@ async function main() {
       } catch (headError) {
         if (headError.status !== 404) throw headError;
         missingR2++;
+        hasMissingR2Object = true;
         process.stdout.write(JSON.stringify({ id: product.id, product_code: product.product_code, status: "SKIP_MISSING_R2_OBJECT", key }) + "\n");
       }
     }
+    // Never leave a product with a partly migrated gallery.
+    if (hasMissingR2Object) { unchanged++; continue; }
     if (!changed) { unchanged++; continue; }
     if (apply) {
       const { error: updateError } = await supabase.from("products").update({ image, images }).eq("id", product.id);
