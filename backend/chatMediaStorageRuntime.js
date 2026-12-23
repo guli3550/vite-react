@@ -39,6 +39,37 @@ const ALLOWED_MIME_TYPES = [
 ];
 let bucketVerifiedThisProcess = false;
 const supabase = SUPABASE_URL && SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
+const MEDIA_RETRY_ATTEMPTS = 3;
+const MEDIA_RETRY_DELAYS_MS = [250, 700];
+const MEDIA_FETCH_TIMEOUT_MS = 20000;
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function retryMediaOperation(stage, operation, details = {}) {
+  let lastError;
+  for (let attempt = 1; attempt <= MEDIA_RETRY_ATTEMPTS; attempt += 1) {
+    try { return await operation(); }
+    catch (error) {
+      lastError = error;
+      console.warn("[Chat media] operation failed", {
+        stage, attempt, maxAttempts: MEDIA_RETRY_ATTEMPTS,
+        errorName: error?.name || "Error",
+        message: String(error?.message || error).slice(0, 240),
+        ...details,
+      });
+      if (attempt < MEDIA_RETRY_ATTEMPTS) await sleep(MEDIA_RETRY_DELAYS_MS[attempt - 1] || 1000);
+    }
+  }
+  throw lastError || new Error(`Chat media operation failed: ${stage}`);
+}
+async function fetchMediaWithRetry(url, stage) {
+  return retryMediaOperation(stage, async () => {
+    const response = await fetch(url, { signal: AbortSignal.timeout(MEDIA_FETCH_TIMEOUT_MS) });
+    if (!response.ok && [408, 425, 429, 500, 502, 503, 504].includes(response.status)) {
+      throw new Error(`${stage} HTTP ${response.status}`);
+    }
+    return response;
+  });
+}
+
 
 const originalJson = express.json;
 express.json = function chatMediaJson(options = {}) { return originalJson.call(this, { ...options, limit: "30mb" }); };
@@ -278,7 +309,7 @@ async function persistInlineChatMedia({ telegramId, type, mediaUrl, fileName }) 
   if (!validMagic(buffer, mimeType)) throw new Error("Fayl formati noto‘g‘ri");
   const id = Number.isSafeInteger(Number(telegramId)) ? Number(telegramId) : 0;
   const path = `messages/${id}/${Date.now()}-${crypto.randomBytes(6).toString("hex")}.${extFor(mimeType, safeName)}`;
-  await uploadR2Media(BUCKET, path, buffer, { contentType: mimeType, cacheControl: "private, no-store" });
+  await retryMediaOperation("r2_upload_inline_chat_media", () => uploadR2Media(BUCKET, path, buffer, { contentType: mimeType, cacheControl: "private, no-store" }), { bucket: BUCKET, byteLength: buffer.length, mimeType });
   const token = signPath(path, safeName);
   const telegramMediaUrl = createPrivateReadUrl(BUCKET, path, 3600);
   const resolvedType = inferChatTypeFromMime(mimeType, String(type || ""));
@@ -287,12 +318,13 @@ async function persistInlineChatMedia({ telegramId, type, mediaUrl, fileName }) 
 globalThis.__GULI_CHAT_PERSIST_MEDIA__ = persistInlineChatMedia;
 async function persistTelegramChatMedia({ telegramId, fileId, fileName, type, mimeHint }) {
   if (!BOT_TOKEN || !fileId) return null;
-  const fileRes = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getFile?file_id=${encodeURIComponent(fileId)}`);
+  const requestId = crypto.randomBytes(8).toString("hex");
+  const fileRes = await fetchMediaWithRetry(`https://api.telegram.org/bot${BOT_TOKEN}/getFile?file_id=${encodeURIComponent(fileId)}`, "telegram_get_file");
   const fileJson = await fileRes.json().catch(() => null);
   if (!fileRes.ok || !fileJson?.ok || !fileJson?.result?.file_path) {
     throw new Error(fileJson?.description || "Telegram fayl yo'li olinmadi");
   }
-  const mediaResp = await fetch(`https://api.telegram.org/file/bot${BOT_TOKEN}/${fileJson.result.file_path}`);
+  const mediaResp = await fetchMediaWithRetry(`https://api.telegram.org/file/bot${BOT_TOKEN}/${fileJson.result.file_path}`, "telegram_download_media");
   if (!mediaResp.ok) throw new Error("Telegramdan media yuklab olinmadi");
   const buffer = Buffer.from(await mediaResp.arrayBuffer());
   if (!buffer.length || buffer.length > MAX_BYTES) throw new Error("Telegram media hajmi 20 MB dan oshdi");
@@ -306,8 +338,9 @@ async function persistTelegramChatMedia({ telegramId, fileId, fileName, type, mi
   if (!validMagic(buffer, mimeType)) throw new Error("Telegram media formati noto'g'ri");
   const id = Number.isSafeInteger(Number(telegramId)) ? Number(telegramId) : 0;
   const path = `messages/${id}/telegram-${Date.now()}-${crypto.randomBytes(6).toString("hex")}.${extFor(mimeType, safeName)}`;
-  await uploadR2Media(BUCKET, path, buffer, { contentType: mimeType, cacheControl: "private, no-store" });
+  await retryMediaOperation("r2_upload_telegram_media", () => uploadR2Media(BUCKET, path, buffer, { contentType: mimeType, cacheControl: "private, no-store" }), { requestId, bucket: BUCKET, byteLength: buffer.length, mimeType });
   const token = signPath(path, safeName);
+  console.info("[Chat media] Telegram attachment persisted", { requestId, bucket: BUCKET, objectPath: path, byteLength: buffer.length, mimeType });
   return { mediaUrl: `/api/chat/media-file/${token}`, mediaPath: path, fileName: safeName, mimeType, type: inferChatTypeFromMime(mimeType, String(type || "")) };
 }
 globalThis.__GULI_CHAT_PERSIST_TELEGRAM_MEDIA__ = persistTelegramChatMedia;
