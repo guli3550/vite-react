@@ -12,6 +12,32 @@ const ADMIN_SECRET = String(process.env.ADMIN_SECRET || "").trim();
 const SIGNING_SECRET = ADMIN_SECRET || BOT_TOKEN;
 const ADMIN_CHAT_IDS = String(process.env.TELEGRAM_ADMIN_CHAT_IDS || "").split(",").map(v => v.trim()).filter(Boolean);
 const supabase = SUPABASE_URL && SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
+const CHAT_MEDIA_FETCH_ATTEMPTS = 3;
+const CHAT_MEDIA_FETCH_DELAYS_MS = [250, 700];
+const CHAT_MEDIA_FETCH_TIMEOUT_MS = 20000;
+const chatMediaSleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function fetchTelegramMediaWithRetry(url, stage) {
+  let lastError;
+  for (let attempt = 1; attempt <= CHAT_MEDIA_FETCH_ATTEMPTS; attempt += 1) {
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(CHAT_MEDIA_FETCH_TIMEOUT_MS) });
+      if (!response.ok && [408, 425, 429, 500, 502, 503, 504].includes(response.status)) {
+        throw new Error(`${stage} HTTP ${response.status}`);
+      }
+      return response;
+    } catch (error) {
+      lastError = error;
+      console.warn("[Telegram chat bridge] media fetch failed", {
+        stage, attempt, maxAttempts: CHAT_MEDIA_FETCH_ATTEMPTS,
+        errorName: error?.name || "Error",
+        message: String(error?.message || error).slice(0, 240),
+      });
+      if (attempt < CHAT_MEDIA_FETCH_ATTEMPTS) await chatMediaSleep(CHAT_MEDIA_FETCH_DELAYS_MS[attempt - 1] || 1000);
+    }
+  }
+  throw lastError || new Error(`Telegram media fetch failed: ${stage}`);
+}
+
 
 function safeEqual(a, b) {
   const x = Buffer.from(String(a || ""));
@@ -298,20 +324,21 @@ express.application.get = function telegramChatMediaGet(routePath, ...handlers) 
         const fileId = String(req.params.fileId || "").trim();
         if (!fileId || !BOT_TOKEN) return res.status(404).json({ success: false, message: "Fayl topilmadi" });
 
-        const fileRes = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getFile?file_id=${encodeURIComponent(fileId)}`);
+        const fileRes = await fetchTelegramMediaWithRetry(`https://api.telegram.org/bot${BOT_TOKEN}/getFile?file_id=${encodeURIComponent(fileId)}`, "proxy_get_file");
         const fileJson = await fileRes.json().catch(() => null);
         if (!fileRes.ok || !fileJson?.ok || !fileJson?.result?.file_path) {
           return res.status(404).json({ success: false, message: "Telegram fayl yo'li olinmadi" });
         }
 
         const telegramFileUrl = `https://api.telegram.org/file/bot${BOT_TOKEN}/${fileJson.result.file_path}`;
-        const mediaResp = await fetch(telegramFileUrl);
+        const mediaResp = await fetchTelegramMediaWithRetry(telegramFileUrl, "proxy_download_media");
         if (!mediaResp.ok) return res.status(502).json({ success: false, message: "Telegramdan fayl yuklab olinmadi" });
 
         const contentType = mediaResp.headers.get("content-type") || (fileJson.result.file_path.endsWith(".jpg") || fileJson.result.file_path.endsWith(".jpeg") ? "image/jpeg" : fileJson.result.file_path.endsWith(".png") ? "image/png" : "application/octet-stream");
         res.setHeader("Content-Type", contentType);
         res.setHeader("Cache-Control", "public, max-age=86400");
         const buffer = Buffer.from(await mediaResp.arrayBuffer());
+        if (!buffer.length || buffer.length > 20 * 1024 * 1024) return res.status(413).json({ success: false, message: "Fayl hajmi 20 MB dan oshmasligi kerak" });
         res.setHeader("Content-Length", String(buffer.length));
         return res.send(buffer);
       } catch (err) {
