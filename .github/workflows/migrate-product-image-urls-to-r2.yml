@@ -1,0 +1,43 @@
+name: Migrate product image URLs to Cloudflare R2
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Confirm database-only product image URL migration"
+        required: true
+        type: choice
+        options:
+          - "no"
+          - "yes"
+
+permissions:
+  contents: read
+
+jobs:
+  migrate-product-image-urls:
+    if: inputs.confirm == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout migration code
+        uses: actions/checkout@v4
+        with:
+          ref: fix/product-images-r2-only-2026-12-23
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install backend dependencies
+        run: npm install --prefix backend --no-package-lock --no-audit --no-fund
+      - name: Verify R2 objects and update product image URL fields only
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_PUBLIC_URL: https://media.gulii.uz
+          MIGRATE_PRODUCT_IMAGE_URLS_CONFIRM: "true"
+        run: node backend/scripts/migrate-product-image-urls-to-r2.js
