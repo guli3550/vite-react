@@ -25,6 +25,8 @@ import {
   type ChatMessage,
   resolveQueuedMediaUrl,
   votePollOption,
+  chatFetch,
+  getChatAuthHeaders,
 } from "../utils/chatSync";
 import { GULI_LOGO_BASE64 } from "../utils/guliLogoBase64";
 import { useAdminCachedChatImage } from "../utils/useAdminCachedMedia";
@@ -47,6 +49,22 @@ interface ChatGPTMessageRowProps {
   onImageClick?: (url: string) => void;
   senderName?: string;
   senderAvatar?: string;
+}
+
+
+function needsChatMediaRefresh(rawUrl?: string): boolean {
+  const url = String(rawUrl || "");
+  if (/\/api\/chat\/media\/[^/?#]+/.test(url)) return true;
+  const match = url.match(/\/api\/chat\/media-file\/([^/?#]+)/);
+  if (!match) return false;
+  try {
+    const encoded = match[1].split(".")[0].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = encoded.padEnd(Math.ceil(encoded.length / 4) * 4, "=");
+    const payload = JSON.parse(window.atob(padded));
+    return Number(payload?.exp) <= Date.now() + 60_000;
+  } catch {
+    return true;
+  }
 }
 
 function formatDuration(sec?: number): string {
@@ -87,6 +105,7 @@ export const ChatGPTMessageRow: React.FC<ChatGPTMessageRowProps> = ({
   const [copied, setCopied] = useState(false);
   const [reaction, setReaction] = useState<"like" | "dislike" | null>(null);
   const [hydratedMediaUrl, setHydratedMediaUrl] = useState<string | undefined>(undefined);
+  const [refreshedMediaUrl, setRefreshedMediaUrl] = useState<string | undefined>(undefined);
   const [localAudioPlaying, setLocalAudioPlaying] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [previewDocUrl, setPreviewDocUrl] = useState<string | null>(null);
@@ -118,7 +137,30 @@ export const ChatGPTMessageRow: React.FC<ChatGPTMessageRowProps> = ({
     };
   }, [previewDocUrl]);
 
-  const effectiveMediaUrl = msg.mediaUrl || hydratedMediaUrl;
+
+  useEffect(() => {
+    let alive = true;
+    setRefreshedMediaUrl(undefined);
+    if (!msg.mediaUrl || !needsChatMediaRefresh(msg.mediaUrl)) return () => { alive = false; };
+    void (async () => {
+      try {
+        const response = await chatFetch("/api/chat/media-refresh", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...getChatAuthHeaders() },
+          body: JSON.stringify({ messageId: msg.id, mediaUrl: msg.mediaUrl }),
+        }, { retryOnServerError: false });
+        const payload = await response.json().catch(() => null);
+        if (alive && response.ok && payload?.success && payload?.data?.mediaUrl) {
+          setRefreshedMediaUrl(String(payload.data.mediaUrl));
+        }
+      } catch (error) {
+        console.warn("[Chat media] historical attachment refresh failed", error);
+      }
+    })();
+    return () => { alive = false; };
+  }, [msg.id, msg.mediaUrl]);
+
+  const effectiveMediaUrl = refreshedMediaUrl || msg.mediaUrl || hydratedMediaUrl;
   // Admin panel: a chat image is downloaded once and then shown from the persistent cache.
   // Outside the admin panel this is the original URL, so customer behaviour is unchanged.
   const imageDisplayUrl = useAdminCachedChatImage(msg.type === "image" ? effectiveMediaUrl : undefined);
