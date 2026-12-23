@@ -909,6 +909,7 @@ export default function AdminPro() {
           data,
           mimeType: "image/webp",
           extension: "webp",
+          folder: "products",
         }),
       });
       notify("Rasm yuklandi ✓");
