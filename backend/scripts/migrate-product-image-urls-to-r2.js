@@ -31,7 +31,7 @@ async function main() {
   const supabase = createClient(supabaseUrl, supabaseKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const supabaseOrigin = new URL(supabaseUrl).origin;
   const r2 = createR2MediaStorage({ config: {
-    endpoint: required("R2_ENDPOINT"), bucket: required("R2_PUBLIC_BUCKET_NAME"),
+    endpoint: required("R2_ENDPOINT"), bucket: String(process.env.R2_PUBLIC_BUCKET_NAME || process.env.R2_BUCKET_NAME || "").trim() || required("R2_PUBLIC_BUCKET_NAME"),
     accessKeyId: required("R2_ACCESS_KEY_ID"), secretAccessKey: required("R2_SECRET_ACCESS_KEY"),
     publicBase: required("R2_PUBLIC_URL"),
   } });
