@@ -11,9 +11,10 @@ function required(name) {
   if (!value) throw new Error("Missing required environment variable: " + name);
   return value;
 }
-function getR2Key(value) {
+function getR2Key(value, supabaseOrigin) {
   let url;
   try { url = new URL(String(value || "")); } catch { return null; }
+  if (url.origin !== supabaseOrigin) return null;
   const marker = "/storage/v1/object/public/product-images/";
   const index = url.pathname.indexOf(marker);
   if (index < 0) return null;
@@ -24,7 +25,11 @@ function getR2Key(value) {
   return "product-images/" + decoded.join("/");
 }
 async function main() {
-  const supabase = createClient(required("SUPABASE_URL"), required("SUPABASE_SECRET_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });
+  const supabaseUrl = required("SUPABASE_URL");
+  const supabaseKey = String(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
+  if (!supabaseKey) throw new Error("Missing SUPABASE_SECRET_KEY or SUPABASE_SERVICE_ROLE_KEY");
+  const supabase = createClient(supabaseUrl, supabaseKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const supabaseOrigin = new URL(supabaseUrl).origin;
   const r2 = createR2MediaStorage({ config: {
     endpoint: required("R2_ENDPOINT"), bucket: required("R2_PUBLIC_BUCKET_NAME"),
     accessKeyId: required("R2_ACCESS_KEY_ID"), secretAccessKey: required("R2_SECRET_ACCESS_KEY"),
@@ -42,7 +47,7 @@ async function main() {
     const images = Array.isArray(product.images) ? [...product.images] : [];
     const candidates = [{ value: product.image, set: (url) => { image = url; } }, ...images.map((value, index) => ({ value, set: (url) => { images[index] = url; } }))];
     for (const candidate of candidates) {
-      const key = getR2Key(candidate.value);
+      const key = getR2Key(candidate.value, supabaseOrigin);
       if (!key) continue;
       try {
         await r2.headObject(key);
