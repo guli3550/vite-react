@@ -288,6 +288,22 @@ function verifyPath(token) {
     return p;
   } catch { return null; }
 }
+function verifyPathForRefresh(token) {
+  if (!token || !SIGNING_SECRET) return null;
+  try {
+    const [body, sig] = String(token).split(".");
+    if (!body || !sig) return null;
+    const expected = crypto.createHmac("sha256", SIGNING_SECRET).update(body).digest("base64url");
+    if (!safeEqual(sig, expected)) return null;
+    const payload = JSON.parse(Buffer.from(body, "base64url").toString("utf8"));
+    const match = String(payload.path || "").match(/^messages\/(-?\d+)\/.+$/);
+    if (!match) return null;
+    const telegramId = Number(match[1]);
+    if (!Number.isSafeInteger(telegramId)) return null;
+    return { ...payload, telegramId };
+  } catch { return null; }
+}
+
 function inferChatTypeFromMime(mimeType, explicitType) {
   if (explicitType === "video_note") return "video_note";
   const m = canonicalMimeAlias(mimeType);
@@ -344,7 +360,88 @@ async function persistTelegramChatMedia({ telegramId, fileId, fileName, type, mi
   return { mediaUrl: `/api/chat/media-file/${token}`, mediaPath: path, fileName: safeName, mimeType, type: inferChatTypeFromMime(mimeType, String(type || "")) };
 }
 globalThis.__GULI_CHAT_PERSIST_TELEGRAM_MEDIA__ = persistTelegramChatMedia;
+
 const { install } = require('./routeRegistry.js');
+install("post", "/api/chat/media-refresh", async (req, res) => {
+  try {
+    if (!supabase) return res.status(503).json({ success: false, message: "Chat bazasi sozlanmagan" });
+    const messageId = String(req.body?.messageId || "").trim();
+    const mediaUrl = String(req.body?.mediaUrl || "").trim();
+    if (!messageId || !mediaUrl) return res.status(400).json({ success: false, message: "Media xabari aniqlanmadi" });
+
+    const { data: row, error } = await supabase
+      .from("chat_messages")
+      .select("id,telegram_id,metadata")
+      .eq("id", messageId)
+      .maybeSingle();
+    if (error || !row) return res.status(404).json({ success: false, message: "Chat xabari topilmadi" });
+    const metadata = row.metadata && typeof row.metadata === "object" ? row.metadata : {};
+    const telegramId = Number(row.telegram_id);
+    if (!authorized(req, telegramId)) return res.status(401).json({ success: false, message: "Chat sessiyasi tasdiqlanmadi" });
+
+    const legacyMatch = mediaUrl.match(/\/api\/chat\/media\/([^/?#]+)/);
+    if (legacyMatch) {
+      const fileId = decodeURIComponent(legacyMatch[1]);
+      const storedFileId = String(metadata.file_id || metadata.fileId || "");
+      if (!fileId || storedFileId !== fileId) return res.status(404).json({ success: false, message: "Eski media xabarga mos kelmadi" });
+
+      const existingPath = String(metadata.mediaPath || metadata.media_path || "");
+      const existingUrl = String(metadata.mediaUrl || metadata.media_url || "");
+      if (existingPath.startsWith("messages/" + telegramId + "/") && existingUrl.includes("/api/chat/media-file/")) {
+        return res.json({ success: true, data: { mediaUrl: "/api/chat/media-file/" + signPath(existingPath, metadata.fileName || metadata.file_name), type: metadata.type, fileName: metadata.fileName || metadata.file_name, mimeType: metadata.mimeType || metadata.mime_type } });
+      }
+
+      if (typeof globalThis.__GULI_CHAT_PERSIST_TELEGRAM_MEDIA__ !== "function") {
+        return res.status(503).json({ success: false, message: "Telegram media tiklash xizmati tayyor emas" });
+      }
+      const stored = await globalThis.__GULI_CHAT_PERSIST_TELEGRAM_MEDIA__({
+        telegramId,
+        fileId,
+        fileName: metadata.fileName || metadata.file_name || (String(metadata.type) === "video" ? "video.mp4" : "photo.jpg"),
+        type: metadata.type || "image",
+        mimeHint: metadata.mimeType || metadata.mime_type || "",
+      });
+      if (!stored?.mediaUrl || !stored?.mediaPath) return res.status(502).json({ success: false, message: "Telegram media qayta tiklanmadi" });
+      const nextMetadata = {
+        ...metadata,
+        mediaUrl: stored.mediaUrl,
+        mediaPath: stored.mediaPath,
+        fileName: stored.fileName || metadata.fileName || metadata.file_name,
+        mimeType: stored.mimeType || metadata.mimeType || metadata.mime_type,
+        type: stored.type || metadata.type,
+      };
+      const { error: updateError } = await supabase.from("chat_messages").update({ metadata: nextMetadata }).eq("id", messageId);
+      if (updateError) console.warn("[Chat media refresh] legacy media copied to R2 but metadata update failed", { messageId, error: updateError.message });
+      console.info("[Chat media refresh] legacy Telegram media restored", { messageId, telegramId, mediaPath: stored.mediaPath });
+      return res.json({ success: true, data: { mediaUrl: stored.mediaUrl, type: stored.type, fileName: stored.fileName, mimeType: stored.mimeType } });
+    }
+
+    const signedMatch = mediaUrl.match(/\/api\/chat\/media-file\/([^/?#]+)/);
+    if (!signedMatch) return res.status(400).json({ success: false, message: "Media havolasi formati tanilmadi" });
+    const token = decodeURIComponent(signedMatch[1]);
+    const parsed = verifyPathForRefresh(token);
+    if (!parsed?.path || Number(parsed.telegramId) !== telegramId) {
+      return res.status(403).json({ success: false, message: "Media xabari ushbu chatga tegishli emas" });
+    }
+    const rowUrl = String(metadata.mediaUrl || metadata.media_url || "");
+    const rowPath = String(metadata.mediaPath || metadata.media_path || "");
+    if (rowPath !== parsed.path && !rowUrl.includes("/api/chat/media-file/" + token)) {
+      return res.status(403).json({ success: false, message: "Media havolasi xabar bilan mos kelmadi" });
+    }
+    return res.json({
+      success: true,
+      data: {
+        mediaUrl: "/api/chat/media-file/" + signPath(parsed.path, parsed.fileName || metadata.fileName || metadata.file_name),
+        type: metadata.type,
+        fileName: parsed.fileName || metadata.fileName || metadata.file_name,
+        mimeType: metadata.mimeType || metadata.mime_type,
+      },
+    });
+  } catch (error) {
+    console.error("[Chat media refresh] failed", { errorName: error?.name || "Error", message: String(error?.message || error).slice(0, 200) });
+    return res.status(500).json({ success: false, message: "Eski media havolasini tiklashda xatolik" });
+  }
+});
 install("post", "/api/chat/media-upload", async (req, res) => {
   const requestId = crypto.randomBytes(8).toString("hex");
   let stage = "authorize";
