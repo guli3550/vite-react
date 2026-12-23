@@ -28,6 +28,7 @@ import {
   chatFetch,
   getChatAuthHeaders,
 } from "../utils/chatSync";
+import { getApiBaseUrl } from "../lib/apiOrigin";
 import { GULI_LOGO_BASE64 } from "../utils/guliLogoBase64";
 import { useAdminCachedChatImage } from "../utils/useAdminCachedMedia";
 import { chatMediaCacheKey, isAdminMediaContext, loadAdminMedia } from "../utils/adminMediaCache";
@@ -151,7 +152,8 @@ export const ChatGPTMessageRow: React.FC<ChatGPTMessageRowProps> = ({
         }, { retryOnServerError: false });
         const payload = await response.json().catch(() => null);
         if (alive && response.ok && payload?.success && payload?.data?.mediaUrl) {
-          setRefreshedMediaUrl(String(payload.data.mediaUrl));
+          const nextUrl = String(payload.data.mediaUrl);
+          setRefreshedMediaUrl(/^(https?:|data:|blob:)/.test(nextUrl) ? nextUrl : `${getApiBaseUrl()}${nextUrl}`);
         }
       } catch (error) {
         console.warn("[Chat media] historical attachment refresh failed", error);
