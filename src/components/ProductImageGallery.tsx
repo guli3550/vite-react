@@ -89,6 +89,13 @@ const getFallbackUrls = (normalized: string, rawUrl: string, failedSrc: string) 
   return Array.from(new Set(candidates)).filter((url) => url && url !== failedSrc);
 };
 
+// Katalog kartasi kichik: 800px yetarli, 1600px variant srcset'dan olib tashlanadi.
+const getCardSrcSet = (url: string) =>
+  getResponsivePublicImageSrcSet(url)
+    ?.split(", ")
+    .filter((candidate) => !candidate.endsWith(" 1600w"))
+    .join(", ");
+
 // Katalog kartalari uchun oldindan yuklash masofasi: tez tarmoqda uzoqroq,
 // sekin yoki traffic-saver tarmoqda qisqaroq (kanalni keraksiz band qilmaslik uchun).
 const getPreloadRootMargin = () => {
@@ -301,7 +308,7 @@ export const ProductImageGallery: FC<GalleryProps> = ({ product, detail = false,
             const normalized = formatImageUrl(rawUrl);
             const imageWidth = detail ? 800 : 400;
             const optimizedSrc = getResponsivePublicImageUrl(normalized, imageWidth as 400 | 800);
-            const srcSet = getResponsivePublicImageSrcSet(normalized);
+            const srcSet = detail ? getResponsivePublicImageSrcSet(normalized) : getCardSrcSet(normalized);
             // Ko'rinib turgan rasm (slot 1) birinchi yuklanadi; qo'shni (prev/next) slaydlar
             // katalog kartasida lazy + past ustuvorlik bilan yuklanadi.
             const isVisibleSlot = slot === 1;
