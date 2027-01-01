@@ -7,6 +7,8 @@ const { createClient } = require("@supabase/supabase-js");
 const PAGE_SIZE = 500;
 const CONCURRENCY = 8;
 const WIDTHS = [400, 800, 1600];
+// Same rewrite as src/utils/resolvePublicMediaUrl.ts: the storefront serves these via media.gulii.uz.
+const R2_DEVELOPMENT_HOST = "pub-03a02e4eb19747dfb7e440384ccc3a7f.r2.dev";
 
 function required(name) {
   const value = String(process.env[name] || "").trim();
@@ -20,6 +22,9 @@ function toR2Url(raw, publicBase) {
     if (url.protocol !== "https:") return null;
     if (url.hostname === "media.gulii.uz" && url.pathname.startsWith("/product-images/products/")) {
       return url.toString();
+    }
+    if (url.hostname === R2_DEVELOPMENT_HOST && url.pathname.startsWith("/product-images/products/")) {
+      return "https://media.gulii.uz" + url.pathname + url.search;
     }
     if (!url.hostname.endsWith(".supabase.co")) return null;
     const match = url.pathname.match(/^\/storage\/v1\/object\/public\/product-images\/(products\/.+)$/);
