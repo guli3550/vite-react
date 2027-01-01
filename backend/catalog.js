@@ -72,6 +72,29 @@ const toProduct = (row) => ({
       : undefined,
 });
 
+function categoryKey(value) {
+  const s = String(value || "").trim().toLowerCase();
+  if (s.includes("tursik") || s.includes("trusik")) return "tursik";
+  if (s.includes("penyuar") || s.includes("pinyuar")) return "penyuar";
+  if (s.includes("byus")) return "byusgalter";
+  return s;
+}
+
+// Round-robin across categories; rows keep their sort_order inside each category.
+function mixByCategory(rows) {
+  const groups = new Map();
+  for (const row of rows) {
+    const key = categoryKey(row.category);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(row);
+  }
+  const mixed = [];
+  for (let i = 0; mixed.length < rows.length; i += 1) {
+    for (const queue of groups.values()) if (i < queue.length) mixed.push(queue[i]);
+  }
+  return mixed;
+}
+
 async function listProducts({ category, search, featured, limit = 100, offset = 0 } = {}) {
   const numLimit = Math.min(Math.max(Number(limit) || 40, 1), 100);
   const numOffset = Math.max(Number(offset) || 0, 0);
@@ -106,6 +129,15 @@ async function listProducts({ category, search, featured, limit = 100, offset = 
   }
 
   if (featured !== undefined) query = query.eq("featured", featured);
+
+  if (!search?.trim() && (!category || category === "Barchasi")) {
+    const all = await query.range(0, 999);
+    if (all.error) throw all.error;
+    const page = mixByCategory(all.data || []).slice(numOffset, numOffset + numLimit).map(toProduct);
+    page.totalCount = (all.data || []).length;
+    page.count = page.totalCount;
+    return page;
+  }
 
   const { data, error, count } = await query;
   if (error) throw error;
