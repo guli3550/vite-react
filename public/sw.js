@@ -1,8 +1,11 @@
 const CACHE_NAME = "guli-shell-v1";
 // Banner and product pictures are uploaded once under unique file names with a
 // one-year cache lifetime, so a cache-first copy can never be stale.
-const IMAGE_CACHE = "guli-images-v1";
+const IMAGE_CACHE = "guli-images-v2";
 const IMAGE_CACHE_LIMIT = 120;
+// Origins that refused a CORS fetch during this worker's lifetime. Their images
+// are loaded normally (not stored here), without a doomed second request.
+const noCorsOrigins = new Set();
 
 self.addEventListener("install", () => {
   self.skipWaiting();
@@ -47,25 +50,34 @@ async function trimImageCache(cache) {
 }
 
 async function cacheFirstImage(request) {
+  let cache = null;
   try {
-    const cache = await caches.open(IMAGE_CACHE);
+    cache = await caches.open(IMAGE_CACHE);
     const hit = await cache.match(request.url);
     if (hit) return hit;
+  } catch {
+    // Cache unavailable: continue with the network.
+  }
 
-    // Prefer CORS when available, but also cache opaque no-cors image
-    // responses: <img> can display them even when the CDN omits CORS headers.
-    const response = request.mode === "no-cors"
-      ? await fetch(request)
-      : await fetch(request.url, { mode: "cors", credentials: "omit" });
-    if (response && (response.ok || response.type === "opaque")) {
-      await cache.put(request.url, response.clone());
-      trimImageCache(cache).catch(() => {});
-    }
-    return response;
-  } catch (error) {
-    // Cache unavailable or CORS refused: behave exactly like a normal image request.
+  const origin = new URL(request.url).origin;
+  if (!cache || noCorsOrigins.has(origin)) return fetch(request);
+
+  let response;
+  try {
+    // A CORS response exposes its status; an opaque one could hide an error.
+    response = await fetch(request.url, { mode: "cors", credentials: "omit" });
+  } catch {
+    noCorsOrigins.add(origin);
     return fetch(request);
   }
+
+  if (response.status === 200) {
+    cache
+      .put(request.url, response.clone())
+      .then(() => trimImageCache(cache))
+      .catch(() => {});
+  }
+  return response;
 }
 
 self.addEventListener("fetch", (event) => {
