@@ -1,0 +1,29 @@
+name: Audit active product R2 WebP variants
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit-active-product-r2-webp-variants:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout selected audit branch
+        uses: actions/checkout@v4
+        with:
+          ref: audit/r2-responsive-variants-2027-01-02
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install backend dependencies
+        run: npm install --prefix backend --no-package-lock --no-audit --no-fund
+      - name: Read-only audit of active product 400/800/1600 WebP variants
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          R2_PUBLIC_URL: https://media.gulii.uz
+        run: node backend/scripts/audit-active-product-r2-webp-variants.js
