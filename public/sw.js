@@ -3,9 +3,10 @@ const CACHE_NAME = "guli-shell-v1";
 // one-year cache lifetime, so a cache-first copy can never be stale.
 const IMAGE_CACHE = "guli-images-v2";
 const IMAGE_CACHE_LIMIT = 120;
-// Origins that refused a CORS fetch during this worker's lifetime. Their images
-// are loaded normally (not stored here), without a doomed second request.
-const noCorsOrigins = new Set();
+// Origins whose CORS fetch failed while a normal fetch worked. The mark expires,
+// so a temporary network problem cannot disable caching for long.
+const NO_CORS_RETRY_MS = 60 * 1000;
+const noCorsUntil = new Map();
 
 self.addEventListener("install", () => {
   self.skipWaiting();
@@ -49,7 +50,8 @@ async function trimImageCache(cache) {
   }
 }
 
-async function cacheFirstImage(request) {
+async function cacheFirstImage(event) {
+  const request = event.request;
   let cache = null;
   try {
     cache = await caches.open(IMAGE_CACHE);
@@ -60,22 +62,27 @@ async function cacheFirstImage(request) {
   }
 
   const origin = new URL(request.url).origin;
-  if (!cache || noCorsOrigins.has(origin)) return fetch(request);
+  if (!cache || Date.now() < (noCorsUntil.get(origin) || 0)) return fetch(request);
 
   let response;
   try {
     // A CORS response exposes its status; an opaque one could hide an error.
     response = await fetch(request.url, { mode: "cors", credentials: "omit" });
   } catch {
-    noCorsOrigins.add(origin);
-    return fetch(request);
+    // If this also fails (offline), it throws and the origin is not marked.
+    const fallback = await fetch(request);
+    noCorsUntil.set(origin, Date.now() + NO_CORS_RETRY_MS);
+    return fallback;
   }
 
   if (response.status === 200) {
-    cache
-      .put(request.url, response.clone())
-      .then(() => trimImageCache(cache))
-      .catch(() => {});
+    // Keep the worker alive until the write finishes, without delaying the image.
+    event.waitUntil(
+      cache
+        .put(request.url, response.clone())
+        .then(() => trimImageCache(cache))
+        .catch(() => {})
+    );
   }
   return response;
 }
@@ -88,7 +95,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
 
   if (isStorageImage(request, url)) {
-    event.respondWith(cacheFirstImage(request));
+    event.respondWith(cacheFirstImage(event));
     return;
   }
 
