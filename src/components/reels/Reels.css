@@ -1658,3 +1658,37 @@
   animation: reelsInstallSpin .75s linear infinite;
 }
 @keyframes reelsInstallSpin { to { transform: rotate(360deg); } }
+
+
+/* Reels edge-to-edge width guard.
+   The Telegram/WebView shell can constrain flex children to the content column;
+   keep the Reels stage at the actual viewport width instead of exposing a black
+   strip beside the video. Scope this to the Reels page only. */
+.appShell.reelsPageActive .reelsContainer {
+  box-sizing: border-box !important;
+  width: 100vw !important;
+  min-width: 100vw !important;
+  max-width: 100vw !important;
+  flex: 0 0 100vw !important;
+  align-self: flex-start !important;
+  overflow: hidden !important;
+}
+
+.appShell.reelsPageActive .reelsViewport,
+.appShell.reelsPageActive .reelsTrack,
+.appShell.reelsPageActive .reelsSlide,
+.appShell.reelsPageActive .reelsMediaWrap {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  box-sizing: border-box !important;
+}
+
+.appShell.reelsPageActive .reelsVideoElement,
+.appShell.reelsPageActive .reelsPoster {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  object-fit: cover !important;
+  object-position: center center !important;
+}
