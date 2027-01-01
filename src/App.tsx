@@ -32,7 +32,7 @@ import {
 import { RotatingCategoriesSection } from "./components/RotatingCategorySection";
 import { VideoAdHighlights } from "./components/videoAds/VideoAdHighlights";
 import { ProductReviewsSection } from "./components/ProductReviewsSection";
-import { getSynchronizedCategories, normalizeCategory } from "./utils/categoryUtils";
+import { getSynchronizedCategories } from "./utils/categoryUtils";
 import {
   buildProductQueryKey,
   getCachedProductQuery,
@@ -2904,13 +2904,7 @@ export default function App() {
   const filtered = useMemo(
     () =>
       [...products]
-        .filter((p) => p.active !== false)
-        .sort((a, b) => {
-          const catA = normalizeCategory(a.category);
-          const catB = normalizeCategory(b.category);
-          if (catA !== catB) return catA.localeCompare(catB);
-          return (a.sort_order || 0) - (b.sort_order || 0);
-        }),
+        .filter((p) => p.active !== false),
     [products],
   );
   const applyPromo = async (

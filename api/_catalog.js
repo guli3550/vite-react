@@ -203,6 +203,29 @@ function applySearch(query, search) {
 }
 
 
+function categoryKey(value) {
+  const s = String(value || "").trim().toLowerCase();
+  if (s.includes("tursik") || s.includes("trusik")) return "tursik";
+  if (s.includes("penyuar") || s.includes("pinyuar")) return "penyuar";
+  if (s.includes("byus")) return "byusgalter";
+  return s;
+}
+
+// Round-robin across categories; rows keep their sort_order inside each category.
+function mixByCategory(rows) {
+  const groups = new Map();
+  for (const row of rows) {
+    const key = categoryKey(row.category);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(row);
+  }
+  const mixed = [];
+  for (let i = 0; mixed.length < rows.length; i += 1) {
+    for (const queue of groups.values()) if (i < queue.length) mixed.push(queue[i]);
+  }
+  return mixed;
+}
+
 export async function listProducts({ category, search, featured, limit = 40, offset = 0 } = {}) {
   const numLimit = Math.min(Math.max(Number(limit) || 40, 1), 100);
   const numOffset = Math.max(Number(offset) || 0, 0);
@@ -230,6 +253,18 @@ export async function listProducts({ category, search, featured, limit = 40, off
 
   query = applyCategory(query, category);
   if (featured !== undefined) query = query.eq("featured", Boolean(featured));
+
+  const wanted = String(category || "").trim();
+  if (!wanted || wanted === "Barchasi") {
+    const all = await query.range(0, 999);
+    if (all.error) throw all.error;
+    const rows = mixByCategory(all.data || []);
+    const page = rows.slice(numOffset, numOffset + numLimit).map(toProduct);
+    return {
+      data: page,
+      pagination: { limit: numLimit, offset: numOffset, total: rows.length, hasMore: numOffset + page.length < rows.length },
+    };
+  }
 
   const { data, error, count } = await query;
   if (error) throw error;
