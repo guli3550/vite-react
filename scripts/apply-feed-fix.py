@@ -43,6 +43,12 @@ patch(
     lambda m: "",
     re.S,
 )
+# The sort was the only user of this import; tsc rejects unused imports.
+patch(
+    "src/App.tsx",
+    r"import \{ getSynchronizedCategories, normalizeCategory \}",
+    lambda m: "import { getSynchronizedCategories }",
+)
 
 # 2. Vercel catalog (web, Telegram Mini App)
 patch("api/_catalog.js", r"export async function listProducts", lambda m: HELPER + m.group(0))
