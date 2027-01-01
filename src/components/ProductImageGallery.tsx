@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useRef, type TouchEvent, type FC } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState, useRef, type TouchEvent, type FC } from "react";
 import { getResponsivePublicImageSrcSet, getResponsivePublicImageUrl, resolvePublicMediaUrl } from "../utils/resolvePublicMediaUrl";
 
 export interface Product {
@@ -28,12 +28,26 @@ interface GalleryProps {
   onOpen?: () => void;
 }
 
+const XML_ESCAPES: Record<string, string> = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&apos;",
+};
+
+// Array.from emojini (surrogate juftligini) bo'lib yubormaydi; yolg'iz surrogate va
+// boshqaruv belgilari tashlanadi, aks holda encodeURIComponent yoki SVG buziladi.
+const toSvgLabel = (name: string) =>
+  Array.from(String(name || "GULI"))
+    .filter((char) => !/^[\uD800-\uDFFF\u0000-\u001F]$/.test(char))
+    .slice(0, 18)
+    .join("")
+    .replace(/[&<>"']/g, (char) => XML_ESCAPES[char]);
+
 const placeholder = (name = "GULI") =>
   `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000"><rect width="800" height="1000" fill="#f6e8eb"/><text x="400" y="500" text-anchor="middle" font-family="Arial" font-size="42" fill="#b95a70">${name.slice(
-      0,
-      18
-    )}</text></svg>`
+    `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000"><rect width="800" height="1000" fill="#f6e8eb"/><text x="400" y="500" text-anchor="middle" font-family="Arial" font-size="42" fill="#b95a70">${toSvgLabel(name)}</text></svg>`
   )}`;
 
 const formatImageUrl = (url: string) => {
@@ -51,6 +65,28 @@ const formatImageUrl = (url: string) => {
   } catch {
     return url;
   }
+};
+
+const withRetryParam = (url: string) => {
+  try {
+    const retryUrl = new URL(url, window.location.href);
+    retryUrl.searchParams.set("__guli_retry", "1");
+    return retryUrl.toString();
+  } catch {
+    return url;
+  }
+};
+
+// Xatodan keyingi urinishlar: avval 800px (yoki eski rasm uchun bitta qayta urinish),
+// keyin asl fayl va bazadagi asl manzil. Takrorlar olib tashlanadi.
+const getFallbackUrls = (normalized: string, rawUrl: string, failedSrc: string) => {
+  if (!normalized) return [];
+  const medium = getResponsivePublicImageUrl(normalized, 800);
+  const isResponsive = Boolean(getResponsivePublicImageSrcSet(normalized));
+  const candidates = isResponsive
+    ? [medium, normalized, rawUrl]
+    : [withRetryParam(normalized), rawUrl !== normalized ? rawUrl : ""];
+  return Array.from(new Set(candidates)).filter((url) => url && url !== failedSrc);
 };
 
 // Katalog kartalari uchun oldindan yuklash masofasi: tez tarmoqda uzoqroq,
@@ -79,6 +115,18 @@ export const ProductImageGallery: FC<GalleryProps> = ({ product, detail = false,
   const preloadedImagesRef = useRef<Set<string>>(new Set());
   const galleryRootRef = useRef<HTMLDivElement>(null);
   const [isNearViewport, setIsNearViewport] = useState(detail);
+  const [isFirstScreen, setIsFirstScreen] = useState(false);
+
+  // Birinchi renderda ekranda turgan kartalar observerni kutmaydi va yuqori ustuvorlik oladi.
+  useLayoutEffect(() => {
+    if (detail) return;
+    const rect = galleryRootRef.current?.getBoundingClientRect();
+    if (!rect || rect.width === 0) return;
+    if (rect.top < window.innerHeight && rect.bottom > 0 && rect.left < window.innerWidth && rect.right > 0) {
+      setIsFirstScreen(true);
+      setIsNearViewport(true);
+    }
+  }, [detail]);
 
   // Extract all available valid images
   const imageList = useMemo(() => {
@@ -265,38 +313,23 @@ export const ProductImageGallery: FC<GalleryProps> = ({ product, detail = false,
                 sizes={detail ? DETAIL_IMAGE_SIZES : CARD_IMAGE_SIZES}
                 alt={`${product.name} - rasm ${index + 1}`}
                 loading={detail || (isNearViewport && isVisibleSlot) ? "eager" : "lazy"}
-                fetchPriority={detail ? "high" : isVisibleSlot ? "auto" : "low"}
+                fetchPriority={detail || (isFirstScreen && isVisibleSlot) ? "high" : isVisibleSlot ? "auto" : "low"}
                 decoding="async"
                 draggable={false}
                 onError={(event) => {
                   const image = event.currentTarget;
-                  const fallbackStage = Number(image.dataset.fallbackStage || 0);
+                  if (image.src.startsWith("data:")) return;
+                  const stage = Number(image.dataset.fallbackStage || 0);
+                  // Ro'yxat birinchi xatoda saqlanadi, keyingi xatolar shu tartibda yuradi.
+                  if (stage === 0) {
+                    image.dataset.fallbacks = JSON.stringify(
+                      getFallbackUrls(normalized, rawUrl, image.currentSrc || image.src)
+                    );
+                  }
+                  const fallbacks: string[] = JSON.parse(image.dataset.fallbacks || "[]");
                   image.removeAttribute("srcset");
-                  if (fallbackStage === 0 && normalized) {
-                    image.dataset.fallbackStage = "1";
-                    if (image.src !== normalized) {
-                      image.src = normalized;
-                    } else {
-                      const retryUrl = new URL(normalized, window.location.href);
-                      retryUrl.searchParams.set("__guli_retry", "1");
-                      image.src = retryUrl.toString();
-                    }
-                    return;
-                  }
-                  if (fallbackStage === 1 && normalized) {
-                    image.dataset.fallbackStage = "2";
-                    const retryUrl = new URL(normalized);
-                    retryUrl.searchParams.set("__guli_retry", "1");
-                    image.src = retryUrl.toString();
-                    return;
-                  }
-                  if (fallbackStage <= 2 && rawUrl && rawUrl !== normalized && image.src !== rawUrl) {
-                    image.dataset.fallbackStage = "3";
-                    image.src = rawUrl;
-                    return;
-                  }
-                  image.onerror = null;
-                  image.src = placeholder(product.name);
+                  image.dataset.fallbackStage = String(stage + 1);
+                  image.src = fallbacks[stage] || placeholder(product.name);
                 }}
                 className="galleryMainImg gallerySwipeSlide"
               />

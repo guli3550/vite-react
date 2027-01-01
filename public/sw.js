@@ -1,8 +1,12 @@
 const CACHE_NAME = "guli-shell-v1";
 // Banner and product pictures are uploaded once under unique file names with a
 // one-year cache lifetime, so a cache-first copy can never be stale.
-const IMAGE_CACHE = "guli-images-v1";
+const IMAGE_CACHE = "guli-images-v2";
 const IMAGE_CACHE_LIMIT = 120;
+// Origins whose CORS fetch failed while a normal fetch worked. The mark expires,
+// so a temporary network problem cannot disable caching for long.
+const NO_CORS_RETRY_MS = 60 * 1000;
+const noCorsUntil = new Map();
 
 self.addEventListener("install", () => {
   self.skipWaiting();
@@ -46,26 +50,41 @@ async function trimImageCache(cache) {
   }
 }
 
-async function cacheFirstImage(request) {
+async function cacheFirstImage(event) {
+  const request = event.request;
+  let cache = null;
   try {
-    const cache = await caches.open(IMAGE_CACHE);
+    cache = await caches.open(IMAGE_CACHE);
     const hit = await cache.match(request.url);
     if (hit) return hit;
-
-    // Prefer CORS when available, but also cache opaque no-cors image
-    // responses: <img> can display them even when the CDN omits CORS headers.
-    const response = request.mode === "no-cors"
-      ? await fetch(request)
-      : await fetch(request.url, { mode: "cors", credentials: "omit" });
-    if (response && (response.ok || response.type === "opaque")) {
-      await cache.put(request.url, response.clone());
-      trimImageCache(cache).catch(() => {});
-    }
-    return response;
-  } catch (error) {
-    // Cache unavailable or CORS refused: behave exactly like a normal image request.
-    return fetch(request);
+  } catch {
+    // Cache unavailable: continue with the network.
   }
+
+  const origin = new URL(request.url).origin;
+  if (!cache || Date.now() < (noCorsUntil.get(origin) || 0)) return fetch(request);
+
+  let response;
+  try {
+    // A CORS response exposes its status; an opaque one could hide an error.
+    response = await fetch(request.url, { mode: "cors", credentials: "omit" });
+  } catch {
+    // If this also fails (offline), it throws and the origin is not marked.
+    const fallback = await fetch(request);
+    noCorsUntil.set(origin, Date.now() + NO_CORS_RETRY_MS);
+    return fallback;
+  }
+
+  if (response.status === 200) {
+    // Keep the worker alive until the write finishes, without delaying the image.
+    event.waitUntil(
+      cache
+        .put(request.url, response.clone())
+        .then(() => trimImageCache(cache))
+        .catch(() => {})
+    );
+  }
+  return response;
 }
 
 self.addEventListener("fetch", (event) => {
@@ -76,7 +95,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
 
   if (isStorageImage(request, url)) {
-    event.respondWith(cacheFirstImage(request));
+    event.respondWith(cacheFirstImage(event));
     return;
   }
 
