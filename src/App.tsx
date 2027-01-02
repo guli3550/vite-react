@@ -516,6 +516,7 @@ export default function App() {
       if (path.includes("/profile/guli-market") || hash.includes("/profile/guli-market")) {
         return "brand_profile";
       }
+      if (path === "/reels" || path === "/reels/") return "reels";
     } catch {}
     return "home";
   });
@@ -564,7 +565,17 @@ export default function App() {
   }, [page]);
   const [pageHistory, setPageHistory] = useState<Page[]>(["home"]);
   const [reelsActiveIndex, setReelsActiveIndex] = useState<number>(0);
-  const [targetReelId, setTargetReelId] = useState<string | undefined>(undefined);
+  const [targetReelId, setTargetReelId] = useState<string | undefined>(() => {
+    const { pathname, search } = window.location;
+    if (pathname !== "/reels" && pathname !== "/reels/") return undefined;
+    return new URLSearchParams(search).get("id") || undefined;
+  });
+  useEffect(() => {
+    if (page !== "reels" && window.location.pathname.startsWith("/reels")) {
+      window.history.replaceState(window.history.state, "", "/");
+      setTargetReelId(undefined);
+    }
+  }, [page]);
   const [brandProfileInitialTab, setBrandProfileInitialTab] = useState<"tovarlar" | "reels" | "reklamalar">("tovarlar");
   const PRODUCTS_PAGE_SIZE = 10;
   const [products, setProducts] = useState<Product[]>([]);

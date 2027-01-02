@@ -260,15 +260,17 @@ export const ReelsFeed: React.FC<ReelsFeedProps> = ({
   const reloadReels = useCallback(async (force = false) => {
     setFeedError(null);
     const cached = loadCachedPublicReels();
+    const wanted = forceFirstIdRef.current;
+    const missingWanted = !orderBuiltRef.current && Boolean(wanted) && !cached.some((r) => r.id === wanted);
     if (!orderBuiltRef.current) {
-      if (cached.length > 0) {
+      if (cached.length > 0 && !missingWanted) {
         applyIncoming(cached);
         setIsFeedLoading(false);
       } else {
         setIsFeedLoading(true);
       }
     }
-    if (!force && cached.length > 0 && feedAgeMs() < REELS_FEED_FRESH_MS) {
+    if (!force && !missingWanted && cached.length > 0 && feedAgeMs() < REELS_FEED_FRESH_MS) {
       setIsFeedLoading(false);
       return;
     }
@@ -278,10 +280,14 @@ export const ReelsFeed: React.FC<ReelsFeedProps> = ({
       saveCachedPublicReels(active);
       markFeedFetched();
       applyIncoming(active);
+      if (missingWanted && !active.some((r) => r.id === wanted)) {
+        setToastMessage("Bu reel topilmadi");
+        later(() => setToastMessage(null), 3000);
+      }
     } catch (error) {
       console.warn("[Reels] Published server feed unavailable, using fallback:", error);
       if (reelsRef.current.length === 0) {
-        const fallback = loadReelsFromStorage().filter((r) => r.status === "active" && Boolean(r.videoUrl));
+        const fallback = (cached.length > 0 ? cached : loadReelsFromStorage()).filter((r) => r.status === "active" && Boolean(r.videoUrl));
         if (fallback.length > 0) {
           applyIncoming(fallback);
         } else {
@@ -291,7 +297,7 @@ export const ReelsFeed: React.FC<ReelsFeedProps> = ({
     } finally {
       setIsFeedLoading(false);
     }
-  }, [applyIncoming]);
+  }, [applyIncoming, later]);
 
   // A specific reel was requested later (e.g. tapped in the brand profile).
   useEffect(() => {
