@@ -147,12 +147,17 @@ async function listProducts({ category, search, featured, limit = 100, offset = 
   return products;
 }
 
+// `id` is a numeric product id, or "code:<product_code>" for a shared link.
+// Either way the query returns at most one row.
 async function getProduct(id) {
+  const ref = String(id);
+  const byCode = ref.startsWith("code:");
   const { data, error } = await supabase
     .from("products")
     .select("*")
-    .eq("id", id)
+    .eq(byCode ? "product_code" : "id", byCode ? ref.slice(5) : id)
     .eq("active", true)
+    .limit(1)
     .maybeSingle();
 
   if (error) throw error;
