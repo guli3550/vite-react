@@ -280,7 +280,7 @@ export const ReelsFeed: React.FC<ReelsFeedProps> = ({
       saveCachedPublicReels(active);
       markFeedFetched();
       applyIncoming(active);
-      if (missingWanted && !active.some((r) => r.id === wanted)) {
+      if (wanted && !force && !active.some((r) => r.id === wanted)) {
         setToastMessage("Bu reel topilmadi");
         later(() => setToastMessage(null), 3000);
       }
