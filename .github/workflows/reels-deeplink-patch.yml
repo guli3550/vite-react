@@ -1,0 +1,25 @@
+name: Reels deep link patch
+on:
+  push:
+    branches: [fix/reels-deep-link-2027-01-02]
+    paths: [.github/workflows/reels-deeplink-patch.yml]
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: python3 scripts/reels-deeplink-patch.py
+      - run: npm ci
+      - run: npm run build
+      - name: Commit source changes only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/App.tsx src/components/reels/ReelsFeed.tsx
+          git commit -m "fix(reels): open shared reel link directly"
+          git push
