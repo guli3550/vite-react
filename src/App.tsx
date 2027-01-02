@@ -702,14 +702,11 @@ export default function App() {
     const openSharedProduct = async () => {
       setToast("Tovar ochilmoqda…");
       try {
-        const params = new URLSearchParams({ search: ref, limit: "20" });
-        const response = await fetch(`${API_URL}/api/products?${params.toString()}`, { cache: "no-store" });
+        const response = await fetch(`${API_URL}/api/products/${encodeURIComponent(`code:${ref}`)}`, { cache: "no-store" });
         const payload = await response.json();
-        if (!response.ok || payload?.success !== true) throw new Error(`HTTP ${response.status}`);
+        if (response.status !== 404 && (!response.ok || payload?.success !== true)) throw new Error(`HTTP ${response.status}`);
         if (cancelled) return;
-        const wanted = ref.toLowerCase();
-        const product = (payload.data as Product[]).find((item) =>
-          String((item as { product_code?: string }).product_code || "").toLowerCase() === wanted || String(item.id) === ref);
+        const product = response.status === 404 ? undefined : (payload.data as Product);
         window.history.replaceState(window.history.state, "", "/");
         if (!product) {
           setToast("Bu tovar topilmadi");
