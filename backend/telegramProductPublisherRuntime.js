@@ -44,10 +44,9 @@ function parseDataImage(value) {
 }
 
 const CANONICAL_STORE_URL = "https://gulii.uz";
-function productUrl() {
-  // Telegram product broadcasts intentionally use only the canonical
-  // storefront URL. Product-specific query/deep-link parameters are disabled.
-  return CANONICAL_STORE_URL + "/";
+function productUrl(product) {
+  const code = String(product?.product_code || "").trim();
+  return code ? `${CANONICAL_STORE_URL}/?product=${encodeURIComponent(code)}` : `${CANONICAL_STORE_URL}/`;
 }
 
 function caption(product) {
